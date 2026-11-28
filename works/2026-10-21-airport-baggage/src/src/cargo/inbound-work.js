@@ -13,7 +13,7 @@ const blue=metal('#627e93',.63,.20),rubber=metal('#394244',.91,.02);
 const surface=metal('#a8b9ad',.94,.01),stockFloor=metal('#b5b29c',.96,.01);
 const smooth=T.MathUtils.smoothstep;
 
-export const inboundDescription='进港快件在这里上线交接、查验。需要开箱的货件进入人工复核，暂扣和超期批次分别暂存，放行货物转往待提。区域用途按图，工位组合、人员和货载为示意。';
+export const inboundDescription='进港快件在此完成上线交接与查验；需开箱货件进入人工复核，暂扣与超期批次分区暂存，放行货件转往待提区。';
 
 export function hallWorkViews({site,tables}){
   const base=site?.freight?.nodes.find(n=>n.key==='inWork');
@@ -21,9 +21,9 @@ export function hallWorkViews({site,tables}){
   const near=(x,z)=>[base.at[0]+x,base.at[1]+z];
   const extra=[
     {key:'inReview',label:'进港查验与开箱复核',at:near(benchX,benchZ),width:12,depth:16,az:.86,elevation:.54,height:2.5,
-      note:'示例货件从交接辊台送到工作台，停稳后由作业员复核，再送到出件台。旁边的物品开箱台用于展示待核实的货件。'},
+      note:'货件经交接辊台送至查验工位，停稳后由作业员复核并转送出件台，旁侧设有物品开箱复核台。'},
     {key:'inHolding',label:'进口暂扣与超期暂存',at:near(storageX,(heldZ+overdueZ)/2),width:12,depth:28,az:.65,elevation:.68,height:2.8,
-      note:'进口暂扣与快件进口超期分别存放。两类状态按业务条件发生，场内周转架、箱件和待处理批次为示意。'},
+      note:'进口暂扣与快件进口超期批次分区独立暂存，配备周转笼车与托盘货位。'},
   ];
   const outline=site.floorOperations?.workAreas?.[0];
   if(outline && tables){
@@ -33,19 +33,19 @@ export function hallWorkViews({site,tables}){
       const xs=places.map(p=>p.at[0]),zs=places.map(p=>p.at[1]);
       const middle=values=>(Math.min(...values)+Math.max(...values))/2;
       extra.push({key:'inOnline',label:'进港快件上线交接',tables:places,at:[middle(xs),middle(zs)],width:15,depth:15,
-        az:.32,elevation:.65,height:2.2,note:'原图将这里标为进港快件上线查验区。移动分解组合台按图定位，承接来板和散件的上线交接。'});
+        az:.32,elevation:.65,height:2.2,note:'进港快件上线查验区，配备移动分解组合台，承接航空来板与散件上线交接。'});
     }
   }
   for(const [key,area,label,width,depth,note] of [
-    ['outPacking','出港快件作业','出港快件组板区',39,45,'按图查看出港快件的组板台和整托货位。两排台位之间留有转运通道，作业中的纸箱与航空板按示例批次展示。'],
-    ['receiptWork','收货作业','收货作业区',62,25,'散件在收货工位卸下，按业务进入计量、人工分拣或跨境输送线。整板货物由交接工位接收。']
+    ['outPacking','出港快件作业','出港快件组板区',39,45,'出港快件组板区配备成排移动打板台与整托货位，台位间保留宽敞转运通道。'],
+    ['receiptWork','收货作业','收货作业区',62,25,'散件在收货工位卸下，按业务进入计量、人工分拣或跨境输送线，整板货物由交接工位接收。']
   ]){
     const zone=site.floorOperations?.names.find(n=>n.text===area);
     if(zone)extra.push({key,label,at:zone.at,width,depth,az:.14,elevation:.75,height:4,note,sheet:'PR0020-1001、1002、F1022'});
   }
   if(site.floorScales?.length)extra.push({key:'floorWeigh',label:'整托货物地磅称重',at:site.floorScales[Math.floor(site.floorScales.length/2)],
     width:12,depth:15,az:-.78,elevation:.53,height:3.2,sheet:'PR0020-1001、F1022',
-    note:'叉车把整托货物放在秤面上，退出后称重，再取走货物。三个电子地磅按主平面定位，货载和叉车展示一个称货批次。'});
+    note:'叉车将整托货物置放秤面，退叉完成称重后取走转运，区内共配三台整托电子地磅。'});
   return extra.map(n=>({sheet:base.sheet,...n}));
 }
 

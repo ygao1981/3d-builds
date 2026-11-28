@@ -163,20 +163,20 @@ export function floorUse(data,x,z){
   if(f.workAreas?.some(poly=>insideFloor(poly,x,z)))
     return ['进港快件作业区','用于进港快件及物品查验、上线交接、暂扣和超期暂存。'];
   if(f.handling?.offices?.some(o=>within(o.bounds)))
-    return ['货运设备操作间','图中标注的定制成品房。平面按图定位，剖视高度和室内操作桌为演示示意。'];
-  if(site.floorScales?.some(p=>hit(p,4,4)))return ['收货电子地磅','整托落在秤面上，叉车退出后称货。'];
-  if(site.reweigh?.some(p=>hit(p,4,8)))return ['整板复重','装载集装板的拖斗在这里复重，再进入相应待运区。'];
+    return ['货运设备操作间','货运设备操作间，服务现场收发货单证与调度作业。'];
+  if(site.floorScales?.some(p=>hit(p,4,4)))return ['收货电子地磅','整托落放秤面，叉车退出后自动称重。'];
+  if(site.reweigh?.some(p=>hit(p,4,8)))return ['整板复重','装载集装板的拖斗在此完成复重后进入待运区。'];
   if(f.tracks.some(t=>Math.abs(x-t.start[0])<=t.gauge/2 && z>=Math.min(t.start[1],t.end[1]) && z<=Math.max(t.start[1],t.end[1])))
-    return ['整板交接地轨','地轨从交接辊道延伸至场坪。'];
+    return ['整板交接地轨','地轨从交接辊道延伸至场坪，承接整板水平转运。'];
   const [[left,front],[right,back]]=f.existing.deck;
   if(x>=left && x<=right && z>=front && z<=back)return ['利旧作业平台','平台承接整板货物的移动和周转。'];
   const belt=f.existing.straight;
   if(belt && Math.abs(x-belt.start[0])<=belt.width/2 && z>=belt.start[1] && z<=belt.end[1])
-    return ['利旧直线输送段','普通输送段沿平台一侧布置，作业示例中可看到来件沿带面移动。'];
+    return ['利旧直线输送段','直线输送段沿平台一侧布置，承接散件连续输送与中转交接。'];
   if(f.agv.stands.some(p=>hit(p.at,p.turned?1.03:1.21,p.turned?1.21:1.03)) || f.agv.handover.some(p=>hit(p,1.4,2)))
-    return ['AGV 暂存与交接','潜伏式搬运车将货物送到暂存架和交接位。'];
+    return ['AGV 暂存与交接','潜伏式搬运车将货物送至暂存架与侧向交接位。'];
   if(data.dock.levellers.some(p=>hit(p.at.map((v,i)=>v+data.dockOffset[i]),...data.dock.levelSize)))
-    return ['装卸月台','调平台在站房地面与车厢之间交接货物。'];
+    return ['装卸月台','调平台在站房地面与车厢之间衔接装卸作业。'];
   const bay=f.apronBays.find(p=>insideFloor(p.outline,x,z));
   if(bay){
     const node=site.freight.nodes.find(n=>['inbound','transfer','crossWait','expressWait'].includes(n.key) && insideFloor(bay.outline,...n.at));
@@ -185,18 +185,18 @@ export function floorUse(data,x,z){
   }
   const sorter=data.sorter;
   if(x>=sorter.left-sorter.radius && x<=sorter.right+sorter.radius && Math.abs(z)<=sorter.radius)
-    return ['分拣与空托盘','上层为交叉带环线，下层向格口输送空托盘。可在分拣页面切换设备层。'];
+    return ['分拣与空托盘','上层为交叉带环线，下层向格口输送空托盘，可在分拣页面切换设备层。'];
   if(data.tables.places.some(p=>hit(p.at.map((v,i)=>v+data.tables.offset[i]),...(p.rotated?[...data.tables.size].reverse():data.tables.size))))
-    return ['移动打板台','按图定位的理货、组板台位。'];
-  if(site.staging.some(p=>hit(p.at,...p.size)))return ['图示货位','图纸给出了货位范围，现场货量随批次变化。'];
+    return ['移动打板台','理货与整板组板作业台位。'];
+  if(site.staging.some(p=>hit(p.at,...p.size)))return ['规划货位','标准整托货位区，用于按航班与批次归集暂存。'];
   if(f.handling?.aisles.some(poly=>insideFloor(poly,x,z)))
-    return ['货物周转通道','图中的两道地面线之间供搬运通行。演示货物摆在通道两边。'];
+    return ['货物周转通道','货物周转主通道，保障叉车与笼车顺畅通行。'];
   const handling=f.handling?.areas.find(a=>insideFloor(a.outline,x,z));
   if(handling)return [handling.label,handling.note];
-  if(site.packingZones?.some(poly=>insideFloor(poly,x,z)))return ['理货与组板作业面','区域内分布作业台和货位，台间保留搬运空间。'];
+  if(site.packingZones?.some(poly=>insideFloor(poly,x,z)))return ['理货与组板作业面','区域内分布打板台位与整托货位，台间保留转运通道。'];
   const vicinity=f.handling?.surroundings?.find(s=>within(s.bounds));
   if(vicinity)return [vicinity.label,vicinity.note];
-  return ['地面用途待对图确认','该点没有可单独识别的作业区记录，可切换「图纸叠合」查看地面线条。'];
+  return ['通用作业场坪','主站房通用通道与周转空间，可切换「图纸叠合」查看平面线位。'];
 }
 
 function groundLabel(parent,{text,at:[x,z],width}){

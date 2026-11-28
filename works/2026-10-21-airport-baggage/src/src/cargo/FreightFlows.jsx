@@ -56,10 +56,12 @@ export default function FreightFlows({scene,onStep,flow,setFlow,selection,onVari
   const inbound=flow==='国际快件进港';
   const route=international?flows[flow][direction][allocation]:transfer?flows[flow][direction]:express?flows[flow][shipment]:inbound?flows[flow][incoming]:flows[flow];
   const rows=flow==='工位速览'?quick:[['工序',route.map(id=>steps[id])]];
-  return <div className="cargo-flow cargo-business" aria-label="作业流程">
+  const kindOf=kind=>kind==='散件'?'parcel':kind==='板货'?'pallet':'route';
+  return <div className="cargo-flow cargo-business" aria-label="作业流程" data-mode={flow==='工位速览'?'quick':'route'}>
     <div className="cargo-flow-choice">
-      <label>业务流程 <select aria-label="业务流程" value={flow} onChange={e=>setFlow(e.target.value)}>
-        {['工位速览',...Object.keys(flows)].map(name=><option key={name}>{name}</option>)}</select></label>
+      <label className="cargo-flow-picker"><span className="cargo-flow-label">业务流程</span>
+        <select aria-label="业务流程" value={flow} onChange={e=>setFlow(e.target.value)}>
+          {['工位速览',...Object.keys(flows)].map(name=><option key={name}>{name}</option>)}</select></label>
       {transfer && <select aria-label="中转方向" value={direction} onChange={e=>setDirection(e.target.value)}>
         {Object.keys(flows['中转货物']).map(name=><option key={name}>{name}</option>)}</select>}
       {international && <select aria-label="调拨方式" value={allocation} onChange={e=>setAllocation(e.target.value)}>
@@ -69,9 +71,14 @@ export default function FreightFlows({scene,onStep,flow,setFlow,selection,onVari
       {inbound && <select aria-label="进港处理结果" value={incoming} onChange={e=>{setIncoming(e.target.value);onVariant();}}>
         {Object.keys(flows[flow]).map(name=><option key={name}>{name}</option>)}</select>}
     </div>
-    {rows.map(([kind,items])=><div key={kind} className="cargo-flow-steps" aria-label={kind}>
-      <span>{kind}</span>{items.filter(([,cue])=>cue && cue.focus>=-1).map(([label,cue],i)=>
-        <button key={label} type="button" aria-pressed={selection===label} onClick={()=>onStep(label,cue)}>
-        {i>0 && <i aria-hidden="true">→</i>}{label}</button>)}</div>)}
+    <div className="cargo-flow-lanes">
+      {rows.map(([kind,items])=><div key={kind} className="cargo-flow-steps" data-kind={kindOf(kind)} aria-label={kind}>
+        <span className="cargo-flow-badge">{kind}</span>
+        {items.filter(([,cue])=>cue && cue.focus>=-1).map(([label,cue],i)=><span key={label} className="cargo-flow-step">
+          {i>0 && <i className="cargo-flow-arrow" aria-hidden="true">→</i>}
+          <button type="button" aria-pressed={selection===label} onClick={()=>onStep(label,cue)}>{label}</button>
+        </span>)}
+      </div>)}
+    </div>
   </div>;
 }
