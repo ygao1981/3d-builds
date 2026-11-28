@@ -21,8 +21,8 @@ const ASSET_NAMES = ['bags', 'conveyors', 'sorter', 'screening', 'logistics', 'r
 const baggageModels = manifest.models.filter(model => model.projects.includes('bagline'));
 const MODEL_IDS = [...ASSET_NAMES, ...baggageModels.map(model => model.id)];
 const MODEL_URLS = [
-  ...ASSET_NAMES.map(name => '/assets/' + name + '.glb'),
-  ...baggageModels.map(model => '/simready/' + model.id + '.glb'),
+  ...ASSET_NAMES.map(name => import.meta.env.BASE_URL + 'assets/' + name + '.glb'),
+  ...baggageModels.map(model => import.meta.env.BASE_URL + 'simready/' + model.id + '.glb'),
 ];
 const configureLoader = loader => loader.setMeshoptDecoder(MeshoptDecoder);
 

@@ -14,7 +14,8 @@ import { createCargoPlant } from './plant.js';
 import manifest from '../simready-assets.json';
 import workerAsset from './worker-asset.json';
 
-const rootUrl='/project-layout/';
+const baseUrl=import.meta.env.BASE_URL;
+const rootUrl=baseUrl+'project-layout/';
 const cargoModels=manifest.models.filter(model=>model.projects.includes('cargo'));
 const refs=(d)=>({sorting:d.sorter.reference,pallet:d.pallet.reference,dock:d.dock.reference,tables:d.tables.reference});
 const middle=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
@@ -112,12 +113,12 @@ export async function openCargo(canvas,onStatus,onFreeBrowse=()=>{}) {
   const tx=new T.TextureLoader();
   const [assets,images,markings,furniture]=await Promise.all([
     Promise.all(cargoModels.map(async model=>{
-      try{return [model.id,(await loader.loadAsync('/simready/'+model.id+'.glb')).scene];}
+      try{return [model.id,(await loader.loadAsync(baseUrl+'simready/'+model.id+'.glb')).scene];}
       catch(error){if(!model.optional)throw error;console.warn('可选资产加载失败',model.id,error);return null;}
     })),
     Promise.all(Object.entries({...refs(data),...(data.site?{hall:data.site.reference}:{})}).map(async ([key,ref])=>[key,await tx.loadAsync(rootUrl+ref.image)])),
     data.site?.reference.markings?tx.loadAsync(rootUrl+data.site.reference.markings):null,
-    data.site?.distributionEquipment?.receipts?.length?loader.loadAsync('/assets/screening.glb')
+    data.site?.distributionEquipment?.receipts?.length?loader.loadAsync(baseUrl+'assets/screening.glb')
       .then(model=>model.scene).catch(()=>{console.warn('安检操作台模型未载入，使用简化工作台。');return null;}):null,
   ]);
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
@@ -133,7 +134,7 @@ export async function openCargo(canvas,onStatus,onFreeBrowse=()=>{}) {
   const models=Object.fromEntries(assets.filter(Boolean));
   const texturesLoader=new KTX2Loader().setWorkerLimit(1).detectSupport(renderer);
   try{
-    models.worker=(await loader.setKTX2Loader(texturesLoader).loadAsync('/'+workerAsset.file)).scene;
+    models.worker=(await loader.setKTX2Loader(texturesLoader).loadAsync(baseUrl+workerAsset.file)).scene;
   }catch(error){
     console.warn('货站人物模型加载失败',error);
   }finally{texturesLoader.dispose();}
