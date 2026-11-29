@@ -2,11 +2,11 @@
 
 - 文档类型：界面变更记录与客户定稿（`UI-CHANGELOG` / 客户定稿主入口）
 - 文档状态：已确认（随本轮客户正式版文案与界面清理提交入库）
-- 更新时间：2026-11-29 20:55（UTC+08:00）
+- 更新时间：2026-11-29（UTC+08:00；已补充当前 VPS 发布记录）
 - 维护者：Antigravity（与 Codex、项目负责人共同维护）
 - 适用范围：作品 `works/2026-10-21-airport-baggage` 面向客户的货站工艺正式界面（`src/src/cargo/`）
 - 仓库与分支：`ygao1981/3d-builds` · `feature/airport-simready-v2`；作品入口 `works/2026-10-21-airport-baggage`
-- 对应源码版本：基于父提交 `4af9bb26f2127d66ffe013596a0e65d869e037b1`；本次同步纳入提交的改动文件为 [README.md](README.md)、[UI-CHANGELOG.md](UI-CHANGELOG.md)、[PROJECT-DOCS-STANDARD.md](design/PROJECT-DOCS-STANDARD.md)、[CargoApp.jsx](src/src/cargo/CargoApp.jsx)、[floor-operations.js](src/src/cargo/floor-operations.js)（提交后的完整 SHA 见 `git log` 与交付核对记录）
+- 当前已部署源码：`608c9df564fc99bcc166fa044e7097cd60dd1d4b`；正式界面源码为 `fa8bd29f8ea5a90e6dc5ef3bf840c5a3d53a6c02`，运行源码一致。后续文档提交与线上源码版本分别记录。
 - 关联入口：[README.md](README.md)（运行说明与「来源」章节）、[PROJECT-DOCS-STANDARD.md](design/PROJECT-DOCS-STANDARD.md)（项目文档与跨 Agent 协作规范 v1.0 仓库版）、[PLAN.md](PLAN.md)（早期版本说明）、[simready-assets.json](src/src/simready-assets.json)、[worker-asset.json](src/src/cargo/worker-asset.json)
 - 替代关系：本文件中的 `UI-D-*` 客户定稿条款优先于旧交接中“在客户端界面侧栏显示模型来源面板 / 直接暴露工程待确认提示”的约定；不替代 [README.md](README.md)「来源」章节及 JSON 校验清单。
 
@@ -65,7 +65,21 @@
 
 ---
 
-## 2. Git 与交付状态表（2026-11-29 20:48 提交前核对快照）
+## 2. Git 与交付状态
+
+### 当前线上发布（2026-11-29）
+
+| 项目 | 实际结果 |
+|---|---|
+| 客户地址 | [https://pm.aihearth.life/airport/](https://pm.aihearth.life/airport/) |
+| 线上源码 | `[RUN]` `608c9df564fc99bcc166fa044e7097cd60dd1d4b`，与公网 `release.json` 一致 |
+| 发布标识 | `20261129T224139-608c9df564fc` |
+| 发布与回退 | `[RUN]` 新发布已切换，旧 `4af9bb2` 发布完整保留；未执行生产回退 |
+| 资源与浏览器 | `[RUN]` 40 个公网文件哈希一致；公网六区域、设备分层和窄屏回归通过；桌面及手机资料抽屉来源面板为 0，页面异常为 0 |
+| 既有应用 | `[RUN]` PM/CPQ 既有入口正常；22 份 Nginx 配置、服务进程与受保护文件未变化 |
+| 完整交接 | [VPS 部署与验证记录](design/VPS-DEPLOYMENT.md) |
+
+### 历史快照（2026-11-29 20:48，提交前）
 
 > 本表记录提交前已完成验证的本地事实；提交与推送完成后的实际提交 SHA 及远端核对结果见交付回复及 `git log` / `git ls-remote`。
 
@@ -83,6 +97,14 @@
 ---
 
 ## 3. 版本与界面变更记录
+
+### 2026-11-29 · 客户正式版部署到 VPS
+
+- 运行源码：`608c9df564fc99bcc166fa044e7097cd60dd1d4b`；客户界面定稿与实际运行保持一致。
+- `[RUN]` 已发布至 `https://pm.aihearth.life/airport/`，完成本地子路径回归、服务器/公网 40 文件校验、线上六区域回归和来源栏目专项验收。
+- `[RUN]` 不修改 Nginx、PM/CPQ 源码、数据库或证书；旧版本和回退入口完整保留。
+- 文档更新：README 增加线上入口，本文件补充当前发布状态，新增 [VPS-DEPLOYMENT.md](design/VPS-DEPLOYMENT.md)。原始图纸、完整资产库和配套包不进入本轮 Git 提交。
+- 证据与剩余验证范围见部署交接；本条是部署后的文档回写，无需再次部署运行产物。
 
 ### 2026-11-29 · 文档可移交修订（基于 `fa8bd29f8ea5a90e6dc5ef3bf840c5a3d53a6c02`）
 

@@ -26,6 +26,8 @@
 
 ## 运行
 
+线上客户演示：[打开货站工艺系统](https://pm.aihearth.life/airport/)。当前部署版本、实际验收和回退方法见 [VPS 部署交接](design/VPS-DEPLOYMENT.md)。以下为本机开发与预览流程。
+
 以下命令在本作品的 `src` 目录下运行。新电脑需要 Node.js 和本地项目配套 ZIP。解压到 `src`，使 `public/project-layout/layout.json`、同目录的 PNG 和 `public/simready/` 中的模型就位。
 
 ```powershell
