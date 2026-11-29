@@ -29,15 +29,15 @@ function describe(key,d,selection,station){
       const bays=d.site.staging.filter(p=>within(p.at)).length,scales=d.site.floorScales.filter(within).length;
       const offices=(f.handling.offices||[]).filter(({bounds:[a,b]})=>within(a.map((v,i)=>(v+b[i])/2))).reduce((n,o)=>n+o.rooms,0);
       if(scales)metrics.push(['整托地磅',scales+' 台']);
-      if(bays)metrics.push(['规划货位',bays+' 处']);
+      if(bays)metrics.push(['图示货位',bays+' 处']);
       if(offices)metrics.push(['货运操作间',offices+' 间']);
-      if(workface.key==='oldTransfer')metrics.push(['平台板位',f.existing.positions.length+' 处'],['货载形式','整板、散件']);
+      if(workface.key==='oldTransfer')metrics.push(['平台图示板位',f.existing.positions.length+' 处'],['货载形式','整板、散件']);
       if(workface.key==='bufferLots')metrics.push(['暂存货架',f.agv.stands.length+' 个'],['交接位',f.agv.handover.length+' 处']);
       if(!metrics.length)metrics.push(['区域用途',workface.label]);
       return {sheet:d.site.reference,parts:workface.sheet,note:workface.note,metrics};
     }
     if(workface.planCut)return {sheet:d.site.reference,parts:workface.sheet,note:workface.note,
-      metrics:[['展示范围','首层主要墙线'],['功能用途','辅助用房']]};
+      metrics:[['展示范围','首层主要墙线'],['功能用途','辅助用房'],['建筑立面','待建筑图核对']]};
     const facts=({canopy:[['主跨 / 外挑','34 / 5.5 m'],['工艺净高','5 m']],
       inWork:[['作业对象','进港快件、物品'],['作业环节','上线、查验、放行交接'],['异常批次','暂扣、超期暂存']],
       inReview:[['作业内容','交接、复核、出件'],['工位配置','查验台、开箱复核台']],
@@ -46,7 +46,7 @@ function describe(key,d,selection,station){
       manual:[['直行出料','4 处'],['平带 / 坡降滚筒','1.60 / 2.00 m']],
       equipment:[['三层架外廓','3.39 × 2.44 × 3.20 m'],['本期 / 利旧','40 / 48 个']]})[workface.key];
     return {sheet:workface.independent?{sheet:workface.sheet.split(/[、 ·]/)[0]}:d.site.reference,parts:workface.sheet,note:workface.note,
-      metrics:facts || [['所属区域',workface.independent?'专项作业区':'主站房作业区'],['作业模式','标准工艺流程']]};
+      metrics:facts || [['所属区域',workface.independent?'独立工序示意':'主站房作业区'],['货载与动作','演示设定']]};
   }
   if(key==='overview' && selection==='收货安检')return {sheet:d.site.reference,parts:'PR0020-F1005 至 F1007',
     note:'收货计量后，纸箱沿输送带进入 X 光机，判图在操作台完成，需要开包时转入人工复核台处理。',
@@ -59,7 +59,7 @@ function describe(key,d,selection,station){
       const lengths=f.rows.map(([start,end])=>(end-start).toFixed(2)).join('、');
       return {sheet:s.reference,parts:'PR0020-1001、F1009、F1013',
         note:`排队带向下送料，包裹经五排短带斜向汇入交叉带环线，各排有效带长依次约 ${lengths} 米。`,
-        metrics:[['与环线夹角','约 '+Math.round(angle)+'°'],['短带区总宽','约 '+f.width.toFixed(2)+' m'],['每排短带',f.strips+' 条，单条约 '+f.stripWidth.toFixed(2)+' m']]};
+        metrics:[['与环线夹角（图测）','约 '+Math.round(angle)+'°'],['短带区总宽（图测）','约 '+f.width.toFixed(2)+' m'],['每排短带',f.strips+' 条，单条约 '+f.stripWidth.toFixed(2)+' m']]};
     }
     return {sheet:s.reference,parts:s.partsSheet,note:'三路五段式供包台斜向汇入交叉带分拣环线。',
       metrics:[['供包支路',s.feeds.length+' 路'],['供包台','五段式']]};
@@ -71,7 +71,7 @@ function describe(key,d,selection,station){
     if(selection==='整板交接地轨')return {sheet,parts:'PR0020-1001、F1013',note:'两组地轨基础从整板交接辊道末端沿地面延伸至待运区，服务整板水平转运。',metrics:[['地轨基础',f.tracks.length+' 组'],['单组长度','100.5 m'],['轨距','2.50 m']]};
     if(selection==='AGV 暂存工位')return {sheet,parts:'PR0020-F1018',note:'三排主货架与侧边交接位紧邻暂存皮带，潜伏式 AGV 可直接驶入货架底部搬运。',metrics:[['暂存货架',f.agv.stands.length+' 位'],['侧向交接位',f.agv.handover.length+' 位'],['潜伏式 AGV',f.agv.vehicles.length+' 台']]};
     if(selection==='待运区与复重秤')return {sheet,parts:'PR0020-F1022、F1023',note:'涵盖理货与待运场坪，复重秤旁设磅房和业务用房，保留拖车停靠与调车作业空间。',metrics:[['复重秤',d.site.reweigh.length+' 台'],['相邻用房',f.booths.length+' 组'],['集装拖斗',(f.tow.dollies.length+(d.site.freight?.secondTrain.dollies.length||0))+' 节']]};
-    if(selection==='利旧作业平台')return {sheet,parts:'PR0020-1001 利旧设备图层',note:'平台一侧配置滚珠万向台面，设六处整板周转板位，衔接旁侧输送线与地轨交接。',metrics:[['作业平台','1 处'],['平台板位',f.existing.positions.length+' 处']]};
+    if(selection==='利旧作业平台')return {sheet,parts:'PR0020-1001 利旧设备图层',note:'平台一侧为滚珠台面，上有六处图示摆位。台面按平面图定位，高度与滚珠外观用于演示。',metrics:[['作业平台','1 处'],['台面图示板位',f.existing.positions.length+' 处']]};
     return {sheet,parts:d.site.freight?'PR0020-1001 至 1003、S1001、S1002':'PR0020-1001、F1013、F1018、F1022',note:d.site.freight?'点击场内标签查看工位作业，点击地面查询区域功能；左下角可切换出港、进港与中转业务流程。':'两组地轨从整板交接辊道延伸至场坪，点击场内标签可直达各工艺工位。',metrics:[['装卸月台',d.dock.levellers.length+' 处'],['打板台位',d.tables.places.length+' 处'],['空托盘支路',d.pallet.tails.length+' 路']]};
   }
   if(key==='sorting' && eq){
@@ -182,7 +182,7 @@ export default function CargoApp(){
       onPointerCancel={()=>{tap.current=null;}}
       onPointerUp={e=>{const t=tap.current;tap.current=null;if(t?.[0]===e.pointerId && Math.hypot(e.clientX-t[1],e.clientY-t[2])<=6)setFloorPick(engine.current?.inspectFloor(e.clientX,e.clientY));}}
       onWheel={()=>{if(floorPick)setFloorPick(null);}} onKeyDown={()=>{if(floorPick)setFloorPick(null);}}/>
-      {detail && <div className="cargo-caption"><span className="cargo-caption-meta">{detail.sheet.sheet}　·　{separate?'专项作业区':sideRoomView && mode==='3d'?'首层剖视':sample?'作业工位视图':'1∶'+detail.sheet.scale}</span><h2>{freeBrowse?'主站房自由浏览':selection || (view==='overview' && mode==='3d'?'主站房作业联动':active[1])}</h2>
+      {detail && <div className="cargo-caption"><span className="cargo-caption-meta">{detail.sheet.sheet}　·　{separate?'独立工序示意':sideRoomView && mode==='3d'?'首层剖视':sample?'作业工位示意':'1∶'+detail.sheet.scale}</span><h2>{freeBrowse?'主站房自由浏览':selection || (view==='overview' && mode==='3d'?'主站房作业联动':active[1])}</h2>
         {freeBrowse && selection && <small className="cargo-caption-last">上次定位　{selection}</small>}
         {data?.site?.floorOperations && panorama && (focus<1 || freeBrowse) &&
           <small className="cargo-floor-key">{data.site.floorOperations.handling?

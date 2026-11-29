@@ -1168,7 +1168,7 @@ button, select { font: inherit; }
 @media (max-width: 1024px) {
   .cargo-shell {
     --side: 192px;
-    --foot: 84px;
+    --foot: auto;
   }
   .cargo-side nav button {
     padding: 6px 8px;

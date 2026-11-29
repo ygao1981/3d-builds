@@ -164,6 +164,18 @@ try{
   await page.getByRole('combobox',{name:'设备定位'}).selectOption('0');await waitFrame();
   await page.getByRole('button',{name:'重置视角'}).click();
   assert.equal(await page.getByRole('combobox',{name:'设备定位'}).inputValue(),'-1');
+  await page.setViewportSize({width:641,height:844});
+  await page.locator('[data-area="overview"]').click();
+  await page.locator('[data-projection="3d"]').click();
+  await waitFrame();
+  const clippedControls=await page.locator('.cargo-actions').evaluate(element =>
+    [...element.querySelectorAll('select,button')].filter(control => {
+      const bounds=control.getBoundingClientRect();
+      return bounds.left<0 || bounds.top<0 || bounds.right>innerWidth || bounds.bottom>innerHeight;
+    }).map(control => control.getAttribute('aria-label') || control.textContent.trim())
+  );
+  assert.deepEqual(clippedControls,[],'641 像素窗口的底栏控件必须完整显示');
+  results.narrowDesktopControls=true;
   await page.setViewportSize({width:390,height:844});await page.locator('[data-area="pallet"]').click();await waitFrame();
   await page.screenshot({path:path.join(dest,'mobile.png')});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth));
