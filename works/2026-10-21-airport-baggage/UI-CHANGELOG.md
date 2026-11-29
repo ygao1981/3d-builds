@@ -2,10 +2,10 @@
 
 - 文档类型：界面变更记录与客户定稿（`UI-CHANGELOG` / 客户定稿主入口）
 - 文档状态：已确认（随本轮客户正式版文案与界面清理提交入库）
-- 更新时间：2026-11-29 20:48（UTC+08:00）
-- 维护者：Antigravity（与 Codex、项目负责人高阳共同维护）
+- 更新时间：2026-11-29 20:55（UTC+08:00）
+- 维护者：Antigravity（与 Codex、项目负责人共同维护）
 - 适用范围：作品 `works/2026-10-21-airport-baggage` 面向客户的货站工艺正式界面（`src/src/cargo/`）
-- 工作区与分支：`E:\数字孪生\airport-simready`；仓库 `ygao1981/3d-builds`；分支 `feature/airport-simready-v2`
+- 仓库与分支：`ygao1981/3d-builds` · `feature/airport-simready-v2`；作品入口 `works/2026-10-21-airport-baggage`
 - 对应源码版本：基于父提交 `4af9bb26f2127d66ffe013596a0e65d869e037b1`；本次同步纳入提交的改动文件为 [README.md](README.md)、[UI-CHANGELOG.md](UI-CHANGELOG.md)、[PROJECT-DOCS-STANDARD.md](design/PROJECT-DOCS-STANDARD.md)、[CargoApp.jsx](src/src/cargo/CargoApp.jsx)、[floor-operations.js](src/src/cargo/floor-operations.js)（提交后的完整 SHA 见 `git log` 与交付核对记录）
 - 关联入口：[README.md](README.md)（运行说明与「来源」章节）、[PROJECT-DOCS-STANDARD.md](design/PROJECT-DOCS-STANDARD.md)（项目文档与跨 Agent 协作规范 v1.0 仓库版）、[PLAN.md](PLAN.md)（早期版本说明）、[simready-assets.json](src/src/simready-assets.json)、[worker-asset.json](src/src/cargo/worker-asset.json)
 - 替代关系：本文件中的 `UI-D-*` 客户定稿条款优先于旧交接中“在客户端界面侧栏显示模型来源面板 / 直接暴露工程待确认提示”的约定；不替代 [README.md](README.md)「来源」章节及 JSON 校验清单。
@@ -14,12 +14,12 @@
 
 ## 1. 客户定稿与禁止误回退记录
 
-以下条目采用 [PROJECT-DOCS-STANDARD.md](design/PROJECT-DOCS-STANDARD.md) 第 6 节格式。凡标注「已确认」的定稿项，**未经项目负责人（高阳）明确更新本记录，不得以旧交接基线、历史审图惯例或个人偏好擅自回退**。客户确认目标、本地实现、Git 提交与远端部署状态分别记录，互不替代。
+以下条目采用 [PROJECT-DOCS-STANDARD.md](design/PROJECT-DOCS-STANDARD.md) 第 6 节格式。凡标注「已确认」的定稿项，**未经项目负责人明确更新本记录，不得以旧交接基线、历史审图惯例或个人偏好擅自回退**。客户确认目标、本地实现、Git 提交与远端部署状态分别记录，互不替代。
 
 ### UI-D-001 · 客户端界面移除「模型来源 / 模型来源与说明」区块
 
 - 决策状态：已确认
-- 确认日期与确认者：2026-11-28 首次确认，2026-11-29 复查再次确认并授权提交；项目负责人（高阳）
+- 确认日期与确认者：2026-11-28 首次确认，2026-11-29 复查再次确认并授权提交；项目负责人
 - 确认依据：2026-11-28 用户针对侧栏截图明确要求移除该块（面向客户需呈正式版观感，大段开源注释显得像 AI 生成的 demo 半成品）；2026-11-29 复查截图再次指认该块并要求同步维护受追踪变更文档。
 - 适用范围：面向客户的货站工艺正式界面（[CargoApp.jsx](src/src/cargo/CargoApp.jsx) 桌面侧栏与移动端资料抽屉）；不适用于项目仓库说明文档与资产清单。
 - 最终表现：桌面侧栏与移动端资料抽屉仅保留业务参数与图纸/设备表编号，不渲染 `<details className="cargo-sources">` 或第三方开源来源/免责折叠块。
@@ -34,7 +34,7 @@
 ### UI-D-002 · 视觉体系定稿为「天际航蓝 × Apple Pro」、顶栏齐平排版与「工艺仿真」标识（仅限本项目）
 
 - 决策状态：已确认（仅适用于本机场货站项目，不推广至其他项目）
-- 确认日期与确认者：2026-11-28 定稿视觉体系，2026-11-29 确认保持「工艺仿真」；项目负责人（高阳）
+- 确认日期与确认者：2026-11-28 定稿视觉体系，2026-11-29 确认保持「工艺仿真」；项目负责人
 - 确认依据：2026-11-28 用户先后否决早期“深墨绿 + 粗黄线 + 重圆角框套框”与“黑白冷素配色”，并要求放大加粗顶栏「货站工艺系统」、统一右上状态标视觉风格；2026-11-29 明确确认右上状态文字保持 `工艺仿真`。
 - 适用范围：`works/2026-10-21-airport-baggage` 的 [cargo.css](src/src/cargo/cargo.css)、[CargoApp.jsx](src/src/cargo/CargoApp.jsx)、[FreightFlows.jsx](src/src/cargo/FreightFlows.jsx)。
 - 最终表现：天际蓝渐变飞机标、深航海军蓝主字、晴空浅冰蓝顶栏与侧栏、克制建筑感微圆角、原生分段控件、浅色航蓝薄玻场内浮标；顶栏「郑州新郑国际机场 | 货站工艺系统」字号与字重齐平加粗；右上角与移动端资料抽屉均统一显示航蓝风格 `工艺仿真` 状态标；保留 `4af9bb2` 在 `641px–1024px` 的 `--foot: auto` 防裁切修复及 ≤640px 移动端 3×2 区域网格、顶栏资料抽屉与 390px/320px 零横向溢出。
@@ -49,7 +49,7 @@
 ### UI-D-003 · 客户端正式界面清除“待确认 / 演示设定 / 示意 / 图测”类工程措辞
 
 - 决策状态：已确认
-- 确认日期与确认者：2026-11-28 提出正式版要求，2026-11-29 明确指示一并清理并提交推送；项目负责人（高阳）
+- 确认日期与确认者：2026-11-28 提出正式版要求，2026-11-29 明确指示一并清理并提交推送；项目负责人
 - 确认依据：2026-11-28 用户要求客户演示页呈现正式版观感，避免半成品/demo 类注释；2026-11-29 针对清单明确指示“1. 一并清理，保持工艺仿真；2. 提交并推送”。
 - 适用范围：客户端可见的侧栏参数、顶部标题卡、工位说明与地面点选反馈（[CargoApp.jsx](src/src/cargo/CargoApp.jsx)、[floor-operations.js](src/src/cargo/floor-operations.js)）。
 - 最终表现：
@@ -71,7 +71,7 @@
 
 | 项目 | 核对事实 |
 |---|---|
-| 本地源码 | `[RUN]` 路径 `E:\数字孪生\airport-simready`，分支 `feature/airport-simready-v2`，父提交 HEAD `4af9bb26f2127d66ffe013596a0e65d869e037b1`；本次变更文件：`README.md`、`UI-CHANGELOG.md`、`design/PROJECT-DOCS-STANDARD.md`、`src/src/cargo/CargoApp.jsx`、`src/src/cargo/floor-operations.js`。 |
+| 本地源码 | `[RUN]` 作品入口 `works/2026-10-21-airport-baggage`，分支 `feature/airport-simready-v2`，父提交 HEAD `4af9bb26f2127d66ffe013596a0e65d869e037b1`；本次变更文件：`README.md`、`UI-CHANGELOG.md`、`design/PROJECT-DOCS-STANDARD.md`、`src/src/cargo/CargoApp.jsx`、`src/src/cargo/floor-operations.js`。 |
 | 文件可见性 | `[RUN]` `UI-CHANGELOG.md` 与 `design/PROJECT-DOCS-STANDARD.md` 均未被 `.gitignore` 忽略，随本轮提交纳入 Git 索引与仓库；验证截图与 JSON 证据位于被忽略目录 `src/evidence/`（仅本机可见）。 |
 | 本地提交 | 已获项目负责人授权，本文件定稿后立即与上述 5 个文件一并提交（提交 SHA 以 `git rev-parse HEAD` 为准）。 |
 | 远端推送 | 已获项目负责人授权，提交后推送至 `origin/feature/airport-simready-v2` 并通过 `git ls-remote` 核对远端完整 SHA。 |
@@ -83,6 +83,19 @@
 ---
 
 ## 3. 版本与界面变更记录
+
+### 2026-11-29 · 文档可移交修订（基于 `fa8bd29f8ea5a90e6dc5ef3bf840c5a3d53a6c02`）
+
+- 状态：本轮仅修订本文件；此前由并行协作者提交并推送的五文件版本完整保留。后续提交仅更新文档，不改变该版本运行源码。
+- 变化与原因：遵循仓库 `CONTRIBUTING.md`，将本机绝对路径改为仓库和作品相对入口，维护人使用角色名称；保留客户定稿、历史版本与资产来源记录。
+- 验证对象：远端分支已核对的 `fa8bd29f8ea5a90e6dc5ef3bf840c5a3d53a6c02`，在隔离工作区独立构建和验证，避免共享暂存区并发改动混入。
+- 独立验证（2026-11-29 20:55 UTC+08:00）：
+  - `[RUN]` 10 个 NVIDIA 模型与作业员完整性检查、Vite 构建通过。
+  - `[RUN]` `check_cargo.mjs` 通过，覆盖六个工艺区域、上下层切换和现有窄屏回归；实际使用 RTX 3060 Laptop GPU。
+  - `[RUN]` 桌面与 390px 手机设备资料抽屉检查通过，来源面板数量为 0，页面异常为 0。
+  - `[RUN]` 隔离工作区 `gitleaks dir works --no-banner` 扫描无命中；提交前再检查文档相对链接、暂存内容与格式。
+- 本地证据：`src/evidence/cargo/docs-release-20261129/final-browser/`、同批 `gitleaks-isolated-worktree.json`，完整证据留本地；本条必要结论随 Git 交付。
+- 交付边界：只推送 `feature/airport-simready-v2`，不合并其他分支，不部署；原始图纸、模型和配套包不进入本轮提交。最终远端完整 SHA 与文档内容在推送后独立核对。
 
 ### 2026-11-29 · 客户正式版定稿与协作规范入库（基于 `4af9bb26f2127d66ffe013596a0e65d869e037b1`）
 
