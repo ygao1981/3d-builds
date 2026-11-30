@@ -6,7 +6,7 @@
 - 维护者：Antigravity（与 Codex、项目负责人共同维护）
 - 适用范围：作品 `works/2026-10-21-airport-baggage` 面向客户的货站工艺正式界面（`src/src/cargo/`）
 - 仓库与分支：`ygao1981/3d-builds` · `feature/airport-simready-v2`；作品入口 `works/2026-10-21-airport-baggage`
-- 当前已部署源码：`608c9df564fc99bcc166fa044e7097cd60dd1d4b`；正式界面源码为 `fa8bd29f8ea5a90e6dc5ef3bf840c5a3d53a6c02`，运行源码一致。后续文档提交与线上源码版本分别记录。
+- 当前已部署源码：`8405625fde05c391fe2d5cf14b8d6e14ec734368`；保留此前正式版视觉与文案，并已部署触屏自由平移修复。后续文档提交与线上源码版本分别记录。
 - 关联入口：[README.md](README.md)（运行说明与「来源」章节）、[PROJECT-DOCS-STANDARD.md](design/PROJECT-DOCS-STANDARD.md)（项目文档与跨 Agent 协作规范 v1.0 仓库版）、[PLAN.md](PLAN.md)（早期版本说明）、[simready-assets.json](src/src/simready-assets.json)、[worker-asset.json](src/src/cargo/worker-asset.json)
 - 替代关系：本文件中的 `UI-D-*` 客户定稿条款优先于旧交接中“在客户端界面侧栏显示模型来源面板 / 直接暴露工程待确认提示”的约定；不替代 [README.md](README.md)「来源」章节及 JSON 校验清单。
 
@@ -67,15 +67,15 @@
 
 ## 2. Git 与交付状态
 
-### 当前线上发布（2026-11-29）
+### 当前线上发布（2026-11-30）
 
 | 项目 | 实际结果 |
 |---|---|
 | 客户地址 | [https://pm.aihearth.life/airport/](https://pm.aihearth.life/airport/) |
-| 线上源码 | `[RUN]` `608c9df564fc99bcc166fa044e7097cd60dd1d4b`，与公网 `release.json` 一致 |
-| 发布标识 | `20261129T224139-608c9df564fc` |
-| 发布与回退 | `[RUN]` 新发布已切换，旧 `4af9bb2` 发布完整保留；未执行生产回退 |
-| 资源与浏览器 | `[RUN]` 40 个公网文件哈希一致；公网六区域、设备分层和窄屏回归通过；桌面及手机资料抽屉来源面板为 0，页面异常为 0 |
+| 线上源码 | `[RUN]` `8405625fde05c391fe2d5cf14b8d6e14ec734368`，与公网 `release.json` 一致 |
+| 发布标识 | `20261130T084344-8405625fde05` |
+| 发布与回退 | `[RUN]` 触屏修复已切换，上一版 `608c9df` 和更早版本完整保留；未执行生产回退 |
+| 资源与浏览器 | `[RUN]` 40 个公网文件哈希一致；本地六区域回归及本地/公网相机回归通过，触屏默认单指平移、双指缩放，切换旋转与放大后平移均正常 |
 | 既有应用 | `[RUN]` PM/CPQ 既有入口正常；22 份 Nginx 配置、服务进程与受保护文件未变化 |
 | 完整交接 | [VPS 部署与验证记录](design/VPS-DEPLOYMENT.md) |
 
@@ -105,6 +105,7 @@
 - 改动：触屏默认单指平移，左上角增加「平移 / 旋转」切换，双指继续支持平移缩放。切换方式保留当前相机位置、朝向和放大比例；工位切换与二维/三维切换保留手势选择。桌面鼠标、键盘、相机边界和设备布局保持原行为。
 - 验证：`[RUN]` 子路径构建和 `check_cargo_camera.mjs` 通过。覆盖单指平移、选择旋转、双指平移缩放、放大后平移、AGV 工位近景、320/390/430px 按钮可见性、视角恢复、回到全场及桌面操作。模拟中单指观察中心移动约 31.89m，近景平移约 1.74m；平移没有改变朝向和放大比例。
 - `[RUN]` 同一成品的 `check_cargo.mjs` 也已通过，六个工艺区域、设备分层、窄屏和失败恢复未出现回归。控制配置参考 [Three.js OrbitControls 官方说明](https://threejs.org/docs/pages/OrbitControls.html)，按项目现有版本实现，没有修改第三方库。
+- `[RUN]` 已部署至原地址，公网相机回归与 40 文件校验通过，旧版保留；运行版本为 `8405625fde05c391fe2d5cf14b8d6e14ec734368`。
 - 原始证据保留本地；使用桌面 Chromium 的原生触摸事件模拟，尚未进行用户实际手机或 Safari 的真机验收。
 - 提交范围：相机控制、触屏按钮及样式、相机回归和使用/变更说明；三维设备模型、工艺数据与客户定稿来源规则未变。运行版本与实际部署结果按后续 [VPS 部署记录](design/VPS-DEPLOYMENT.md) 核对。
 
