@@ -163,7 +163,7 @@ export async function openCargo(canvas,onStatus,onFreeBrowse=()=>{}) {
   const perspective=new T.PerspectiveCamera(34,1,.05,1200), ortho=new T.OrthographicCamera(-1,1,1,-1,.05,1200);
   const ctrl=new OrbitControls(perspective,canvas);ctrl.enableDamping=true;ctrl.dampingFactor=.12;ctrl.minDistance=2;
   ctrl.maxDistance=420;ctrl.maxPolarAngle=Math.PI*.484;ctrl.enablePan=true;ctrl.target.set(0,0,0);
-  let page='overview', key=page, layer='both', mode='3d', focus=-1;
+  let page='overview', key=page, layer='both', mode='3d', focus=-1, touchMode='pan';
   let camera=perspective, time=21, paused=false, speed=1, disposed=false, last, frameId;
   const nav=targets(data,hall.inspection,plant.packing,workViews);
   plant.packing.cues.build.focus=nav.tables.length-1;
@@ -302,7 +302,8 @@ export async function openCargo(canvas,onStatus,onFreeBrowse=()=>{}) {
     if(keepPose)return focus;
     camera=mode==='3d'?perspective:ortho;ctrl.object=camera;ctrl.enableRotate=mode==='3d';
     ctrl.mouseButtons.LEFT=mode==='3d'?T.MOUSE.ROTATE:T.MOUSE.PAN;
-    ctrl.touches.ONE=mode==='3d'?T.TOUCH.ROTATE:T.TOUCH.PAN;
+    ctrl.touches.ONE=mode==='3d' && touchMode==='rotate'?T.TOUCH.ROTATE:T.TOUCH.PAN;
+    ctrl.touches.TWO=T.TOUCH.DOLLY_PAN;
     // Flush damping from the previous orbit before installing the registered view.
     ctrl.enableDamping=false;ctrl.update();ctrl.enableDamping=true;
     ctrl.screenSpacePanning=!panorama;ctrl.zoomToCursor=panorama;
@@ -459,6 +460,11 @@ export async function openCargo(canvas,onStatus,onFreeBrowse=()=>{}) {
   show('overview','3d',initialFocus);frameId=requestAnimationFrame(render);
   return {data,plant,hall,renderer,nav,show,tag,inspectFloor,initialFocus,packingLabel,inspectionCue,missingWorker:!models.worker,missingCartons:cargoModels.filter(m=>m.id.startsWith('box_cardboard_') && !models[m.id]).length,get time(){return time;}, get view(){return page;},get mode(){return mode;},
     setPaused(v){paused=v;},setSpeed(v){speed=v;},seek(t){time=t;},getCamera(){return camera;},getTarget(){return ctrl.target.clone();},
+    setTouchMode(value){
+      if(value!=='pan' && value!=='rotate')return;
+      touchMode=value;
+      ctrl.touches.ONE=mode==='3d' && touchMode==='rotate'?T.TOUCH.ROTATE:T.TOUCH.PAN;
+    },
     dispose(){disposed=true;cancelAnimationFrame(frameId);observer.disconnect();ctrl.dispose();
       canvas.removeEventListener('keydown',keyDown);canvas.removeEventListener('keyup',keyUp);
       canvas.removeEventListener('blur',clearKeys);window.removeEventListener('blur',clearKeys);

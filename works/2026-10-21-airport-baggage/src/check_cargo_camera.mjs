@@ -107,18 +107,47 @@ try{
     await send('touchEnd',[]);await frames(mobile,50);
   }
   const home=await read(mobile);
+  const touchMode=mobile.getByRole('group',{name:'触屏视角操作'});
+  const panMode=touchMode.getByRole('button',{name:'平移',exact:true});
+  const rotateMode=touchMode.getByRole('button',{name:'旋转',exact:true});
+  assert.equal(await panMode.getAttribute('aria-pressed'),'true');
+  await swipe([[0,0]],[[65,0]]);const singlePan=await read(mobile);
+  assert(diff(home.target,singlePan.target)>5,'触屏默认单指应平移场景');
+  assert(Math.abs(singlePan.yaw-home.yaw)<.002 && Math.abs(singlePan.pitch-home.pitch)<.002,'平移不应改变观察方向');
+  assert(Math.abs(singlePan.radius/home.radius-1)<.002,'单指平移不应缩放');
+  await rotateMode.tap();await frames(mobile);samePose(singlePan,await read(mobile),'切换为旋转不应重置视角');
+  assert.equal(await rotateMode.getAttribute('aria-pressed'),'true');
+  const beforeRotate=await read(mobile);
   await swipe([[0,0]],[[70,-28]]);const turned=await read(mobile);
-  assert(Math.abs(turned.yaw-home.yaw)>.25,'单指旋转');
+  assert(Math.abs(turned.yaw-beforeRotate.yaw)>.25,'旋转模式应支持单指旋转');
+  assert(diff(turned.target,beforeRotate.target)<.02,'旋转不应改变已选观察中心');
   await swipe([[-30,0],[30,0]],[[-18,25],[42,25]]);const slid=await read(mobile);
   assert(diff(turned.target,slid.target)>1,'双指平移');
   await swipe([[-25,0],[25,0]],[[-47,0],[47,0]]);const pinched=await read(mobile);
   assert(pinched.radius<slid.radius*.82,'双指缩放');
+  await panMode.tap();await frames(mobile);samePose(pinched,await read(mobile),'放大后切换平移不应重置视角');
+  await swipe([[0,0]],[[45,0]]);const nearPan=await read(mobile);
+  assert(diff(pinched.target,nearPan.target)>1,'放大后单指仍应自由平移');
+  assert(Math.abs(nearPan.radius/pinched.radius-1)<.002,'放大后平移应保持局部尺度');
+  await mobile.getByRole('combobox',{name:'总览范围'}).selectOption({label:'AGV 暂存工位'});await frames(mobile);
+  const detailBefore=await read(mobile);await swipe([[-25,0],[25,0]],[[-47,0],[47,0]]);const detailZoom=await read(mobile);
+  assert(detailZoom.radius<detailBefore.radius*.82,'工位近景应可继续放大');
+  await swipe([[0,0]],[[38,0]]);const detailPan=await read(mobile);
+  assert(diff(detailZoom.target,detailPan.target)>.25 && Math.abs(detailPan.radius/detailZoom.radius-1)<.002,'工位细节应可平移且保持放大比例');
+  await mobile.screenshot({path:path.join(out,'触屏近景平移.png')});
+  await mobile.locator('[data-area=sorting]').click();assert.equal(await panMode.getAttribute('aria-pressed'),'true');
+  await mobile.locator('[data-projection=paper]').click();assert.equal(await touchMode.count(),0,'二维图纸不显示旋转切换');
+  await mobile.locator('[data-projection="3d"]').click();assert.equal(await panMode.getAttribute('aria-pressed'),'true');
+  await mobile.locator('[data-area=overview]').click();await frames(mobile);
   const homeButton=mobile.getByRole('button',{name:'回到全场'});await homeButton.click();await frames(mobile);
-  report.touch={home,turned,slid,pinched,reset:await read(mobile)};
+  report.touch={home,singlePan,turned,slid,pinched,nearPan,detailBefore,detailZoom,detailPan,reset:await read(mobile)};
   samePose(home,report.touch.reset,'窄屏重置全场');
-  for(const width of [390,320]){
+  for(const width of [390,320,430]){
     await mobile.setViewportSize({width,height:844});await frames(mobile);
     const bounds=await homeButton.boundingBox();assert(bounds.x>=0 && bounds.x+bounds.width<=width && bounds.y+bounds.height<=844,'回到全场应在窄屏内');
+    const touchBounds=await touchMode.boundingBox();
+    assert(touchBounds.x>=0 && touchBounds.x+touchBounds.width<=width && touchBounds.height>=40,'触屏操作按钮应完整可见');
+    assert(!await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),'触屏操作按钮不应引起横向溢出');
   }
   await mobile.setViewportSize({width:390,height:844});await frames(mobile);
   await mobile.screenshot({path:path.join(out,'窄屏全场.png')});

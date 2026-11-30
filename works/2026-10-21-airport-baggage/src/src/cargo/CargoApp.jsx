@@ -95,6 +95,7 @@ export default function CargoApp(){
   const [flow,setFlow]=useState('工位速览'),[step,setStep]=useState(''),[showBatch,setShowBatch]=useState(true);
   const [mobileTags,setMobileTags]=useState(false);
   const [freeBrowse,setFreeBrowse]=useState(false);
+  const [touchMode,setTouchMode]=useState('pan');
   const [floorPick,setFloorPick]=useState(null);
   const [factsOpen,setFactsOpen]=useState(false);
   const [activeCue,setActiveCue]=useState('');
@@ -122,6 +123,9 @@ export default function CargoApp(){
   }
   function selectLayer(next){
     if(next!==layer)show(view,mode,equipmentView(view,next)===subject?focus:-1,next);
+  }
+  function changeTouchMode(next){
+    engine.current?.setTouchMode(next);setTouchMode(next);
   }
   const machines=engine.current?.plant;
   const inspection=engine.current?.inspectionCue;
@@ -187,11 +191,18 @@ export default function CargoApp(){
           <label className="cargo-batch-toggle cargo-mobile-tags">
             <input type="checkbox" checked={mobileTags} onChange={e=>setMobileTags(e.target.checked)}/>显示工位标签</label>
         </div>}
+        {mode==='3d' && <div className="cargo-touch-controls">
+          <div className="cargo-touch-buttons" role="group" aria-label="触屏视角操作">
+            {[['pan','平移'],['rotate','旋转']].map(([id,label])=><button key={id} type="button" data-touch-mode={id}
+              aria-pressed={touchMode===id} onClick={()=>changeTouchMode(id)}>{label}</button>)}
+          </div>
+          <small>{touchMode==='pan'?'单指平移 · 双指缩放':'单指旋转 · 双指平移缩放'}</small>
+        </div>}
         {panorama && <details className="cargo-camera-help"><summary>自由视角操作</summary>
           <p>左键拖动旋转，右键拖动平移，滚轮朝指针位置缩放。</p>
           {data?.site?.freight && !separate && <p>点击地面可在底栏查看区域功能。</p>}
           <p>点击场景后，可用 W / S 前后移动，A / D 左右移动，Q 降低，E 升高。</p>
-          <p>触屏支持单指旋转，双指平移或捏合缩放。</p>
+          <p>触屏默认单指平移，双指捏合缩放。点「旋转」可改用单指旋转；切换方式会保留当前视角。</p>
         </details>}
         {view==='sorting' && <div className="cargo-layers" role="group" aria-label="设备分层">{layers.map(([id,label])=>
           <button key={id} type="button" data-layer={id} aria-pressed={layer===id} onClick={()=>selectLayer(id)}>{label}</button>)}</div>}

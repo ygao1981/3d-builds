@@ -508,6 +508,60 @@ button, select { font: inherit; }
   display: none;
 }
 
+.cargo-touch-controls {
+  display: none;
+  margin-top: 6px;
+  pointer-events: auto;
+}
+
+.cargo-touch-buttons {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
+  background: var(--accent-tint);
+}
+
+.cargo-touch-buttons button {
+  min-width: 50px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cargo-touch-buttons button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--accent-strong);
+  box-shadow: 0 1px 3px rgba(15, 42, 82, .12);
+}
+
+.cargo-touch-buttons button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.cargo-touch-controls small {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-secondary);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+@media (max-width: 640px), (any-pointer: coarse) {
+  .cargo-touch-controls {
+    display: block;
+  }
+}
+
 /* 自由视角操作提示 */
 .cargo-camera-help {
   position: absolute;
