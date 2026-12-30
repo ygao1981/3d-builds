@@ -21,7 +21,13 @@ Each folder has:
 
 Videos, downloaded music, other people's reference media and assets without a licence to share are left out. Each README says what is missing and where to get it.
 
-## Works
+## Business applications / 业务应用
+
+| Application | Entry | Scope |
+|---|---|---|
+| LISEN 输送系统设计台 | [启动与交接说明](apps/conveyor-studio/README.md) | 产品目录、三维布局、物流仿真、BOM/报价与项目保存；独立应用，沿用机场项目的三维资产与输送面基础 |
+
+## Original works
 
 | Date | Work | Post |
 |---|---|---|

@@ -1,0 +1,1158 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import {
+  portsFor,
+  pathFor,
+  pathLength,
+  samplePath,
+} from "../../shared/project.mjs";
+import {
+  ModelCache,
+  createMaterials,
+  disposeMaterials,
+  modelKey,
+} from "./models.mjs";
+
+const up = new THREE.Vector3(0, 1, 0);
+const color = new THREE.Color();
+const matrixObject = new THREE.Object3D();
+const distance3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const finitePoint = (p) => p && [p.x, p.y, p.z].every(Number.isFinite);
+
+function disposeTree(root, { materials = true } = {}) {
+  const geometries = new Set(),
+    shaders = new Set(),
+    textures = new Set();
+  root.traverse((object) => {
+    if (object.geometry) geometries.add(object.geometry);
+    if (materials && object.material) {
+      for (const material of Array.isArray(object.material)
+        ? object.material
+        : [object.material]) {
+        shaders.add(material);
+        for (const value of Object.values(material))
+          if (value?.isTexture) textures.add(value);
+      }
+    }
+  });
+  geometries.forEach((geometry) => geometry.dispose());
+  shaders.forEach((material) => material.dispose());
+  textures.forEach((texture) => texture.dispose());
+  root.clear();
+  root.removeFromParent();
+}
+
+function textSprite(text, colorValue = "#8b9da9", scale = 0.6) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 64;
+  const context = canvas.getContext("2d");
+  context.font = "500 30px system-ui, sans-serif";
+  context.fillStyle = colorValue;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(text, 128, 34);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  sprite.scale.set(scale * 4, scale, 1);
+  return sprite;
+}
+
+function createGround(floor) {
+  const group = new THREE.Group();
+  const width = floor.width,
+    depth = floor.depth;
+  const base = new THREE.Mesh(
+    new THREE.PlaneGeometry(Math.max(width + 10, 80), Math.max(depth + 10, 80)),
+    new THREE.MeshStandardMaterial({
+      color: "#f0f4f7",
+      roughness: 1,
+      metalness: 0,
+    }),
+  );
+  base.rotation.x = -Math.PI / 2;
+  base.position.y = -0.03;
+  base.receiveShadow = true;
+  group.add(base);
+  const step = Math.max(
+    1,
+    5 ** Math.floor(Math.log(Math.max(width, depth) / 35) / Math.log(5)),
+  );
+  const small = [],
+    major = [];
+  for (let x = Math.ceil(-width / 2 / step) * step; x <= width / 2; x += step) {
+    const vertices =
+      Math.abs(x / (step * 5) - Math.round(x / (step * 5))) < 0.001
+        ? major
+        : small;
+    vertices.push(x, -0.008, -depth / 2, x, -0.008, depth / 2);
+  }
+  for (let z = Math.ceil(-depth / 2 / step) * step; z <= depth / 2; z += step) {
+    const vertices =
+      Math.abs(z / (step * 5) - Math.round(z / (step * 5))) < 0.001
+        ? major
+        : small;
+    vertices.push(-width / 2, -0.008, z, width / 2, -0.008, z);
+  }
+  for (const [vertices, tint] of [
+    [small, "#e0e7ec"],
+    [major, "#ccd7df"],
+  ]) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(vertices, 3),
+    );
+    group.add(
+      new THREE.LineSegments(
+        geometry,
+        new THREE.LineBasicMaterial({
+          color: tint,
+          transparent: true,
+          opacity: 0.8,
+        }),
+      ),
+    );
+  }
+  const perimeter = [
+    -width / 2,
+    0,
+    -depth / 2,
+    width / 2,
+    0,
+    -depth / 2,
+    width / 2,
+    0,
+    -depth / 2,
+    width / 2,
+    0,
+    depth / 2,
+    width / 2,
+    0,
+    depth / 2,
+    -width / 2,
+    0,
+    depth / 2,
+    -width / 2,
+    0,
+    depth / 2,
+    -width / 2,
+    0,
+    -depth / 2,
+  ];
+  const boundary = new THREE.BufferGeometry();
+  boundary.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(perimeter, 3),
+  );
+  group.add(
+    new THREE.LineSegments(
+      boundary,
+      new THREE.LineDashedMaterial({
+        color: "#b8c7d1",
+        dashSize: 0.25,
+        gapSize: 0.16,
+      }),
+    ).computeLineDistances(),
+  );
+  const labelStep = Math.max(5, step * 5);
+  const labelSize = Math.min(0.7, Math.max(width, depth) / 70);
+  for (
+    let x = Math.ceil(-width / 2 / labelStep) * labelStep;
+    x <= width / 2;
+    x += labelStep
+  ) {
+    const label = textSprite(`${x} m`, "#91a2af", labelSize);
+    label.position.set(x, 0.04, depth / 2 + labelSize * 0.7);
+    group.add(label);
+  }
+  for (
+    let z = Math.ceil(-depth / 2 / labelStep) * labelStep;
+    z <= depth / 2;
+    z += labelStep
+  ) {
+    const label = textSprite(`${z} m`, "#91a2af", labelSize);
+    label.position.set(-width / 2 - labelSize * 1.5, 0.04, z);
+    group.add(label);
+  }
+  const origin = new THREE.Vector3(-width / 2 + 0.6, 0.04, depth / 2 - 0.6);
+  group.add(
+    new THREE.ArrowHelper(
+      new THREE.Vector3(1, 0, 0),
+      origin,
+      1.2,
+      "#b4875c",
+      0.16,
+      0.09,
+    ),
+  );
+  group.add(
+    new THREE.ArrowHelper(
+      new THREE.Vector3(0, 0, -1),
+      origin,
+      1.2,
+      "#5c97ae",
+      0.16,
+      0.09,
+    ),
+  );
+  const xLabel = textSprite("X", "#a47950", 0.28),
+    zLabel = textSprite("−Z", "#5c8da1", 0.28);
+  xLabel.position.copy(origin).add(new THREE.Vector3(1.45, 0, 0));
+  zLabel.position.copy(origin).add(new THREE.Vector3(0, 0, -1.45));
+  group.add(xLabel, zLabel);
+  group.name = "floor-grid";
+  return group;
+}
+
+function makeLabelTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#f8f7f2";
+  ctx.fillRect(0, 0, 128, 96);
+  ctx.fillStyle = "#536471";
+  ctx.font = "bold 14px sans-serif";
+  ctx.fillText("LISEN", 9, 20);
+  ctx.fillStyle = "#dce2e4";
+  ctx.fillRect(9, 28, 72, 5);
+  ctx.fillRect(9, 38, 98, 4);
+  ctx.fillStyle = "#303e48";
+  for (let x = 9; x < 116; x += 5) ctx.fillRect(x, 54, (x % 3) + 1, 30);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+class ParcelLayer {
+  constructor(scene) {
+    this.scene = scene;
+    this.capacity = 0;
+    this.group = new THREE.Group();
+    scene.add(this.group);
+    this.boxGeometry = new THREE.BoxGeometry(1, 1, 1);
+    this.bodyMaterial = new THREE.MeshStandardMaterial({
+      color: "#c59a63",
+      roughness: 0.9,
+      metalness: 0,
+    });
+    this.tapeMaterial = new THREE.MeshStandardMaterial({
+      color: "#dfc18a",
+      roughness: 0.66,
+    });
+    this.labelMaterial = new THREE.MeshStandardMaterial({
+      map: makeLabelTexture(),
+      roughness: 0.9,
+    });
+    this.count = 0;
+  }
+  ensure(count) {
+    if (this.capacity >= count) return;
+    for (const mesh of this.group.children) mesh.dispose();
+    this.group.clear();
+    this.capacity = Math.max(32, 2 ** Math.ceil(Math.log2(count)));
+    this.body = new THREE.InstancedMesh(
+      this.boxGeometry,
+      this.bodyMaterial,
+      this.capacity,
+    );
+    this.tape = new THREE.InstancedMesh(
+      this.boxGeometry,
+      this.tapeMaterial,
+      this.capacity,
+    );
+    this.labels = new THREE.InstancedMesh(
+      this.boxGeometry,
+      this.labelMaterial,
+      this.capacity,
+    );
+    for (const mesh of [this.body, this.tape, this.labels]) {
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.frustumCulled = false;
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+    }
+  }
+  update(snapshot, project) {
+    const parcels = (snapshot?.parcels || []).filter(
+      (parcel) => finitePoint(parcel.position) && Number.isFinite(parcel.yaw),
+    );
+    this.count = parcels.length;
+    if (!parcels.length && !this.body) return;
+    this.ensure(parcels.length);
+    const length = project?.simulation?.parcelLength || 0.45;
+    const width = project?.simulation?.parcelWidth || 0.35;
+    const height = Math.max(0.16, Math.min(0.45, width * 0.65));
+    for (let i = 0; i < parcels.length; i += 1) {
+      const parcel = parcels[i];
+      matrixObject.position.set(
+        parcel.position.x,
+        parcel.position.y + height / 2 + 0.012,
+        parcel.position.z,
+      );
+      matrixObject.rotation.set(0, -parcel.yaw, 0);
+      matrixObject.scale.set(length, height, width);
+      matrixObject.updateMatrix();
+      this.body.setMatrixAt(i, matrixObject.matrix);
+      color.set(["#c29b6d", "#d2ae7e", "#bb9567", "#d0a674"][i % 4]);
+      this.body.setColorAt(i, color);
+      matrixObject.position.y = parcel.position.y + height + 0.014;
+      matrixObject.scale.set(
+        length + 0.002,
+        0.006,
+        Math.min(width * 0.2, 0.065),
+      );
+      matrixObject.updateMatrix();
+      this.tape.setMatrixAt(i, matrixObject.matrix);
+      const offset = width * 0.22;
+      matrixObject.position.x =
+        parcel.position.x - Math.sin(parcel.yaw) * offset;
+      matrixObject.position.z =
+        parcel.position.z + Math.cos(parcel.yaw) * offset;
+      matrixObject.position.y += 0.004;
+      matrixObject.scale.set(length * 0.46, 0.003, width * 0.33);
+      matrixObject.updateMatrix();
+      this.labels.setMatrixAt(i, matrixObject.matrix);
+    }
+    for (const mesh of [this.body, this.tape, this.labels]) {
+      mesh.count = parcels.length;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (this.body.instanceColor) this.body.instanceColor.needsUpdate = true;
+  }
+  dispose() {
+    for (const mesh of this.group.children) mesh.dispose();
+    this.group.removeFromParent();
+    this.group.clear();
+    this.boxGeometry.dispose();
+    this.bodyMaterial.dispose();
+    this.tapeMaterial.dispose();
+    this.labelMaterial.map.dispose();
+    this.labelMaterial.dispose();
+  }
+}
+
+// A single instanced draw call represents roller index marks. Their angular
+// velocity follows v/r, the same physical relation used by airport SimReady
+// rollers, while cargo always follows the authoritative simulation snapshot.
+class RollerMotion {
+  constructor(scene) {
+    this.scene = scene;
+    this.geometry = new THREE.BoxGeometry(1, 1, 1);
+    this.material = new THREE.MeshStandardMaterial({
+      color: "#879eac",
+      metalness: 0.6,
+      roughness: 0.38,
+    });
+    this.entries = [];
+    this.mesh = null;
+  }
+  setProject(project) {
+    if (this.mesh) {
+      this.mesh.removeFromParent();
+      this.mesh.dispose();
+      this.mesh = null;
+    }
+    this.entries = [];
+    for (const node of project.nodes) {
+      if (!["roller", "buffer"].includes(node.type)) continue;
+      const path = pathFor(node),
+        length = pathLength(path);
+      const count = Math.max(2, Math.ceil(length / 0.16));
+      for (let i = 0; i < count; i += 1) {
+        this.entries.push({
+          ...samplePath(path, (length * (i + 0.5)) / count),
+          width: node.params.width,
+          speed: node.params.speed,
+        });
+      }
+    }
+    if (this.entries.length) {
+      this.mesh = new THREE.InstancedMesh(
+        this.geometry,
+        this.material,
+        this.entries.length,
+      );
+      this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.mesh.frustumCulled = false;
+      this.scene.add(this.mesh);
+      this.update(0);
+    }
+  }
+  update(time) {
+    if (!this.mesh) return;
+    for (let i = 0; i < this.entries.length; i += 1) {
+      const entry = this.entries[i];
+      const angle = (time * entry.speed) / 0.038;
+      const forward = Math.sin(angle) * 0.0385;
+      matrixObject.position.set(
+        entry.x + Math.cos(entry.yaw) * forward,
+        entry.y - 0.038 + Math.cos(angle) * 0.0385,
+        entry.z + Math.sin(entry.yaw) * forward,
+      );
+      matrixObject.rotation.set(0, -entry.yaw, -angle);
+      matrixObject.scale.set(0.006, 0.0012, Math.max(0.08, entry.width - 0.07));
+      matrixObject.updateMatrix();
+      this.mesh.setMatrixAt(i, matrixObject.matrix);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+  dispose() {
+    if (this.mesh) {
+      this.mesh.removeFromParent();
+      this.mesh.dispose();
+    }
+    this.geometry.dispose();
+    this.material.dispose();
+    this.entries = [];
+  }
+}
+
+export class ConveyorScene {
+  constructor(host, callbacks = {}) {
+    this.host = host;
+    this.callbacks = callbacks;
+    this.disposed = false;
+    this.contextLost = false;
+    this.models = new Map();
+    this.labels = new Map();
+    this.project = null;
+    this.selectedId = null;
+    this.hoverId = null;
+    this.viewMode = "3d";
+    this.fitToken = undefined;
+    this.drag = null;
+    this.down = null;
+    this.dirty = true;
+    this.lastHover = 0;
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color("#eef3f7");
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false,
+      powerPreference: "high-performance",
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.22;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.canvas = this.renderer.domElement;
+    this.canvas.style.cssText =
+      "width:100%;height:100%;display:block;touch-action:none;outline:none;";
+    this.canvas.tabIndex = 0;
+    this.canvas.setAttribute(
+      "aria-label",
+      "输送线三维设计视图，可拖动设备调整位置",
+    );
+    this.canvas.dataset.scene = "conveyor";
+    host.append(this.canvas);
+    this.labelLayer = document.createElement("div");
+    this.labelLayer.style.cssText =
+      "position:absolute;inset:0;pointer-events:none;overflow:hidden;";
+    this.labelLayer.setAttribute("aria-hidden", "true");
+    host.append(this.labelLayer);
+    this.materials = createMaterials();
+    this.cache = new ModelCache(this.materials);
+    this.equipment = new THREE.Group();
+    this.equipment.name = "equipment";
+    this.scene.add(this.equipment);
+    this.connections = new THREE.Group();
+    this.scene.add(this.connections);
+    this.parcels = new ParcelLayer(this.scene);
+    this.rollers = new RollerMotion(this.scene);
+    this.perspective = new THREE.PerspectiveCamera(42, 1, 0.05, 4000);
+    this.orthographic = new THREE.OrthographicCamera(
+      -10,
+      10,
+      10,
+      -10,
+      0.05,
+      4000,
+    );
+    this.orthographic.up.set(0, 0, -1);
+    this.camera = this.perspective;
+    this.camera.position.set(10, 10, 12);
+    this.camera.lookAt(0, 0, 0);
+    // Capture listeners must run before OrbitControls, so picking equipment
+    // cannot accidentally orbit the camera during a drag.
+    this.listeners = [];
+    this.listen(
+      this.canvas,
+      "pointerdown",
+      (event) => this.pointerDown(event),
+      true,
+    );
+    this.listen(
+      this.canvas,
+      "pointermove",
+      (event) => this.pointerMove(event),
+      true,
+    );
+    this.listen(
+      this.canvas,
+      "pointerup",
+      (event) => this.pointerUp(event),
+      true,
+    );
+    this.listen(
+      this.canvas,
+      "pointercancel",
+      (event) => this.cancelDrag(event),
+      true,
+    );
+    this.listen(this.canvas, "pointerleave", () => {
+      if (!this.drag) this.setHover(null);
+    });
+    this.listen(this.canvas, "dblclick", (event) => {
+      if (!this.pick(event)) this.fit();
+    });
+    this.listen(window, "keydown", (event) => {
+      if (event.key === "Escape") this.cancelDrag();
+    });
+    this.listen(this.canvas, "webglcontextlost", (event) => {
+      event.preventDefault();
+      this.contextLost = true;
+      this.cancelDrag();
+      this.callbacks.onStatus?.({
+        ready: false,
+        error: "三维显示已暂停。请关闭其他占用显卡的页面，稍后重新加载视图。",
+      });
+    });
+    this.listen(this.canvas, "webglcontextrestored", () => {
+      this.contextLost = false;
+      this.renderer.shadowMap.needsUpdate = true;
+      this.invalidate();
+      this.callbacks.onStatus?.({ ready: true });
+    });
+    this.controls = new OrbitControls(this.camera, this.canvas);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.12;
+    this.controls.maxPolarAngle = Math.PI / 2 - 0.035;
+    this.controls.minDistance = 1;
+    this.controls.maxDistance = 1200;
+    this.controls.addEventListener("change", () => this.invalidate());
+    this.scene.add(new THREE.HemisphereLight("#ffffff", "#b7c5d0", 1.9));
+    this.sun = new THREE.DirectionalLight("#fff4e6", 3.5);
+    this.sun.position.set(9, 16, 8);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.normalBias = 0.025;
+    this.sun.shadow.bias = -0.0003;
+    this.sun.shadow.camera.near = 0.2;
+    this.sun.shadow.camera.far = 250;
+    this.scene.add(this.sun, this.sun.target);
+    this.scene.add(new THREE.DirectionalLight("#c7e5ff", 1.25));
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const room = new RoomEnvironment();
+    // Three r186 defaults to a 256px cube and uses 256 GGX samples per pixel.
+    // A 64px capture is sufficient for these rough industrial materials and
+    // avoids a costly full-size environment convolution on every view mount,
+    // especially when WebGL runs through a software renderer.
+    this.environment = pmrem.fromScene(room, 0.05, 0.1, 100, { size: 64 });
+    this.scene.environment = this.environment.texture;
+    this.scene.environmentIntensity = 0.58;
+    room.dispose();
+    pmrem.dispose();
+    this.raycaster = new THREE.Raycaster();
+    this.pointer = new THREE.Vector2();
+    this.groundPlane = new THREE.Plane(up, 0);
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(host);
+    this.resize();
+    this.tick = () => {
+      if (this.disposed) return;
+      this.frame = requestAnimationFrame(this.tick);
+      this.controls.update();
+      if (
+        this.dirty &&
+        !this.contextLost &&
+        this.width > 0 &&
+        this.height > 0
+      ) {
+        try {
+          this.updateLabels();
+          this.renderer.render(this.scene, this.camera);
+          this.dirty = false;
+          this.canvas.dataset.drawCalls = String(
+            this.renderer.info.render.calls,
+          );
+          this.canvas.dataset.triangles = String(
+            this.renderer.info.render.triangles,
+          );
+        } catch (error) {
+          this.contextLost = true;
+          this.callbacks.onStatus?.({
+            ready: false,
+            error:
+              "三维显示暂时不可用。请重新加载视图，或检查浏览器硬件加速设置。",
+          });
+          console.error("Conveyor frame rendering failed:", error);
+        }
+      }
+    };
+    this.frame = requestAnimationFrame(this.tick);
+  }
+
+  listen(target, type, handler, capture = false) {
+    target.addEventListener(type, handler, capture);
+    this.listeners.push([target, type, handler, capture]);
+  }
+  invalidate() {
+    this.dirty = true;
+  }
+  resize() {
+    this.width = Math.max(1, this.host.clientWidth);
+    this.height = Math.max(1, this.host.clientHeight);
+    const aspect = this.width / this.height;
+    this.renderer.setSize(this.width, this.height, false);
+    this.perspective.aspect = aspect;
+    this.perspective.updateProjectionMatrix();
+    const half = this.orthoHalf || 8;
+    this.orthographic.left = -half * aspect;
+    this.orthographic.right = half * aspect;
+    this.orthographic.top = half;
+    this.orthographic.bottom = -half;
+    this.orthographic.updateProjectionMatrix();
+    this.invalidate();
+  }
+
+  update(options) {
+    if (this.disposed) return;
+    this.editable = options.editable !== false;
+    const changed = this.project !== options.project;
+    const oldId = this.project?.id;
+    if (changed) this.setProject(options.project);
+    this.selectedId = options.selectedId || null;
+    const showConnections = options.showConnections !== false;
+    if (this.showConnections !== showConnections) {
+      this.showConnections = showConnections;
+      this.updateConnections();
+    }
+    this.updateHighlights();
+    if (this.snapshot !== options.simulation || changed) {
+      this.snapshot = options.simulation;
+      this.parcels.update(this.snapshot, this.project);
+      this.rollers.update(this.snapshot?.time || 0);
+      this.canvas.dataset.parcelCount = String(this.parcels.count);
+    }
+    const nextView = options.viewMode === "2d" ? "2d" : "3d";
+    const viewChanged = nextView !== this.viewMode;
+    if (viewChanged) {
+      this.cancelDrag();
+      this.viewMode = nextView;
+      this.camera = nextView === "2d" ? this.orthographic : this.perspective;
+      this.controls.object = this.camera;
+      this.controls.enableRotate = nextView !== "2d";
+      this.controls.mouseButtons.LEFT =
+        nextView === "2d" ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+      this.controls.touches.ONE =
+        nextView === "2d" ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+      this.canvas.dataset.viewMode = nextView;
+    }
+    if (
+      viewChanged ||
+      oldId !== this.project?.id ||
+      this.fitToken !== options.fitToken
+    ) {
+      this.fitToken = options.fitToken;
+      this.fit();
+    }
+    this.invalidate();
+  }
+
+  setProject(project) {
+    if (!project) return;
+    this.project = project;
+    const quality = project.nodes.length > 80 ? "compact" : "full";
+    const live = new Set(project.nodes.map((node) => node.id));
+    for (const [id, group] of this.models) {
+      if (!live.has(id)) {
+        this.cache.release(group);
+        this.models.delete(id);
+        this.labels.get(id)?.remove();
+        this.labels.delete(id);
+      }
+    }
+    for (const node of project.nodes) {
+      let group = this.models.get(node.id);
+      if (group && group.userData.cacheKey !== modelKey(node, quality)) {
+        this.cache.release(group);
+        group = null;
+      }
+      if (!group) {
+        group = this.cache.acquire(node, quality);
+        group.userData.nodeId = node.id;
+        this.equipment.add(group);
+        this.models.set(node.id, group);
+      }
+      if (this.drag?.id !== node.id) {
+        group.position.set(node.position.x, node.position.y, node.position.z);
+        group.rotation.y = -node.rotation;
+      }
+      let label = this.labels.get(node.id);
+      if (!label) {
+        label = document.createElement("div");
+        label.dataset.nodeLabel = node.id;
+        label.style.cssText =
+          "position:absolute;left:0;top:0;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis;font:500 10px/1.4 system-ui,sans-serif;padding:3px 7px;border-radius:5px;color:#546b7b;background:rgba(250,252,254,.88);border:1px solid rgba(205,216,225,.75);box-shadow:0 2px 5px rgba(44,64,82,.03);transform:translate(-50%,-100%);";
+        this.labelLayer.append(label);
+        this.labels.set(node.id, label);
+      }
+      label.textContent = node.label;
+    }
+    const floorKey = `${project.floor.width}:${project.floor.depth}`;
+    if (floorKey !== this.floorKey) {
+      if (this.ground) disposeTree(this.ground);
+      this.floorKey = floorKey;
+      this.ground = createGround(project.floor);
+      this.scene.add(this.ground);
+    }
+    this.rollers.setProject(project);
+    this.equipment.updateMatrixWorld(true);
+    this.renderer.shadowMap.enabled = project.nodes.length <= 120;
+    this.renderer.setPixelRatio(
+      Math.min(
+        window.devicePixelRatio || 1,
+        project.nodes.length > 80 ? 1.25 : 1.75,
+      ),
+    );
+    this.resize();
+    this.updateShadow();
+    this.updateConnections();
+    this.canvas.dataset.nodeCount = String(project.nodes.length);
+    this.canvas.dataset.viewMode = this.viewMode;
+    this.callbacks.onReady?.({
+      ready: true,
+      renderer: "WebGL2",
+      nodeCount: project.nodes.length,
+      parcelCount: this.parcels.count,
+    });
+  }
+
+  updateShadow() {
+    const box = this.models.size
+      ? new THREE.Box3().setFromObject(this.equipment)
+      : new THREE.Box3(
+          new THREE.Vector3(-5, 0, -5),
+          new THREE.Vector3(5, 1, 5),
+        );
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const extent = Math.max(8, size.length() * 0.7);
+    this.sun.position
+      .copy(center)
+      .add(new THREE.Vector3(extent * 0.6, extent * 1.4, extent * 0.5));
+    this.sun.target.position.copy(center);
+    Object.assign(this.sun.shadow.camera, {
+      left: -extent,
+      right: extent,
+      top: extent,
+      bottom: -extent,
+      far: extent * 5,
+    });
+    this.sun.shadow.camera.updateProjectionMatrix();
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  updateConnections() {
+    disposeTree(this.connections);
+    this.connections = new THREE.Group();
+    this.scene.add(this.connections);
+    if (!this.project || this.showConnections === false) return;
+    const nodes = new Map(
+      this.project.nodes.map((node) => {
+        const group = this.models.get(node.id);
+        return [
+          node.id,
+          this.drag?.id === node.id && group
+            ? {
+                ...node,
+                position: {
+                  x: group.position.x,
+                  y: group.position.y,
+                  z: group.position.z,
+                },
+                rotation: -group.rotation.y,
+              }
+            : node,
+        ];
+      }),
+    );
+    const valid = [],
+      gaps = [];
+    for (const edge of this.project.connections) {
+      const source = nodes.get(edge.from.nodeId),
+        target = nodes.get(edge.to.nodeId);
+      if (!source || !target) continue;
+      const a = portsFor(source).find((port) => port.id === edge.from.portId);
+      const b = portsFor(target).find((port) => port.id === edge.to.portId);
+      if (!a || !b) continue;
+      const values = distance3(a.position, b.position) <= 0.12 ? valid : gaps;
+      const start = new THREE.Vector3(
+        a.position.x - Math.cos(a.direction) * 0.19,
+        a.position.y + 0.037,
+        a.position.z - Math.sin(a.direction) * 0.19,
+      );
+      const end = new THREE.Vector3(
+        b.position.x - Math.cos(b.direction) * 0.19,
+        b.position.y + 0.037,
+        b.position.z - Math.sin(b.direction) * 0.19,
+      );
+      if (values === valid) values.push(...start.toArray(), ...end.toArray());
+      else {
+        const middle = start.clone().lerp(end, 0.5);
+        middle.y =
+          Math.max(start.y, end.y) +
+          Math.min(distance3(start, end) * 0.12, 0.6);
+        const curve = new THREE.QuadraticBezierCurve3(start, middle, end);
+        const points = curve.getPoints(16);
+        for (let i = 1; i < points.length; i += 1)
+          values.push(...points[i - 1].toArray(), ...points[i].toArray());
+      }
+    }
+    for (const [vertices, tint, opacity] of [
+      [valid, "#36a58d", 0.72],
+      [gaps, "#e3883a", 0.9],
+    ]) {
+      if (!vertices.length) continue;
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(vertices, 3),
+      );
+      const material = new THREE.LineDashedMaterial({
+        color: tint,
+        opacity,
+        transparent: true,
+        dashSize: 0.16,
+        gapSize: 0.075,
+        depthTest: false,
+      });
+      const line = new THREE.LineSegments(geometry, material);
+      line.computeLineDistances();
+      line.renderOrder = 4;
+      this.connections.add(line);
+    }
+  }
+
+  updateHighlights() {
+    for (const [id, group] of this.models) {
+      const selected = id === this.selectedId;
+      const highlight = group.getObjectByName("highlight");
+      highlight.visible = selected || id === this.hoverId;
+      highlight.traverse((object) => {
+        if (object.isMesh)
+          object.material = selected
+            ? this.materials.selected
+            : this.materials.hover;
+      });
+      const label = this.labels.get(id);
+      label.style.color = selected ? "#a65314" : "#546b7b";
+      label.style.borderColor = selected ? "#efb17e" : "rgba(205,216,225,.75)";
+      label.style.background = selected
+        ? "rgba(255,246,235,.96)"
+        : "rgba(250,252,254,.88)";
+      label.style.fontWeight = selected ? "650" : "500";
+      label.style.zIndex = selected ? "2" : "1";
+    }
+    this.invalidate();
+  }
+  setHover(id) {
+    if (id === this.hoverId) return;
+    this.hoverId = id;
+    this.canvas.style.cursor = this.drag
+      ? "grabbing"
+      : id && this.editable
+        ? "grab"
+        : "default";
+    this.updateHighlights();
+  }
+
+  updateLabels() {
+    this.camera.updateMatrixWorld();
+    const projected = new THREE.Vector3();
+    const showAll = this.models.size <= 32;
+    for (const [id, label] of this.labels) {
+      const group = this.models.get(id),
+        bounds = group.userData.bounds;
+      projected.set(
+        (bounds.min[0] + bounds.max[0]) / 2,
+        bounds.max[1] + 0.15,
+        (bounds.min[2] + bounds.max[2]) / 2,
+      );
+      group.localToWorld(projected);
+      projected.project(this.camera);
+      const visible =
+        (showAll || id === this.selectedId || id === this.hoverId) &&
+        projected.z < 1 &&
+        projected.z > -1 &&
+        Math.abs(projected.x) < 1.15 &&
+        Math.abs(projected.y) < 1.15;
+      label.style.display = visible ? "block" : "none";
+      if (visible) {
+        label.style.left = `${(projected.x * 0.5 + 0.5) * this.width}px`;
+        label.style.top = `${(-projected.y * 0.5 + 0.5) * this.height}px`;
+      }
+    }
+  }
+
+  fit() {
+    if (!this.project) return;
+    this.equipment.updateMatrixWorld(true);
+    const box = this.models.size
+      ? new THREE.Box3().setFromObject(this.equipment)
+      : new THREE.Box3(
+          new THREE.Vector3(-3, 0, -3),
+          new THREE.Vector3(3, 1, 3),
+        );
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    center.y *= 0.6;
+    const aspect = Math.max(0.25, this.width / this.height);
+    if (this.viewMode === "2d") {
+      this.orthoHalf = Math.max(2.8, size.z / 2 + 1, (size.x / 2 + 1) / aspect);
+      this.orthographic.zoom = 1;
+      this.resize();
+      this.camera.position.set(
+        center.x,
+        Math.max(30, size.length() * 2),
+        center.z,
+      );
+    } else {
+      // Fit the projected box, rather than a bounding sphere. A long, nearly
+      // flat conveyor would otherwise occupy only half the available viewport.
+      const back = new THREE.Vector3(1.1, 1.0, 1.38).normalize();
+      const right = new THREE.Vector3().crossVectors(up, back).normalize();
+      const screenUp = new THREE.Vector3()
+        .crossVectors(back, right)
+        .normalize();
+      const tangent = Math.tan((this.perspective.fov * Math.PI) / 360);
+      let distance = 4;
+      for (const x of [box.min.x, box.max.x]) {
+        for (const y of [box.min.y, box.max.y]) {
+          for (const z of [box.min.z, box.max.z]) {
+            const corner = new THREE.Vector3(x, y, z).sub(center);
+            const required = Math.max(
+              Math.abs(corner.dot(right)) / (tangent * aspect),
+              Math.abs(corner.dot(screenUp)) / tangent,
+            );
+            distance = Math.max(distance, corner.dot(back) + required);
+          }
+        }
+      }
+      this.camera.position
+        .copy(center)
+        .add(back.multiplyScalar(distance * 1.12));
+    }
+    this.controls.target.copy(center);
+    this.camera.lookAt(center);
+    this.controls.update();
+    this.invalidate();
+  }
+
+  setPointer(event) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      (-(event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+  }
+  pick(event) {
+    if (!this.raycaster) return null;
+    this.setPointer(event);
+    this.equipment.updateMatrixWorld(true);
+    const hits = this.raycaster.intersectObjects(this.equipment.children, true);
+    for (const hit of hits) {
+      let object = hit.object;
+      while (object && !object.userData.nodeId) object = object.parent;
+      if (object) return object.userData.nodeId;
+    }
+    return null;
+  }
+  planePoint(event, height = 0) {
+    this.setPointer(event);
+    this.groundPlane.constant = -height;
+    return this.raycaster.ray.intersectPlane(
+      this.groundPlane,
+      new THREE.Vector3(),
+    );
+  }
+
+  pointerDown(event) {
+    if (event.button !== 0 || !this.project) return;
+    if (this.drag) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    const id = this.pick(event);
+    this.down = {
+      id,
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
+    if (
+      !id ||
+      !this.editable ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    const group = this.models.get(id);
+    const point = this.planePoint(event, group.position.y);
+    if (!point) return;
+    this.callbacks.onSelect?.(id);
+    this.drag = {
+      id,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      position: group.position.clone(),
+      rotation: group.rotation.y,
+      offset: point.sub(group.position),
+      moved: false,
+    };
+    this.controls.enabled = false;
+    this.canvas.setPointerCapture(event.pointerId);
+    this.canvas.style.cursor = "grabbing";
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  pointerMove(event) {
+    if (this.drag && this.drag.pointerId === event.pointerId) {
+      const drag = this.drag;
+      if (
+        !drag.moved &&
+        Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 4
+      )
+        return;
+      const point = this.planePoint(event, drag.position.y);
+      if (!point) return;
+      drag.moved = true;
+      const group = this.models.get(drag.id);
+      const snap = (value) =>
+        Math.max(
+          -10000,
+          Math.min(
+            10000,
+            event.altKey ? value : Math.round(value / 0.05) * 0.05,
+          ),
+        );
+      group.position.set(
+        snap(point.x - drag.offset.x),
+        drag.position.y,
+        snap(point.z - drag.offset.z),
+      );
+      this.equipment.updateMatrixWorld(true);
+      this.updateConnections();
+      this.renderer.shadowMap.needsUpdate = true;
+      this.invalidate();
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (event.buttons || performance.now() - this.lastHover < 45) return;
+    this.lastHover = performance.now();
+    this.setHover(this.pick(event));
+  }
+  pointerUp(event) {
+    if (this.drag?.pointerId === event.pointerId) {
+      const drag = this.drag,
+        group = this.models.get(drag.id);
+      this.drag = null;
+      this.controls.enabled = true;
+      this.canvas.style.cursor = "grab";
+      if (this.canvas.hasPointerCapture(event.pointerId))
+        this.canvas.releasePointerCapture(event.pointerId);
+      if (
+        drag.moved &&
+        group &&
+        group.position.distanceTo(drag.position) > 0.0001
+      ) {
+        this.callbacks.onNodeTransform?.(drag.id, {
+          position: {
+            x: group.position.x,
+            y: group.position.y,
+            z: group.position.z,
+          },
+          rotation: -group.rotation.y,
+        });
+      }
+      this.down = null;
+      this.updateShadow();
+      this.invalidate();
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (
+      this.down?.pointerId === event.pointerId &&
+      Math.hypot(event.clientX - this.down.x, event.clientY - this.down.y) < 4
+    ) {
+      this.callbacks.onSelect?.(this.down.id);
+    }
+    this.down = null;
+  }
+  cancelDrag(event) {
+    if (!this.drag || (event && event.pointerId !== this.drag.pointerId))
+      return;
+    const drag = this.drag,
+      group = this.models.get(drag.id);
+    if (group) {
+      group.position.copy(drag.position);
+      group.rotation.y = drag.rotation;
+    }
+    if (this.canvas.hasPointerCapture(drag.pointerId))
+      this.canvas.releasePointerCapture(drag.pointerId);
+    this.drag = null;
+    this.down = null;
+    if (this.controls) this.controls.enabled = true;
+    this.canvas.style.cursor = "default";
+    this.updateConnections();
+    this.updateShadow();
+    this.invalidate();
+  }
+
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    cancelAnimationFrame(this.frame);
+    this.resizeObserver.disconnect();
+    for (const [target, type, handler, capture] of this.listeners)
+      target.removeEventListener(type, handler, capture);
+    this.controls.dispose();
+    this.cache.dispose();
+    this.models.clear();
+    this.equipment.clear();
+    disposeMaterials(this.materials);
+    this.parcels.dispose();
+    this.rollers.dispose();
+    if (this.ground) disposeTree(this.ground);
+    disposeTree(this.connections);
+    this.environment.dispose();
+    this.sun.shadow.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.canvas.remove();
+    this.labelLayer.remove();
+    this.labels.clear();
+    this.scene.clear();
+  }
+}

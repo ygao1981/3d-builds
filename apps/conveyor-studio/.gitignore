@@ -1,0 +1,13 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+!.env.example
+test-results/
+public/simready/*.glb
+public/imported-assets/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log

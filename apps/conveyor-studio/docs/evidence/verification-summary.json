@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-30",
+  "timezone": "Asia/Singapore",
+  "sourceDigest": "05e1bd6d42216b2f9a661671c47d0629abfd515d0d2a30aec2f21e87f7b3d5aa",
+  "node": "v24.24.0",
+  "npm": "11.21.3",
+  "localChecks": [
+    {
+      "command": "npm ci --ignore-scripts --no-audit --no-fund",
+      "status": "PASS"
+    },
+    {
+      "command": "npm test",
+      "status": "PASS",
+      "tests": 50,
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "npm run build",
+      "status": "PASS"
+    },
+    {
+      "command": "npm run assets:prepare -- --check",
+      "status": "PASS",
+      "installedOptionalGlb": 0
+    },
+    {
+      "command": "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/tmp/chromium npm run test:browser",
+      "status": "PASS",
+      "groups": 11,
+      "consoleErrors": 0,
+      "consoleWarnings": 0
+    },
+    {
+      "command": "node scripts/verify-source.mjs",
+      "status": "PASS",
+      "files": 39
+    }
+  ],
+  "independentRenderer": {
+    "assertions": 6,
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 0,
+    "scope": "pointer commit, view mode, snapshot parcels, cleanup; pre-PMREM-resolution-change fixture"
+  },
+  "notRun": [
+    "Windows hardware",
+    "production deployment",
+    "CPQ production adapter",
+    "external GLB installation",
+    "physical throughput calibration"
+  ],
+  "browserFinishedAt": "2026-12-30T08:45:52.649Z",
+  "sourceFormatting": "Prettier 3.7.4; formatted source retested with 50 unit/integration tests and 11 browser groups"
+}

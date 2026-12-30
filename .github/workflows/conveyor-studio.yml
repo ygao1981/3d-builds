@@ -1,0 +1,46 @@
+name: Conveyor Studio
+on:
+  push:
+    branches: [feature/conveyor-studio-v1]
+    paths: ['apps/conveyor-studio/**', '.github/workflows/conveyor-studio.yml']
+  pull_request:
+    paths: ['apps/conveyor-studio/**', '.github/workflows/conveyor-studio.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: conveyor-studio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/conveyor-studio
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            apps/conveyor-studio/
+            works/2026-10-21-airport-baggage/src/src/simready-assets.json
+            .github/workflows/conveyor-studio.yml
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/conveyor-studio/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run assets:prepare -- --check
+      - run: node scripts/verify-source.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conveyor-studio-browser-${{ github.sha }}
+          path: apps/conveyor-studio/test-results/
+          retention-days: 14

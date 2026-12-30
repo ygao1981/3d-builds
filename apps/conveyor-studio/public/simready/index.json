@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "creator": "NVIDIA SimReady",
+    "converter": "CodePawl",
+    "datasetUrl": "https://huggingface.co/datasets/codepawl/simready-glb",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "revision": "d529a9403ea062d57b3c0c5d7c01473b0db0beef"
+  },
+  "models": []
+}

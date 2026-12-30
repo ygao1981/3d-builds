@@ -1,0 +1,104 @@
+{
+  "startedAt": "2026-12-30T08:44:59.502Z",
+  "platform": "linux",
+  "node": "v24.24.0",
+  "browser": "158.0.8127.0",
+  "checks": [
+    {
+      "name": "首屏真实WebGL场景和四设备模板",
+      "status": "PASS",
+      "durationMs": 2658
+    },
+    {
+      "name": "八类产品检索、真实加入方案和参数联动",
+      "status": "PASS",
+      "durationMs": 7104
+    },
+    {
+      "name": "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
+      "status": "PASS",
+      "durationMs": 4325
+    },
+    {
+      "name": "交互仿真、停机恢复、真实货物、完整工况与守恒",
+      "status": "PASS",
+      "durationMs": 14993
+    },
+    {
+      "name": "BOM金额、税费设置、CSV及CPQ文件导出",
+      "status": "PASS",
+      "durationMs": 991
+    },
+    {
+      "name": "首次管理员、保存项目、刷新恢复和版本递增",
+      "status": "PASS",
+      "durationMs": 7278
+    },
+    {
+      "name": "冻结报价、导入缺价目录、历史快照保持原值",
+      "status": "PASS",
+      "durationMs": 7640
+    },
+    {
+      "name": "项目JSON重新导入并保留完整布局",
+      "status": "PASS",
+      "durationMs": 813
+    },
+    {
+      "name": "390与320窄屏无整页横向溢出，导航可用",
+      "status": "PASS",
+      "durationMs": 6070
+    },
+    {
+      "name": "无WebGL降级提示与项目界面可用",
+      "status": "PASS",
+      "durationMs": 1170
+    },
+    {
+      "name": "浏览器无未处理异常或控制台错误",
+      "status": "PASS",
+      "durationMs": 0
+    }
+  ],
+  "screenshots": [
+    "01-planner-desktop.png",
+    "02-catalog-desktop.png",
+    "03-simulation-running.png",
+    "04-simulation-result.png",
+    "05-quote-desktop.png",
+    "06-project-library.png",
+    "07-catalog-mobile-390.png",
+    "08-planner-mobile-390.png",
+    "07-catalog-mobile-320.png",
+    "08-planner-mobile-320.png",
+    "09-webgl-fallback.png"
+  ],
+  "errors": [],
+  "warnings": [],
+  "status": "PASS",
+  "simulation": {
+    "template": "sorting",
+    "duration": 180,
+    "metrics": {
+      "offered": 45,
+      "entered": 45,
+      "completed": 38,
+      "wip": 7,
+      "waiting": 0,
+      "throughputPerHour": 760,
+      "meanResidenceSeconds": 26.121052632,
+      "maxQueue": 0
+    }
+  },
+  "finishedAt": "2026-12-30T08:45:52.649Z",
+  "archivedScreenshots": {
+    "01-planner-desktop.png": "planner-desktop.png",
+    "02-catalog-desktop.png": "catalog-desktop.png",
+    "04-simulation-result.png": "simulation-result.png",
+    "05-quote-desktop.png": "quote-desktop.png",
+    "07-catalog-mobile-390.png": "catalog-mobile-390.png",
+    "08-planner-mobile-320.png": "planner-mobile-320.png"
+  },
+  "sourceManifest": "source-manifest.json",
+  "sourceDigest": "05e1bd6d42216b2f9a661671c47d0629abfd515d0d2a30aec2f21e87f7b3d5aa"
+}
