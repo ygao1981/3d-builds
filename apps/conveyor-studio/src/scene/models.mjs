@@ -1,3 +1,4 @@
+import { createRollerAssembly, rollerMaterials } from "./roller.mjs";
 import { assetFor, chainOffset, rollerLayout } from "../../shared/assets.mjs";
 import * as THREE from "three";
 import {
@@ -35,6 +36,7 @@ export function createMaterials() {
   const standard = (color, metalness = 0.2, roughness = 0.6, other = {}) =>
     new THREE.MeshStandardMaterial({ color, metalness, roughness, ...other });
   const materials = {
+    ...rollerMaterials(),
     frame: standard("#7c919f", 0.55, 0.46),
     rail: standard("#cedce3", 0.7, 0.32),
     steel: standard("#b2c4ce", 0.76, 0.26),
@@ -492,9 +494,10 @@ export function createModel(node, materials, quality = "full") {
   const isTransfer = ["merge", "diverter"].includes(node.type);
   const lift = node.type === "lift";
   const deckPath = lift ? [path[0], { ...path.at(-1), y: path[0].y }] : path;
-  if (!lift) addRun(batch, path, width, {
+  const isRoller = node.type === "roller";
+  if (!lift && !isRoller) addRun(batch, path, width, {
     family, arrows: family !== "chain",
-    rollers: ["roller", "buffer"].includes(node.type) && rollerLayout(node.params),
+    rollers: node.type === "buffer" && rollerLayout(node.params),
     compact,
     openSide: node.type === "merge" ? -1 : node.type === "diverter" ? 1 : 0,
   });
@@ -515,7 +518,7 @@ export function createModel(node, materials, quality = "full") {
   if (node.type === "scanner") addScanner(batch, normalized);
   if (node.type === "lift") addLift(batch, normalized);
   if (node.type === "buffer") addBuffer(batch, normalized, path);
-  const group = batch.finish(materials);
+  const group = isRoller ? createRollerAssembly(node.params, materials, compact) : batch.finish(materials);
   group.name = `conveyor-${node.type}`;
   if (lift) {
     const carriage = new GeometryBatch();
@@ -612,6 +615,7 @@ export class ModelCache {
   release(group) {
     const key = group.userData.cacheKey;
     const entry = this.entries.get(key);
+    group.traverse((part) => { if (part.isInstancedMesh) part.dispose(); });
     delete group.userData.cacheKey;
     if (entry && --entry.references <= 0) {
       disposeGroupGeometry(entry.prototype);

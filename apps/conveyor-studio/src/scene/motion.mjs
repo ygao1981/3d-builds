@@ -20,6 +20,7 @@ export class EquipmentMotion {
   }
   setProject(project, models) {
     this.decks = new Map();
+    this.drums = [];
     if (this.mesh) {
       this.mesh.removeFromParent();
       this.mesh.dispose();
@@ -41,6 +42,13 @@ export class EquipmentMotion {
         continue;
       }
       const { count, radius } = rollerLayout(node.params);
+      const assembly = models.get(node.id)?.userData.assembly;
+      if (assembly) {
+        const group = models.get(node.id);
+        const parts = ["steel","phase"].map(name=>group.getObjectByName(name));
+        this.drums.push({ parts, id:node.id, assembly, speed:node.params.speed });
+        continue;
+      }
       for (let i = 0; i < count; i += 1) {
         this.entries.push({
           id: node.id,
@@ -67,6 +75,16 @@ export class EquipmentMotion {
     const states = new Map(snapshot?.nodes?.map((state) => [state.id, state]));
     for (const [id, deck] of this.decks)
       deck.position.y = states.get(id)?.liftOffset ?? 0;
+    for (const {parts,id,assembly,speed} of this.drums ?? []) {
+      const {pitch,count,radius,shaftY} = assembly;
+      const t = states.get(id)?.driveSeconds ?? snapshot?.time ?? 0;
+      for (let i=0;i<count;i++) {
+        matrixObject.matrix.makeRotationZ(-speed*t/radius-i*2.4);
+        matrixObject.matrix.setPosition((i-(count-1)/2)*pitch,shaftY,0);
+        for (const part of parts) part.setMatrixAt(i,matrixObject.matrix);
+      }
+      for (const part of parts) part.instanceMatrix.needsUpdate=true;
+    }
     if (!this.mesh) return;
     for (let i = 0; i < this.entries.length; i += 1) {
       const entry = this.entries[i];
@@ -100,6 +118,7 @@ export class EquipmentMotion {
       this.mesh.dispose();
     }
     this.decks?.clear();
+    this.drums = [];
     this.geometry.dispose();
     this.material.dispose();
     this.entries = [];

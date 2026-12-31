@@ -205,6 +205,7 @@ export function arrowGeometry(x, y, z, yaw, size = 0.19, pitch = 0) {
 export function disposeGroupGeometry(group) {
   const geometries = new Set();
   group.traverse((object) => {
+    if (object.isInstancedMesh) object.dispose();
     if (object.geometry) geometries.add(object.geometry);
   });
   for (const geometry of geometries) geometry.dispose();
@@ -221,7 +222,13 @@ export function instanceOverview(groups) {
       if (!part.isMesh || part.userData.portId) return;
       const key = part.geometry.uuid + ":" + part.material.uuid;
       if (!batches.has(key)) batches.set(key, { part, matrices: [] });
-      batches.get(key).matrices.push(part.matrixWorld.clone());
+      const matrices = batches.get(key).matrices;
+      if (!part.isInstancedMesh) matrices.push(part.matrixWorld.clone());
+      else for (let i=0;i<part.count;i++) {
+        const pose = new THREE.Matrix4();
+        part.getMatrixAt(i,pose);
+        matrices.push(pose.premultiply(part.matrixWorld));
+      }
     });
   }
   for (const { part, matrices } of batches.values()) {
