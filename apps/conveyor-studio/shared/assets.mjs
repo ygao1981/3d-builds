@@ -1,0 +1,22 @@
+import { PRODUCTS } from "./catalog.mjs";
+
+// Leave the eight v1 transport behaviours intact. Equipment families can share
+// a transport behaviour without sharing a price or a geometric prototype.
+export const variants = Object.freeze({
+  "studio.chain": { type: "belt", family: "chain", name: "双轨链条输送机" },
+  "studio.telescopic": { type: "belt", family: "telescopic", name: "伸缩皮带输送机" },
+});
+export function assetFor(node) {
+  const variant = Object.hasOwn(variants, node.assetId) && variants[node.assetId];
+  if (variant && node.type !== variant.type) throw new Error("资产与输送类型不匹配");
+  return variant || { type: node.type, family: node.type };
+}
+
+export const assetDefinitions = [
+  ...PRODUCTS.map(({ type, name }) => ({ id: "studio." + type, type, family: type, name })),
+  ...Object.entries(variants).map(([id, variant]) => ({ id, ...variant })),
+];
+
+export const rollerRadius = 0.038;
+export const rollerCount = (length) => Math.max(2, Math.ceil(length / 0.16));
+export const chainOffset = (width) => width * 0.29;

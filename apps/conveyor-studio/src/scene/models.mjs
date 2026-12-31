@@ -1,3 +1,4 @@
+import { assetFor, chainOffset, rollerCount, rollerRadius } from "../../shared/assets.mjs";
 import * as THREE from "three";
 import {
   pathFor,
@@ -98,7 +99,7 @@ export function disposeMaterials(materials) {
 export function modelKey(node, quality = "full") {
   const p = node.params;
   return JSON.stringify([
-    node.type,
+    assetFor(node).family,
     p.length,
     p.width,
     p.height,
@@ -147,7 +148,7 @@ function support(batch, at, width, compact) {
       0.075,
       at.yaw,
     );
-    batch.box("rubber", x, 0.035, z, 0.17, 0.05, 0.16, at.yaw);
+    batch.box("rubber", x, 0.035, z, 0.17, 0.07, 0.16, at.yaw);
     if (!compact) batch.box("steel", x, 0.085, z, 0.047, 0.07, 0.047, at.yaw);
   }
   batch.box(
@@ -208,26 +209,53 @@ function addRun(
   batch,
   path,
   width,
-  { rollers = false, compact = false, openSide = 0, arrows = true } = {},
+  { family, rollers = false, compact = false, openSide = 0, arrows = true } = {},
 ) {
   if (path.length < 2) return;
   const distance = pathLength(path);
-  batch.ribbon(
-    "frame",
-    path,
-    -width / 2 - 0.032,
-    width / 2 + 0.032,
-    -0.09,
-    0.105,
-  );
-  batch.ribbon(
-    rollers ? "rubber" : "belt",
-    path,
-    -width / 2,
-    width / 2,
-    rollers ? -0.07 : 0,
-    rollers ? 0.055 : 0.065,
-  );
+  const chain = family === "chain";
+  const telescopic = family === "telescopic";
+  if (chain) {
+    for (const side of [-1, 1]) {
+      const z = side * chainOffset(width);
+      batch.box("frame", 0, path[0].y - 0.119, z, distance, 0.15, 0.1);
+      batch.box("rubber", 0, path[0].y - 0.026, z, distance, 0.04, 0.067);
+      const links = Math.ceil(distance / (compact ? 0.16 : 0.08));
+      for (let i = 0; i < links; i++)
+        batch.box("steel", distance * ((i + 0.5) / links - 0.5),
+          path[0].y - 0.006, z, distance / links * 0.83, 0.012, 0.06);
+    }
+    for (const end of [-1, 1])
+      batch.cylinder("steel", end * (distance / 2 - 0.055), path[0].y - 0.095, 0, 0.034, width);
+  } else {
+    batch.ribbon(
+      "frame",
+      path,
+      -width / 2 - 0.032,
+      width / 2 + 0.032,
+      -0.09,
+      0.105,
+    );
+    batch.ribbon(
+      rollers ? "rubber" : "belt",
+      path,
+      -width / 2,
+      width / 2,
+      rollers ? -0.07 : 0,
+      rollers ? 0.055 : 0.065,
+    );
+  }
+  if (telescopic) {
+    for (const side of [-1, 1]) {
+      for (let stage = 0; stage < 3; stage++) {
+        const x = distance * (stage - 1) / 3;
+        const z = side * (width / 2 + 0.09 - stage * 0.025);
+        batch.box("blue", x, path[0].y - 0.13, z, distance / 3, 0.22 - stage * 0.04, 0.055);
+        batch.box("safety", x + distance / 6 - 0.035, path[0].y - 0.13,
+          z + side * 0.03, 0.06, 0.12, 0.008);
+      }
+    }
+  }
   for (const rail of railSegments(path, width, openSide)) {
     for (const side of rail.sides) {
       const offset = side * (width / 2 + 0.025);
@@ -241,23 +269,25 @@ function addRun(
       );
     }
   }
-  const supportCount = Math.max(2, Math.ceil(distance / 2.2) + 1);
+  const supportCount = telescopic ? 2 : Math.max(2, Math.ceil(distance / 2.2) + 1);
   for (let i = 0; i < supportCount; i += 1) {
     const d =
       0.18 +
       ((Math.max(0.18, distance - 0.18) - 0.18) * i) / (supportCount - 1);
-    support(batch, pointAt(path, d), width, compact);
+    const at = pointAt(path, telescopic ? distance * (0.08 + i * 0.24) : d);
+    support(batch, at, width, compact);
+    if (chain) batch.box("frame", at.x, at.y - 0.185, 0, 0.08, 0.04, width);
   }
   if (rollers) {
-    const count = Math.max(2, Math.ceil(distance / 0.16));
+    const count = rollerCount(distance);
     for (let i = 0; i < count; i += 1) {
       const at = pointAt(path, (distance * (i + 0.5)) / count);
       batch.cylinder(
         "steel",
         at.x,
-        at.y - 0.038,
+        at.y - rollerRadius,
         at.z,
-        0.038,
+        rollerRadius,
         Math.max(0.08, width - 0.055),
         at.yaw,
         compact ? 8 : 12,
@@ -278,7 +308,7 @@ function addRun(
         }
       }
     }
-  } else {
+  } else if (!chain) {
     for (const at of [
       pointAt(path, 0.07),
       pointAt(path, Math.max(0, distance - 0.07)),
@@ -457,8 +487,10 @@ export function createModel(node, materials, quality = "full") {
   const { width, length } = node.params;
   const batch = new GeometryBatch();
   const compact = quality === "compact";
+  const { family } = assetFor(node);
   const isTransfer = ["merge", "diverter"].includes(node.type);
   addRun(batch, path, width, {
+    family, arrows: family !== "chain",
     rollers: ["roller", "buffer"].includes(node.type),
     compact,
     openSide: node.type === "merge" ? -1 : node.type === "diverter" ? 1 : 0,
@@ -529,6 +561,9 @@ export function createModel(node, materials, quality = "full") {
     max: bounds.max.toArray(),
   };
   group.userData.path = path;
+  group.userData.motion = ["roller", "buffer"].includes(family)
+    ? [{ part: "rollers", axis: "Z", radius: rollerRadius, count: rollerCount(length) }]
+    : [{ part: family === "chain" ? "chains" : "belt", axis: "path" }];
   return group;
 }
 
@@ -555,6 +590,7 @@ export class ModelCache {
   release(group) {
     const key = group.userData.cacheKey;
     const entry = this.entries.get(key);
+    delete group.userData.cacheKey;
     if (entry && --entry.references <= 0) {
       disposeGroupGeometry(entry.prototype);
       this.entries.delete(key);

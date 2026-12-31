@@ -1,3 +1,4 @@
+import { assetFor } from "./assets.mjs";
 import { DEFAULT_CATALOG, getProduct, validateCatalog } from "./catalog.mjs";
 
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -207,6 +208,7 @@ function validateNode(input, index = 0) {
   };
   if (input.assetId !== undefined)
     node.assetId = string(input.assetId, `${label}资源ID`, 150, false);
+  assetFor(node);
   return node;
 }
 
@@ -888,6 +890,9 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
         `“${node.label}”未连接其他设备，将作为独立进出料单元。`,
         [node.id],
       );
+    if (assetFor(node).family === "chain" &&
+        project.simulation.parcelWidth < node.params.width * 0.58)
+      add("CHAIN_SUPPORT", "error", "货物底面未跨过两条链轨，请复核轨距与承载底面。", [node.id]);
     if (node.params.width + 1e-9 < project.simulation.parcelWidth)
       add("PARCEL_TOO_WIDE", "error", `“${node.label}”带宽小于货物宽度。`, [
         node.id,

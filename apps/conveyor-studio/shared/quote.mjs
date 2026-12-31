@@ -1,3 +1,4 @@
+import { assetFor } from "./assets.mjs";
 import { DEFAULT_CATALOG, getProduct, validateCatalog } from "./catalog.mjs";
 import { pathFor, pathLength, validateProject } from "./project.mjs";
 
@@ -64,11 +65,17 @@ export function buildBOM(projectInput, catalogInput = DEFAULT_CATALOG) {
     const configuration = Object.fromEntries(
       Object.entries(node.params).sort(([a], [b]) => a.localeCompare(b)),
     );
-    const key = JSON.stringify([product.sku, product.type, configuration]);
+    const asset = assetFor(node);
+    const assetId = node.assetId ?? "studio." + node.type;
+    const mismatch = assetId !== (product.assetId ?? "studio." + node.type);
+    const key = JSON.stringify([product.sku, product.type, assetId, configuration]);
     let line = groups.get(key);
     if (!line) {
       const { basis, baseMinor, perMeterMinor } = product.pricing;
       const pending =
+        mismatch ||
+        Object.entries(product.bounds).some(([key, range]) =>
+          node.params[key] < range.min || node.params[key] > range.max) ||
         baseMinor === null || (basis === "meter" && perMeterMinor === null);
       const unitMinor = pending
         ? null
@@ -86,9 +93,10 @@ export function buildBOM(projectInput, catalogInput = DEFAULT_CATALOG) {
               "设备单价",
             );
       line = {
-        sku: product.sku,
+        assetId,
+        sku: mismatch ? assetId : product.sku,
         type: node.type,
-        name: product.name,
+        name: mismatch && asset.name ? asset.name : product.name,
         nodeIds: [],
         quantity: 0,
         lengthM: 0,
@@ -281,6 +289,7 @@ export function projectToCpqRequest(projectInput, quote) {
       const node = project.nodes.find((item) => item.id === nodeId);
       if (
         line.type !== node.type ||
+        (line.assetId ?? "studio." + line.type) !== (node.assetId ?? "studio." + node.type) ||
         !line.configuration ||
         Object.keys(node.params).some(
           (key) => node.params[key] !== line.configuration[key],

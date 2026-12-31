@@ -37,9 +37,10 @@ for (const directory of [
   sourceFiles.push(...(await walk(resolve(root, directory))));
 const files = [];
 for (const file of sourceFiles.sort((a, b) =>
-  relative(root, a).localeCompare(relative(root, b), "en"),
+  relative(root, a).replaceAll("\\", "/").localeCompare(relative(root, b).replaceAll("\\", "/"), "en"),
 )) {
-  const content = await readFile(file);
+  const bytes = await readFile(file);
+  const content = bytes.includes(0) ? bytes : Buffer.from(bytes.toString("utf8").replaceAll("\r\n", "\n"));
   files.push({
     path: relative(root, file).replaceAll("\\", "/"),
     bytes: content.length,
@@ -54,7 +55,7 @@ if (process.argv.includes("--write")) {
     JSON.stringify(
       {
         schemaVersion: 1,
-        baseRevision: "c4600b0519689b2306749142e7c5560f3303872e",
+        baseRevision: "118e522b2cc930ecd770c21837442af782d9e232",
         generatedAt: new Date().toISOString(),
         digestAlgorithm: "SHA-256",
         sourceDigest,

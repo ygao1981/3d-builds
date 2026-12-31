@@ -41,7 +41,7 @@ for (const model of manifest.models) {
   const file = basename(model.file);
   const target = resolve(destination, file);
   let bytes = await readIfPresent(target);
-  if (!bytes && !checkOnly && localRoot)
+  if (!bytes && localRoot)
     bytes = await readIfPresent(resolve(localRoot, model.file));
   if (!bytes && !checkOnly && download) {
     const url = `${manifest.source.datasetUrl}/resolve/${manifest.source.revision}/${model.file}`;
@@ -71,7 +71,9 @@ if (!checkOnly)
 console.log(
   `已校验 ${prepared.length} 个可选资产；未安装 ${missing.length} 个。程序化设备、布局和仿真均可独立运行。`,
 );
-if (checkOnly) {
+if (checkOnly && localRoot && missing.length)
+  throw new Error("指定资产库缺少模型：" + missing.join(", "));
+if (checkOnly && !localRoot) {
   const actual = JSON.parse(
     await readFile(resolve(destination, "index.json"), "utf8"),
   );
