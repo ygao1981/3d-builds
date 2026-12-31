@@ -64,7 +64,9 @@ if(process.argv.includes("--check")){
           if(o.isMesh) box.union(new T.Box3().setFromObject(o,true).applyMatrix4(camera.matrixWorldInverse));
         });
         const c=box.getCenter(new T.Vector3()),v=box.getSize(new T.Vector3());
-        const r=Math.max(v.x,v.y*width/height)*0.53;
+        // The smallest catalogue cards allow the 240:150 viewport to extend
+        // to 120% of their width. Keep the whole machine in the central 80%.
+        const r=Math.max(v.x,v.y*width/height)*0.625;
         Object.assign(camera,{left:c.x-r,right:c.x+r,top:c.y+r*height/width,bottom:c.y-r*height/width});
         camera.updateProjectionMatrix();
         renderer.render(scene,camera);

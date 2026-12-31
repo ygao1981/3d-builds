@@ -9,70 +9,70 @@
       "version": "2.0.0",
       "file": "studio.belt.webp",
       "recipe": "084e5a4d6400802d45f35fb676f2c2f4beddf9682d53893acb5c9ea48ac40381",
-      "sha256": "05d3c9ef59c7f3e6404763c9ca138b9ae3fc27f182e9f46c2604ee7e6e2b776b"
+      "sha256": "90317aac6a41984d103742439ddf76239e2b1f3d445ce5cb3124ac40259c463b"
     },
     {
       "id": "studio.roller",
       "version": "2.1.0",
       "file": "studio.roller.webp",
       "recipe": "e3f9c028aaab0ff7203f4fff2c5c7aa12821011d685914511ccb9b981f156d1f",
-      "sha256": "3befdce070ad2e729909423782ff1be953b071925a56f00b2da04bfe476f52a1"
+      "sha256": "31491c1e6f969eff5a8f3bfeddfe269ecf8828e56f079f86ee5527ec648462f0"
     },
     {
       "id": "studio.curve",
       "version": "2.0.0",
       "file": "studio.curve.webp",
       "recipe": "bafc7fa82232eaab69887071848110665c087e0409224548cdd50cb2ea121626",
-      "sha256": "5242a2fcbbbcdb44c944c9784357c914ca54b966ea26cd7261b90752be4c682c"
+      "sha256": "feece6cc33dfa4c8f5195562a9551b2a079b8386382a298ddaf2d3e8bd4b7db2"
     },
     {
       "id": "studio.merge",
       "version": "2.0.0",
       "file": "studio.merge.webp",
       "recipe": "ebee64eb7c118c53cff8b06cee050540999867e5df7921e2d510d2cbe76d74d2",
-      "sha256": "5c7a08c37c5af4613dd287b9e0028990f7187a901458a9b82950bad8c4dfd6a9"
+      "sha256": "3e8aee39b9ae34e963d142cd521eaa3a3af3020443ca3e9ab12796cecd13ffcc"
     },
     {
       "id": "studio.diverter",
       "version": "2.0.0",
       "file": "studio.diverter.webp",
       "recipe": "f298b5ea3c198bf1204aa3d9050bb2fb50c4faef84da4556c0199c865695fa32",
-      "sha256": "d58df91fec5ed6b70434f1526b8dee3453e1bd50f44acd8519f2c85cfef616e6"
+      "sha256": "204010b18372a24dd088a3278b9779c1698c7519c8ef522658c0ff0112057c95"
     },
     {
       "id": "studio.lift",
       "version": "2.0.0",
       "file": "studio.lift.webp",
       "recipe": "a0b58d467e514c34cc22fa339a0427b0ba5a864acce25a981ffe4fbb465da067",
-      "sha256": "941239d5605eff4b823c0fb6151e3be8549db0a58cdbb99b924c7ebbfe11d84c"
+      "sha256": "7024dbc1b200c64ed7f9afc004c8173a473b0a4b2f2bc2bf5fa33860f772d86a"
     },
     {
       "id": "studio.scanner",
       "version": "2.0.0",
       "file": "studio.scanner.webp",
       "recipe": "db5e903201047a635d5d625332883985c7ff8a0e71536e8f18e27bea605c8a70",
-      "sha256": "377ed185633310e5e08dfe9fa209ae2d01ff45fa04bd56ae3bb03c29e6209301"
+      "sha256": "acd389737ece9104e353bf385763b8ba92528a44ef764f86bd05f0439d2e356c"
     },
     {
       "id": "studio.buffer",
       "version": "2.0.0",
       "file": "studio.buffer.webp",
       "recipe": "387bb1b848658e8cf5a82810b19ef3b2a5b1193777835af2a14f6041b79ec0b6",
-      "sha256": "fdd4dbed498d27b1856eea725cbe4d9c25fdc3fae941891f1afd0c6dfc907d7b"
+      "sha256": "55f55f38e4bde044ed0115c1c2b772297aef4fff3e406a4c7acfee84793cc262"
     },
     {
       "id": "studio.chain",
       "version": "2.0.0",
       "file": "studio.chain.webp",
       "recipe": "8de502d5ada91d7eca4af19ee10504bd6eab75c238cfbb147aff4df2dd5655b4",
-      "sha256": "dba64a1bca49e2c03be105288ef87cebc6f3afb04f072d4cac30f0532ab76564"
+      "sha256": "960797c67556e0199a7bb4fdcacf2b169417d17376dbe815f2232bf3227e309c"
     },
     {
       "id": "studio.telescopic",
       "version": "2.0.0",
       "file": "studio.telescopic.webp",
       "recipe": "9ed82b35072d128144f140e9c7089aab4fb6e92d4004f722e7825247a89e6e24",
-      "sha256": "b5d1632fc95f42d6e25b8353d3d32d16649ddf86a30cfdb37b71c22e699c6401"
+      "sha256": "c3732d20604d6fe8402d7afb76fb5ddb70c7fac33da23e41881a7410a661abe9"
     }
   ]
 }

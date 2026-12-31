@@ -1,5 +1,5 @@
 {
-  "sourceDigest": "646acb322c0eaffe3a368bffdfa123cc046369a97410375bdc8fe308c05577de",
+  "sourceDigest": "2f7ce48e6c10893ffc62eb95639e738a4b17011e6dbf1ea3b58b45955fccd52a",
   "backend": "1e776e4c44a7ae95fb7007d75b0adc271462e5a4",
   "frontend": "10d06a02af993fd7bfedfbd5fbfc0481303af2eb",
   "base": "649627d0c69adb2a1320dc93c786b3a1f8076b33",
@@ -15,63 +15,64 @@
     "ℹ duration_ms 1448.8173"
   ],
   "root": {
-    "startedAt": "2026-12-31T08:22:58.895Z",
-    "finishedAt": "2026-12-31T08:24:28.205Z",
+    "startedAt": "2026-12-31T08:29:33.757Z",
+    "finishedAt": "2026-12-31T08:31:06.478Z",
+    "browser": "159.0.8154.6",
     "checks": [
       {
         "name": "首屏真实WebGL场景和四设备模板",
         "status": "PASS",
-        "durationMs": 3975
+        "durationMs": 3969
       },
       {
         "name": "八类产品检索、真实加入方案和参数联动",
         "status": "PASS",
-        "durationMs": 14505
+        "durationMs": 17516
       },
       {
         "name": "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
         "status": "PASS",
-        "durationMs": 18426
+        "durationMs": 19313
       },
       {
         "name": "交互仿真、停机恢复、真实货物、完整工况与守恒",
         "status": "PASS",
-        "durationMs": 4880
+        "durationMs": 5167
       },
       {
         "name": "BOM金额、税费设置、CSV及CPQ文件导出",
         "status": "PASS",
-        "durationMs": 2561
+        "durationMs": 2138
       },
       {
         "name": "首次管理员、保存项目、刷新恢复和版本递增",
         "status": "PASS",
-        "durationMs": 13642
+        "durationMs": 15383
       },
       {
         "name": "冻结报价、导入缺价目录、历史快照保持原值",
         "status": "PASS",
-        "durationMs": 15005
+        "durationMs": 14201
       },
       {
         "name": "项目JSON重新导入并保留完整布局",
         "status": "PASS",
-        "durationMs": 1353
+        "durationMs": 866
       },
       {
         "name": "390与320窄屏无整页横向溢出，导航可用",
         "status": "PASS",
-        "durationMs": 9301
+        "durationMs": 8338
       },
       {
         "name": "无WebGL降级提示与项目界面可用",
         "status": "PASS",
-        "durationMs": 1571
+        "durationMs": 1636
       },
       {
         "name": "产品站实页跳转、工作区草稿保护与返回链接",
         "status": "PASS",
-        "durationMs": 3536
+        "durationMs": 3523
       },
       {
         "name": "浏览器无未处理异常或控制台错误",
@@ -79,71 +80,71 @@
         "durationMs": 0
       }
     ],
-    "node": "v24.22.3",
-    "platform": "win32",
     "status": "PASS",
-    "browser": "159.0.8154.6",
     "errors": [],
+    "platform": "win32",
+    "node": "v24.22.3",
     "warningCount": 4
   },
   "prefix": {
-    "startedAt": "2026-12-31T08:21:34.942Z",
-    "finishedAt": "2026-12-31T08:22:55.608Z",
+    "startedAt": "2026-12-31T08:28:01.490Z",
+    "finishedAt": "2026-12-31T08:29:30.574Z",
+    "browser": "159.0.8154.6",
     "checks": [
       {
         "name": "首屏真实WebGL场景和四设备模板",
         "status": "PASS",
-        "durationMs": 3705
+        "durationMs": 3849
       },
       {
         "name": "八类产品检索、真实加入方案和参数联动",
         "status": "PASS",
-        "durationMs": 13622
+        "durationMs": 17348
       },
       {
         "name": "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
         "status": "PASS",
-        "durationMs": 17621
+        "durationMs": 18609
       },
       {
         "name": "交互仿真、停机恢复、真实货物、完整工况与守恒",
         "status": "PASS",
-        "durationMs": 4387
+        "durationMs": 4566
       },
       {
         "name": "BOM金额、税费设置、CSV及CPQ文件导出",
         "status": "PASS",
-        "durationMs": 1786
+        "durationMs": 2165
       },
       {
         "name": "首次管理员、保存项目、刷新恢复和版本递增",
         "status": "PASS",
-        "durationMs": 12076
+        "durationMs": 12626
       },
       {
         "name": "冻结报价、导入缺价目录、历史快照保持原值",
         "status": "PASS",
-        "durationMs": 13542
+        "durationMs": 15007
       },
       {
         "name": "项目JSON重新导入并保留完整布局",
         "status": "PASS",
-        "durationMs": 862
+        "durationMs": 891
       },
       {
         "name": "390与320窄屏无整页横向溢出，导航可用",
         "status": "PASS",
-        "durationMs": 7662
+        "durationMs": 7896
       },
       {
         "name": "无WebGL降级提示与项目界面可用",
         "status": "PASS",
-        "durationMs": 1479
+        "durationMs": 1414
       },
       {
         "name": "产品站实页跳转、工作区草稿保护与返回链接",
         "status": "PASS",
-        "durationMs": 3353
+        "durationMs": 4151
       },
       {
         "name": "浏览器无未处理异常或控制台错误",
@@ -151,11 +152,10 @@
         "durationMs": 0
       }
     ],
-    "node": "v24.22.3",
-    "platform": "win32",
     "status": "PASS",
-    "browser": "159.0.8154.6",
     "errors": [],
+    "platform": "win32",
+    "node": "v24.22.3",
     "warningCount": 4
   },
   "assets": {
@@ -207,5 +207,7 @@
     "before-line.mp4": "0cd1c09d9c2016c648a87f4c62d1d9c24ddf538cbdfb5172f2b9a596bf4ca1a3",
     "A-line.mp4": "7e39178f3b3f7f8c4934d3e24250bce8a424ba12bdca626c6a37c8b935a9b5fb",
     "compare.mp4": "015618fde08a2db281cdbbfb212ba79d0f2ea8b25ecad02ff6b36afa3d393837"
-  }
+  },
+  "preThumbnailSwapDigest": "646acb322c0eaffe3a368bffdfa123cc046369a97410375bdc8fe308c05577de",
+  "scope": "程序及资产层在图源替换前验证。两套浏览器测试包含图源替换，调整图片留白后单独复核静态资源与卡片。"
 }

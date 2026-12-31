@@ -72,6 +72,6 @@ disposeMaterials(materials);
 
 ### 目录图片 · 集成分支
 
-[RUN] public/studio-assets/index.json 列出 10 个全精度模型对应的 768×480 透明 WebP 图。图片按默认配置从真实网格渲染。前端按目录条目的 file 字段取图，地址为 import.meta.env.BASE_URL + "studio-assets/" + file。优先按 node.assetId 找变体，省略时使用 "studio." + type。目录图表达默认规格，查看指定参数应调用 loadAsset。ProductSketch.jsx 及页面样式由前端维护，本次保留原组件。
+[RUN] public/studio-assets/index.json 列出 10 个全精度模型对应的 768×480 透明 WebP 图。图片按默认配置从真实网格渲染。前端按目录条目的 file 字段取图，地址为 import.meta.env.BASE_URL + "studio-assets/" + file。优先按 node.assetId 找变体，省略时使用 "studio." + type。目录图表达默认规格，查看指定参数应调用 loadAsset。经授权，仅将 ProductSketch.jsx 的绘制内容换为 SVG 容器中的 WebP。保留 type、compact、原 viewBox、类名和样式。目录卡片、详情和规划侧栏共用同一图源。现有组件只传 type，无法区分共用 belt 行为的变体，独立接入时应按完整 assetId 选图。
 
 模型变动时执行 node scripts/catalog-thumbnails.mjs，可设置 STUDIO_BROWSER。使用 --check 对照本地确定性几何目录及已发布图片字节。不同 GPU 渲染结果允许存在像素差异。不要把第三方、内部试选及客户文件加入公开目录。

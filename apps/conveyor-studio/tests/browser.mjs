@@ -181,6 +181,24 @@ try {
       await page.locator('[data-testid^="product-card-"]').count(),
       8,
     );
+    const preview = async (root, type) => {
+      const image = root.locator("svg.product-sketch image");
+      const url = await image.getAttribute("href");
+      assert.equal(url, basePath+"studio-assets/studio."+type+".webp");
+      assert.deepEqual(await image.evaluate(async element => {
+        const photo = new Image();
+        photo.src = element.href.baseVal;
+        await photo.decode();
+        return [photo.naturalWidth, photo.naturalHeight];
+      }), [768,480]);
+    };
+    for (const {type} of DEFAULT_CATALOG.products)
+      await preview(page.getByTestId("product-card-"+type),type);
+    await page.getByTestId("product-card-roller").locator(".product-image").click();
+    await preview(page.locator(".product-detail-image"),"roller");
+    await screenshot("02-roller-detail");
+    await page.keyboard.press("Escape");
+    await page.locator(".product-detail-image").waitFor({state:"hidden"});
     await page.getByTestId("catalog-search").fill("扫码");
     assert.equal(
       await page.locator('[data-testid^="product-card-"]').count(),
@@ -199,6 +217,7 @@ try {
       "scanner",
       "buffer",
     ]) {
+      await preview(page.getByTestId("add-"+type),type);
       await page.getByTestId(`add-${type}`).click();
       await draftWhere((p, type) => p.nodes.some((n) => n.type === type), type);
     }

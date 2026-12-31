@@ -2,7 +2,7 @@
 
 ## 2026-12-31 标杆辊道 2.1
 
-[RUN] 以前端 10d06a0 和集成版 649627d 为基线，集成后端 1e776e4。62 项程序测试通过。根路径及 /products/conveyor/ 的构建与 12 组浏览器流程均通过。独立 Chromium 资产测试覆盖 20 个精度版本、三种模式和恢复默认、辊顶及辊隙、旋转停机、双向弯道与坡段、200 台静态场景。之后追加 10 项模型目录图，分别复核两种路径下的构建、HTTP 内容类型及逐文件摘要。[本轮集成证据](docs/evidence-v2/roller-integration.json) 对应当前 [源码清单](docs/evidence/source-manifest.json)。[单机路线实验](docs/ROLLER_REVIEW.md) 单独在硬件显卡执行。
+[RUN] 以前端 10d06a0 和集成版 649627d 为基线，集成后端 1e776e4。62 项程序测试通过。根路径及 /products/conveyor/ 的构建与 12 组浏览器流程均通过。独立 Chromium 资产测试覆盖 20 个精度版本、三种模式和恢复默认、辊顶及辊隙、旋转停机、双向弯道与坡段、200 台静态场景。经授权将 ProductSketch.jsx 改为使用模型图，保留原接口、尺寸和 CSS。两套 12 组浏览器流程再次通过，检查八种设备目录和规划图源、图片解码及辊道详情。320 像素下发现原卡片裁边，调整目录拍摄留白后单独复核两种路径下的构建、10 项图片的 HTTP 内容类型和逐文件摘要、Edge 320 / 390 / 1536 像素宽度下八种设备的取景范围及辊道详情。[本轮集成证据](docs/evidence-v2/roller-integration.json) 对应当前 [源码清单](docs/evidence/source-manifest.json)。[单机路线实验](docs/ROLLER_REVIEW.md) 单独在硬件显卡执行。
 
 ## 2026-12-31 集成版 649627d 历史记录
 

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "baseRevision": "118e522b2cc930ecd770c21837442af782d9e232",
-  "generatedAt": "2026-12-31T08:26:23.751Z",
+  "generatedAt": "2026-12-31T08:31:19.204Z",
   "digestAlgorithm": "SHA-256",
-  "sourceDigest": "646acb322c0eaffe3a368bffdfa123cc046369a97410375bdc8fe308c05577de",
+  "sourceDigest": "2f7ce48e6c10893ffc62eb95639e738a4b17011e6dbf1ea3b58b45955fccd52a",
   "files": [
     {
       "path": "../../.github/workflows/conveyor-studio.yml",
@@ -53,57 +53,57 @@
     {
       "path": "public/studio-assets/index.json",
       "bytes": 2872,
-      "sha256": "d5fa935fe090b0d78bd888b3ffcfea01d01e88bea0cad2a39b64a3882ca1272c"
+      "sha256": "d6d9684c8920399fc932869061fc6067d864d0d1f350bab464cee1a20bd65ac8"
     },
     {
       "path": "public/studio-assets/studio.belt.webp",
-      "bytes": 21270,
-      "sha256": "05d3c9ef59c7f3e6404763c9ca138b9ae3fc27f182e9f46c2604ee7e6e2b776b"
+      "bytes": 17436,
+      "sha256": "90317aac6a41984d103742439ddf76239e2b1f3d445ce5cb3124ac40259c463b"
     },
     {
       "path": "public/studio-assets/studio.buffer.webp",
-      "bytes": 29512,
-      "sha256": "fdd4dbed498d27b1856eea725cbe4d9c25fdc3fae941891f1afd0c6dfc907d7b"
+      "bytes": 24456,
+      "sha256": "55f55f38e4bde044ed0115c1c2b772297aef4fff3e406a4c7acfee84793cc262"
     },
     {
       "path": "public/studio-assets/studio.chain.webp",
-      "bytes": 28618,
-      "sha256": "dba64a1bca49e2c03be105288ef87cebc6f3afb04f072d4cac30f0532ab76564"
+      "bytes": 23890,
+      "sha256": "960797c67556e0199a7bb4fdcacf2b169417d17376dbe815f2232bf3227e309c"
     },
     {
       "path": "public/studio-assets/studio.curve.webp",
-      "bytes": 17204,
-      "sha256": "5242a2fcbbbcdb44c944c9784357c914ca54b966ea26cd7261b90752be4c682c"
+      "bytes": 14900,
+      "sha256": "feece6cc33dfa4c8f5195562a9551b2a079b8386382a298ddaf2d3e8bd4b7db2"
     },
     {
       "path": "public/studio-assets/studio.diverter.webp",
-      "bytes": 23782,
-      "sha256": "d58df91fec5ed6b70434f1526b8dee3453e1bd50f44acd8519f2c85cfef616e6"
+      "bytes": 20214,
+      "sha256": "204010b18372a24dd088a3278b9779c1698c7519c8ef522658c0ff0112057c95"
     },
     {
       "path": "public/studio-assets/studio.lift.webp",
-      "bytes": 9978,
-      "sha256": "941239d5605eff4b823c0fb6151e3be8549db0a58cdbb99b924c7ebbfe11d84c"
+      "bytes": 8644,
+      "sha256": "7024dbc1b200c64ed7f9afc004c8173a473b0a4b2f2bc2bf5fa33860f772d86a"
     },
     {
       "path": "public/studio-assets/studio.merge.webp",
-      "bytes": 21334,
-      "sha256": "5c7a08c37c5af4613dd287b9e0028990f7187a901458a9b82950bad8c4dfd6a9"
+      "bytes": 18168,
+      "sha256": "3e8aee39b9ae34e963d142cd521eaa3a3af3020443ca3e9ab12796cecd13ffcc"
     },
     {
       "path": "public/studio-assets/studio.roller.webp",
-      "bytes": 55720,
-      "sha256": "3befdce070ad2e729909423782ff1be953b071925a56f00b2da04bfe476f52a1"
+      "bytes": 44682,
+      "sha256": "31491c1e6f969eff5a8f3bfeddfe269ecf8828e56f079f86ee5527ec648462f0"
     },
     {
       "path": "public/studio-assets/studio.scanner.webp",
-      "bytes": 16286,
-      "sha256": "377ed185633310e5e08dfe9fa209ae2d01ff45fa04bd56ae3bb03c29e6209301"
+      "bytes": 14554,
+      "sha256": "acd389737ece9104e353bf385763b8ba92528a44ef764f86bd05f0439d2e356c"
     },
     {
       "path": "public/studio-assets/studio.telescopic.webp",
-      "bytes": 20640,
-      "sha256": "b5d1632fc95f42d6e25b8353d3d32d16649ddf86a30cfdb37b71c22e699c6401"
+      "bytes": 17854,
+      "sha256": "c3732d20604d6fe8402d7afb76fb5ddb70c7fac33da23e41881a7410a661abe9"
     },
     {
       "path": "scripts/assets.mjs",
@@ -122,8 +122,8 @@
     },
     {
       "path": "scripts/catalog-thumbnails.mjs",
-      "bytes": 5003,
-      "sha256": "2b4dd97d5e68a06b8dff1c7cbb397c024b931716eb8375cc3ff16a08390d9d8e"
+      "bytes": 5159,
+      "sha256": "33ef7737a0d65bfe4023abb492e65814cd9eeb2a439cf5adbc23995dd0ae3557"
     },
     {
       "path": "scripts/prepare-assets.mjs",
@@ -212,8 +212,8 @@
     },
     {
       "path": "src/components/ProductSketch.jsx",
-      "bytes": 5155,
-      "sha256": "b73c9d75760759c83609aff475bed140d5fd8bd32542d895a556c8b06f518aa9"
+      "bytes": 651,
+      "sha256": "9dc563c60d354d8c592856dde4d859ea8d8bae6d2f02d48dd82bde98bf933e2c"
     },
     {
       "path": "src/components/ProjectsView.jsx",
@@ -307,8 +307,8 @@
     },
     {
       "path": "tests/browser.mjs",
-      "bytes": 20908,
-      "sha256": "27017ebbd094467acf9fe3ff731916de4c8179e4d94553192af1516b6f2ea3b5"
+      "bytes": 21879,
+      "sha256": "c6dc93bd254875ca7deb496171aab36b34c29d5778efb688785653d09e731ea2"
     },
     {
       "path": "tests/domain.test.mjs",
