@@ -56,8 +56,22 @@ disposeMaterials(materials);
 - src/scene/display-glb.mjs 的 loadDisplayGlb(index, id, signal) 仅接收部署方信任的 assets:prepare 索引。核验来源、文件字节数及 SHA-256，返回 group、descriptor 和 dispose。第三方静态展示不生成运动和端口，沿用源坐标。需安全上下文及允许 Meshopt 解码的浏览器环境；主站默认未加载，未放宽主站 CSP。
 - [RUN] 设置 SIMREADY_ROOT 后运行 node tests/assets-browser.mjs，在本机 Vite 浏览器测试中按固定版本读取 10 项 GLB、验证错误指纹。未将 GLB 放入公开分支。
 
-## 联合交接
+## 联合交接 · 2.0.0 历史基线
 
 [RUN] 后端交付 6bc4759，前端 10d06a0，合并点 f59efa5。批次 A 至 C 同属 2.0.0 的开发过程，复现最终配方须同时固定提交和 [源码清单](evidence/source-manifest.json)。集成版目录 SHA-256 为 56eb4c4bc9bf0ea410a8f9968ab2eed50265c9ce63d0e252ddaeba5ed0d15655。浏览器增加辊面间隙、上下坡面、左右出口网格复核。[实测明细](evidence-v2/integration.json) 记录对照数据。
 
 [READ] 现有模板和菜单仍使用八种基础输送行为。采用新增机型时保留 loadAsset 返回的 assetId，不可只复制 type。端口箭头高于输送面 0.018 米，业务连接使用 descriptor.ports。第三方展示文件不继承机械参数。
+
+## 标杆辊道 2.1.0 · 2026-12-31
+
+[READ] 直接按原方式调用 loadAsset("studio.roller", materials, {quality:"full", params:{length:2.7, width:0.7, height:0.85, rollerPitch:0.09, rollerDiameter:0.05}})。示例为合成尺寸，返回 30 根辊筒。旧工程无需改写。新增 src/scene/roller.mjs，full 与 compact 共享轴线、安装高度、辊距、支撑站位和端口。compact 省略紧固件、线束和传动细节。展示级电动辊筒仅表示外观，减速机构未剖开。驱动、护栏及安装尺寸是规划假设，未获制造核准。运动只表现整段转速，未模拟独立分区、打滑和皮带张力。
+
+[READ] 可选传入 ConveyorScene.update 的 renderMode。engineering 显示网格、端口、连接和选中，product 隐去编辑标记与货物，simulation 隐去编辑标记并显示运行货物。宿主继续负责提供 simulation 快照和决定何时播放。未传时保持原交互。SceneView、相机、页面和站点没有新增控件。无编辑器宿主时可调用 src/scene/render-mode.mjs。实例几何交由 ModelCache.release，独立加载用 disposeGroupGeometry。缩略图运行 node scripts/assets.mjs 后用 --check 比对。索引 SHA-256 为 94cb9dabf3224036cfca4fd061a3cb602976db81f012fe7ad98fe39a8d4effaa。
+
+[RUN] 本地程序 62 项通过，浏览器检查了三种模式与还原、旋转和故障恢复。实际浏览器对照见 [标杆验收](ROLLER_REVIEW.md)。第三方整机和零件仅用于本地对照，主版本无需外部模型。
+
+### 目录图片 · 集成分支
+
+[RUN] public/studio-assets/index.json 列出 10 个全精度模型对应的 768×480 透明 WebP 图。图片按默认配置从真实网格渲染。前端按目录条目的 file 字段取图，地址为 import.meta.env.BASE_URL + "studio-assets/" + file。优先按 node.assetId 找变体，省略时使用 "studio." + type。目录图表达默认规格，查看指定参数应调用 loadAsset。ProductSketch.jsx 及页面样式由前端维护，本次保留原组件。
+
+模型变动时执行 node scripts/catalog-thumbnails.mjs，可设置 STUDIO_BROWSER。使用 --check 对照本地确定性几何目录及已发布图片字节。不同 GPU 渲染结果允许存在像素差异。不要把第三方、内部试选及客户文件加入公开目录。

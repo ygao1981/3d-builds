@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { portsFor } from "../../shared/project.mjs";
+import { applyRenderMode } from "./render-mode.mjs";
 import { EquipmentMotion } from "./motion.mjs";
 import {
   ModelCache,
@@ -229,7 +230,7 @@ function makeLabelTexture() {
   return texture;
 }
 
-class ParcelLayer {
+export class ParcelLayer {
   constructor(scene) {
     this.scene = scene;
     this.capacity = 0;
@@ -293,7 +294,7 @@ class ParcelLayer {
       const parcel = parcels[i];
       matrixObject.rotation.set(0, -parcel.yaw, parcel.pitch ?? 0);
       matrixObject.position.copy(parcel.position);
-      matrixObject.translateY(height / 2 + 0.012);
+      matrixObject.translateY(height / 2);
       matrixObject.scale.set(length, height, width);
       matrixObject.updateMatrix();
       this.body.setMatrixAt(i, matrixObject.matrix);
@@ -547,7 +548,10 @@ export class ConveyorScene {
 
   update(options) {
     if (this.disposed) return;
-    this.editable = options.editable !== false;
+    const mode = options.renderMode;
+    const previousMode = this.renderMode;
+    this.renderMode = mode;
+    this.editable = options.editable !== false && (!mode || mode === "engineering");
     const changed = this.project !== options.project;
     const oldId = this.project?.id;
     if (changed) this.setProject(options.project);
@@ -581,6 +585,17 @@ export class ConveyorScene {
       this.parcels.update(this.snapshot, this.project);
       this.motion.update(this.snapshot);
       this.canvas.dataset.parcelCount = String(this.parcels.count);
+    }
+    if (mode || previousMode) {
+      applyRenderMode(mode || "engineering",this);
+      this.labelLayer.hidden = !!mode && mode !== "engineering";
+      this.connections.visible = !this.labelLayer.hidden;
+      for (const part of this.ground.children)
+        if (part.isLine || part.isLineSegments) part.visible = !this.labelLayer.hidden;
+      if (!mode) {
+        this.parcels.group.visible = true;
+        if (this.motion.mesh) this.motion.mesh.visible = true;
+      }
     }
     const nextView = options.viewMode === "2d" ? "2d" : "3d";
     const viewChanged = nextView !== this.viewMode;
@@ -788,7 +803,8 @@ export class ConveyorScene {
     for (const [id, group] of this.models) {
       const selected = id === this.selectedId;
       const highlight = group.getObjectByName("highlight");
-      highlight.visible = selected || id === this.hoverId;
+      highlight.visible = (!this.renderMode || this.renderMode === "engineering") &&
+        (selected || id === this.hoverId);
       highlight.traverse((object) => {
         if (object.isMesh)
           object.material = selected
@@ -1103,6 +1119,7 @@ export class ConveyorScene {
     for (const [target, type, handler, capture] of this.listeners)
       target.removeEventListener(type, handler, capture);
     this.controls.dispose();
+    for (const model of this.models.values()) this.cache.release(model);
     this.cache.dispose();
     this.models.clear();
     this.equipment.clear();

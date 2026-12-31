@@ -1,0 +1,255 @@
+{
+  "baseline": "649627d0c69adb2a1320dc93c786b3a1f8076b33",
+  "source": {
+    "schemaVersion": 1,
+    "source": {
+      "creator": "NVIDIA SimReady",
+      "originalUrl": "https://huggingface.co/datasets/nvidia/simready-assets",
+      "converter": "CodePawl",
+      "repo": "codepawl/simready-glb",
+      "datasetUrl": "https://huggingface.co/datasets/codepawl/simready-glb",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "revision": "d529a9403ea062d57b3c0c5d7c01473b0db0beef"
+    },
+    "models": [
+      {
+        "id": "conveyor_belt_a05",
+        "file": "conveyor_belt_a05.glb",
+        "bytes": 2139512,
+        "sha256": "dc6427acbb47a059fe03a4909d5050710ee69f26c2ed1124133c7deb73a2f2ab",
+        "projects": [
+          "cargo",
+          "bagline"
+        ],
+        "attribution": "NVIDIA SimReady / CodePawl"
+      }
+    ]
+  },
+  "browser": "159.0.4402.78",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "params": {
+    "length": 1.998242003311004,
+    "width": 0.952120441198349,
+    "height": 0.769386216831885,
+    "rollerPitch": 0.06890489666589669,
+    "rollerDiameter": 0.05792600507465817
+  },
+  "loadMs": 160.09999999403954,
+  "donorBounds": {
+    "isBox3": true,
+    "min": {
+      "x": -1.002409536391497,
+      "y": 0,
+      "z": -0.5755153586723898
+    },
+    "max": {
+      "x": 0.9976741857826711,
+      "y": 1.166466259674317,
+      "z": 0.5755689283468812
+    }
+  },
+  "sourceRoller": {
+    "x": 0.057926005074658615,
+    "y": 0.05792600507465817,
+    "z": 0.902120441198349
+  },
+  "joint": "revolute",
+  "renderer": true,
+  "measurements": {
+    "before": {
+      "assemblyMs": 14.300000011920929,
+      "bytes": 357408,
+      "triangles": 7206,
+      "calls": 14,
+      "links": 0,
+      "ms": [
+        1.9583333333333333,
+        1.8166666676600773,
+        1.516666665673256,
+        1.5999999990065892,
+        1.5,
+        1.366666667163372
+      ]
+    },
+    "A": {
+      "assemblyMs": 23.399999976158142,
+      "bytes": 555904,
+      "triangles": 64990,
+      "calls": 34,
+      "parts": {
+        "pitch": 0.06890489666589669,
+        "count": 29,
+        "radius": 0.028963002537329086,
+        "span": 0.4510602205991745,
+        "supports": 3,
+        "drive": -0.4134293799953801,
+        "shaftY": 0.7404232142945559
+      },
+      "links": 0,
+      "ms": [
+        2.983333334326744,
+        2.6916666676600776,
+        2.1500000009934106,
+        2.1750000019868216,
+        1.8916666681567829,
+        1.9333333323399227
+      ],
+      "state": {
+        "time": 4.5,
+        "offered": 1,
+        "entered": 1,
+        "completed": 0,
+        "wip": 1,
+        "waiting": 0,
+        "throughputPerHour": 0,
+        "meanResidenceSeconds": 0,
+        "maxQueue": 0
+      }
+    },
+    "B": {
+      "assemblyMs": 0,
+      "bytes": 5084496,
+      "triangles": 457930,
+      "calls": 75,
+      "links": 0,
+      "ms": [
+        4.725000001490116,
+        3.9083333338300386,
+        3.108333334326744,
+        2.9916666646798453,
+        2.9416666676600776,
+        2.7750000009934106
+      ],
+      "state": {
+        "time": 4.5,
+        "offered": 1,
+        "entered": 1,
+        "completed": 0,
+        "wip": 1,
+        "waiting": 0,
+        "throughputPerHour": 0,
+        "meanResidenceSeconds": 0,
+        "maxQueue": 0
+      }
+    },
+    "C": {
+      "assemblyMs": 27.900000005960464,
+      "bytes": 582240,
+      "triangles": 130878,
+      "calls": 34,
+      "parts": {
+        "pitch": 0.06890489666589669,
+        "count": 29,
+        "radius": 0.028963002537329086,
+        "span": 0.4510602205991745,
+        "supports": 3,
+        "drive": -0.4134293799953801,
+        "shaftY": 0.7404232142945559
+      },
+      "links": 0,
+      "ms": [
+        2.9249999995032945,
+        3.3250000004967055,
+        2.1916666676600776,
+        2.0999999990065894,
+        1.7666666681567829,
+        2.1916666676600776
+      ],
+      "state": {
+        "time": 4.5,
+        "offered": 1,
+        "entered": 1,
+        "completed": 0,
+        "wip": 1,
+        "waiting": 0,
+        "throughputPerHour": 0,
+        "meanResidenceSeconds": 0,
+        "maxQueue": 0
+      }
+    }
+  },
+  "resized": {
+    "assemblyMs": 12,
+    "bytes": 560704,
+    "triangles": 67118,
+    "calls": 34,
+    "parts": {
+      "pitch": 0.09000000000000001,
+      "count": 30,
+      "radius": 0.025,
+      "span": 0.32499999999999996,
+      "supports": 3,
+      "drive": -0.405,
+      "shaftY": 0.825
+    },
+    "links": 0
+  },
+  "beforeLine": {
+    "assemblyMs": 14.900000005960464,
+    "bytes": 1072224,
+    "triangles": 21614,
+    "calls": 40,
+    "links": 2,
+    "state": {
+      "time": 13,
+      "offered": 4,
+      "entered": 4,
+      "completed": 0,
+      "wip": 4,
+      "waiting": 0,
+      "throughputPerHour": 0,
+      "meanResidenceSeconds": 0,
+      "maxQueue": 0
+    },
+    "last": {
+      "time": 21,
+      "offered": 7,
+      "entered": 7,
+      "completed": 3,
+      "wip": 4,
+      "waiting": 0,
+      "throughputPerHour": 514.285714286,
+      "meanResidenceSeconds": 12,
+      "maxQueue": 0
+    }
+  },
+  "ALine": {
+    "assemblyMs": 33,
+    "bytes": 1667712,
+    "triangles": 194966,
+    "calls": 100,
+    "parts": {
+      "pitch": 0.06890489666589669,
+      "count": 29,
+      "radius": 0.028963002537329086,
+      "span": 0.4510602205991745,
+      "supports": 3,
+      "drive": -0.4134293799953801,
+      "shaftY": 0.7404232142945559
+    },
+    "links": 2,
+    "state": {
+      "time": 13,
+      "offered": 4,
+      "entered": 4,
+      "completed": 0,
+      "wip": 4,
+      "waiting": 0,
+      "throughputPerHour": 0,
+      "meanResidenceSeconds": 0,
+      "maxQueue": 0
+    },
+    "last": {
+      "time": 21,
+      "offered": 7,
+      "entered": 7,
+      "completed": 3,
+      "wip": 4,
+      "waiting": 0,
+      "throughputPerHour": 514.285714286,
+      "meanResidenceSeconds": 12,
+      "maxQueue": 0
+    }
+  }
+}

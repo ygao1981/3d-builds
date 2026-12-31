@@ -32,11 +32,18 @@ function thumbnail(group) {
   const scale = 0.94 * Math.min(w / size.x, h / size.y);
   group.traverseVisible((mesh) => {
     if (!mesh.isMesh || mesh.material.transparent || mesh.userData.portId) return;
+    const pose = new THREE.Matrix4();
+    for (let instance=0; instance<(mesh.isInstancedMesh ? mesh.count : 1);instance++) {
+      if (mesh.isInstancedMesh) mesh.getMatrixAt(instance,pose);
+      draw(mesh, pose.clone().premultiply(mesh.matrixWorld));
+    }
+  });
+  function draw(mesh, world) {
     const pos = mesh.geometry.attributes.position;
     const color = mesh.material.color.clone().convertLinearToSRGB();
     const point = (i) => {
       const v = new THREE.Vector3().fromBufferAttribute(pos, mesh.geometry.index?.getX(i) ?? i)
-        .applyMatrix4(mesh.matrixWorld).applyMatrix4(view).sub(center).multiplyScalar(scale);
+        .applyMatrix4(world).applyMatrix4(view).sub(center).multiplyScalar(scale);
       return v.set(w / 2 + v.x, h / 2 - v.y, v.z);
     };
     for (let i = 0; i < (mesh.geometry.index?.count ?? pos.count); i += 3) {
@@ -58,7 +65,7 @@ function thumbnail(group) {
           rows.set([...rgb,255], index*4 + y + 1);
         }
     }
-  });
+  }
   return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"),
     chunk("IHDR", Buffer.concat([u32(w),u32(h),Buffer.from([8,6,0,0,0])])),
     chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
@@ -79,7 +86,7 @@ export async function buildDirectory() {
             if (!mesh.geometry) return;
             const { attributes, index } = mesh.geometry;
             if (!attributes.position.array.every(Number.isFinite)) throw new Error(id + " 顶点无效");
-            triangles += (index?.count ?? attributes.position.count) / 3;
+            triangles += (index?.count ?? attributes.position.count) / 3 * (mesh.isInstancedMesh ? mesh.count : 1);
           });
           const name = id + "." + quality + ".png";
           const bytes = thumbnail(group);

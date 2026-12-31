@@ -1,8 +1,12 @@
 # 测试与验证结果
 
-## 2026-12-31 集成版
+## 2026-12-31 标杆辊道 2.1
 
-[RUN] 本地 Windows，Node 24.22.3，Chromium 159.0.8154.6，SwiftShader。提交链见 [检查点](docs/CHECKPOINT.md)。[汇总及原始测量](docs/evidence-v2/integration.json) 内 sourceDigest 对应 [源码清单](docs/evidence/source-manifest.json)。下方历史 v1 清单以 118e522 为准。
+[RUN] 以前端 10d06a0 和集成版 649627d 为基线，集成后端 1e776e4。62 项程序测试通过。根路径及 /products/conveyor/ 的构建与 12 组浏览器流程均通过。独立 Chromium 资产测试覆盖 20 个精度版本、三种模式和恢复默认、辊顶及辊隙、旋转停机、双向弯道与坡段、200 台静态场景。之后追加 10 项模型目录图，分别复核两种路径下的构建、HTTP 内容类型及逐文件摘要。[本轮集成证据](docs/evidence-v2/roller-integration.json) 对应当前 [源码清单](docs/evidence/source-manifest.json)。[单机路线实验](docs/ROLLER_REVIEW.md) 单独在硬件显卡执行。
+
+## 2026-12-31 集成版 649627d 历史记录
+
+[RUN] 本地 Windows，Node 24.22.3，Chromium 159.0.8154.6，SwiftShader。提交链见 [检查点](docs/CHECKPOINT.md)。[汇总及原始测量](docs/evidence-v2/integration.json) 内 sourceDigest 对应 649627d 当时的清单。下方历史 v1 清单以 118e522 为准。
 
 | 检查 | 实测结果 |
 |---|---|
