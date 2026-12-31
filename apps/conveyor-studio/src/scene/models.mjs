@@ -1,3 +1,4 @@
+import { createLiftAssembly } from "./lift.mjs";
 import { createRollerAssembly, rollerMaterials } from "./roller.mjs";
 import { assetFor, chainOffset, rollerLayout } from "../../shared/assets.mjs";
 import * as THREE from "three";
@@ -98,6 +99,12 @@ export function disposeMaterials(materials) {
   for (const texture of textures) texture.dispose();
 }
 
+// The standalone asset has a local base. The installed model also needs
+// floor-reaching supports when the project raises an entire roller run.
+function floorDrop(node) {
+  return node.type === "roller" ? Math.max(0,node.position.y) : 0;
+}
+
 export function modelKey(node, quality = "full") {
   const p = node.params;
   return JSON.stringify([
@@ -106,6 +113,7 @@ export function modelKey(node, quality = "full") {
     p.width,
     p.height,
     p.liftHeight ?? 0,
+    floorDrop(node),
     p.rollerPitch, p.rollerDiameter, p.turnAngle, p.rise, p.landing,
     quality,
   ]);
@@ -385,47 +393,6 @@ function addScanner(batch, node) {
   );
 }
 
-function addLift(batch, node) {
-  const { length, width, height, liftHeight = 1.8 } = node.params;
-  const upper = height + liftHeight + 0.9;
-  for (const side of [-1, 1]) {
-    const z = side * (width / 2 + 0.22);
-    batch.box("blue", length * 0.28, upper / 2, z, 0.18, upper, 0.18);
-    batch.box(
-      "steel",
-      length * 0.28 - 0.105,
-      upper / 2,
-      z,
-      0.035,
-      upper - 0.15,
-      0.055,
-    );
-    batch.box("rubber", length * 0.28, 0.045, z, 0.38, 0.07, 0.36);
-    for (let y = 0.25; y < Math.min(upper - 0.2, 1.3); y += 0.22) {
-      batch.box("safety", length * 0.28 + 0.093, y, z, 0.012, 0.09, 0.18);
-    }
-  }
-  batch.box("blue", length * 0.28, upper - 0.05, 0, 0.2, 0.19, width + 0.62);
-  batch.box(
-    "blue",
-    length * 0.28 + 0.2,
-    Math.min(1.2, upper * 0.55),
-    width / 2 + 0.3,
-    0.29,
-    0.4,
-    0.18,
-  );
-  batch.box(
-    "light",
-    length * 0.28 + 0.35,
-    Math.min(1.2, upper * 0.55) + 0.1,
-    width / 2 + 0.3,
-    0.016,
-    0.045,
-    0.04,
-  );
-}
-
 function addTransfer(batch, node) {
   const { width, height } = node.params;
   const bank = node.type === "merge" ? -1 : 1;
@@ -484,7 +451,7 @@ function addBuffer(batch, node, path) {
   }
 }
 
-export function createModel(node, materials, quality = "full") {
+export function createModel(node, materials, quality = "full", drop = 0) {
   const normalized = { ...node, position: { x: 0, y: 0, z: 0 }, rotation: 0 };
   const path = pathFor(normalized);
   const { width, length } = node.params;
@@ -516,24 +483,10 @@ export function createModel(node, materials, quality = "full") {
     addTransfer(batch, normalized);
   }
   if (node.type === "scanner") addScanner(batch, normalized);
-  if (node.type === "lift") addLift(batch, normalized);
   if (node.type === "buffer") addBuffer(batch, normalized, path);
-  const group = isRoller ? createRollerAssembly(node.params, materials, compact) : batch.finish(materials);
+  const group = lift ? createLiftAssembly(node.params, materials, compact)
+    : isRoller ? createRollerAssembly(node.params, materials, compact, drop) : batch.finish(materials);
   group.name = `conveyor-${node.type}`;
-  if (lift) {
-    const carriage = new GeometryBatch();
-    const y = node.params.height;
-    carriage.ribbon("frame", deckPath, -width / 2, width / 2, -0.07, 0.12);
-    carriage.ribbon("belt", deckPath, -width / 2, width / 2, 0, 0.07);
-    for (const side of [-1, 1]) {
-      carriage.box("safety", 0, y - 0.055, side * (width / 2 + 0.024), length, 0.19, 0.048);
-      carriage.box("steel", length * 0.28, y - 0.11, side * (width / 2 + 0.08), 0.12, 0.14, 0.11);
-      carriage.cylinder("steel", side * (length / 2 - 0.05), y - 0.052, 0, 0.05, width + 0.04, 0, compact ? 8 : 16);
-    }
-    const deck = carriage.finish(materials);
-    deck.name = "carriage";
-    group.add(deck);
-  }
   // Capture the machine envelope before adding selection and port handles.
   const physical = new THREE.Box3().setFromObject(group);
   group.userData.machineBounds = { min: physical.min.toArray(), max: physical.max.toArray() };
@@ -585,7 +538,10 @@ export function createModel(node, materials, quality = "full") {
   };
   group.userData.path = path;
   group.userData.motion = lift
-    ? [{ part: "carriage", axis: "+Y", stroke: node.params.liftHeight }]
+    ? [{ part: "carriage", axis: "+Y", stroke: node.params.liftHeight },
+       { part: "counterweight", axis: "-Y", stroke: node.params.liftHeight },
+       { part: "hoist", axis: "+Z", radius: group.userData.hoistRadius },
+       { part: "deckRollers", axis: "Z", ...group.userData.deck }]
     : ["roller", "buffer"].includes(family)
     ? [{ part: "rollers", axis: "Z", ...rollerLayout(node.params) }]
     : [{ part: family === "chain" ? "chains" : "belt", axis: "path" }];
@@ -602,7 +558,7 @@ export class ModelCache {
     let entry = this.entries.get(key);
     if (!entry) {
       entry = {
-        prototype: createModel(node, this.materials, quality),
+        prototype: createModel(node, this.materials, quality, floorDrop(node)),
         references: 0,
       };
       this.entries.set(key, entry);

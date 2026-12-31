@@ -16,11 +16,11 @@ export function loadAsset(id, materials, { params = {}, quality = "full" } = {})
   const group = createModel(node, materials, quality);
   const product = getProduct(node.type);
   const descriptor = {
-    ...spec, version: spec.family === "roller" ? "2.1.0" : "2.0.0", quality,
+    ...spec, version: ["roller","lift"].includes(spec.family) ? "2.1.0" : "2.0.0", quality,
     unit: "m", up: "+Y", forward: "+X", origin: "base-center",
     bounds: group.userData.machineBounds, editorBounds: group.userData.bounds, parameters: node.params, ranges: { ...product.bounds, ...optionalBounds[spec.type] },
     ports: portsFor(node), motion: group.userData.motion,
-    source: spec.family === "roller" ? "src/scene/roller.mjs" : "src/scene/models.mjs", license: "MIT", approval: "planning-only",
+    source: ["roller","lift"].includes(spec.family) ? "src/scene/"+spec.family+".mjs" : "src/scene/models.mjs", license: "MIT", approval: "planning-only",
     uses: ["display", "planning", "simulation"],
   };
   return { group, descriptor, node };

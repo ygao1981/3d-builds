@@ -219,6 +219,7 @@ export function createSimulation(projectInput, options = {}) {
       state.parcels = [];
       state.lastExit = null;
       state.liftOffset = 0;
+      state.deckTravel = 0;
       state.faultSeconds = 0;
       state.blocked = false;
       state.blockedSeconds = 0;
@@ -306,6 +307,13 @@ export function createSimulation(projectInput, options = {}) {
     const candidates = [];
     for (const state of states.values()) {
       for (const parcel of state.parcels) {
+        if (state.node.type === "lift") {
+          // Only horizontal travel turns the deck rollers. Waiting, hoisting
+          // and the empty return must never advance the roller phase.
+          const { length, liftHeight } = state.node.params;
+          const horizontal = d => d - Math.min(liftHeight, Math.max(0, d - length / 2));
+          state.deckTravel += horizontal(parcel.nextDistance) - horizontal(parcel.distance);
+        }
         parcel.travelled += parcel.nextDistance - parcel.distance;
         parcel.distance = parcel.nextDistance;
         if (state.node.type === "lift")
@@ -443,7 +451,7 @@ export function createSimulation(projectInput, options = {}) {
         capacity: state.capacity,
         blocked: state.blocked,
         driveSeconds: round(time - state.faultSeconds),
-        ...(state.node.type === "lift" ? { liftOffset: round(state.liftOffset) } : {}),
+        ...(state.node.type === "lift" ? { liftOffset: round(state.liftOffset), deckTravel: round(state.deckTravel) } : {}),
         blockedSeconds: round(state.blockedSeconds),
         utilization: time ? round(state.occupiedSeconds / time) : 0,
       })),
