@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "id": "double-level-review",
+  "name": "双层辊道与双提升机",
+  "description": "可编辑的方案级演示。设备能力、服务时间和价格须经业务核准后用于正式交付。",
+  "customer": "",
+  "createdAt": "2026-12-31T00:00:00.000Z",
+  "updatedAt": "2026-12-31T00:00:00.000Z",
+  "version": 0,
+  "nodes": [
+    {
+      "id": "feed",
+      "type": "roller",
+      "label": "左侧进料",
+      "position": {
+        "x": -4.3,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": 0,
+      "params": {
+        "length": 1.6,
+        "width": 0.72,
+        "height": 0.64,
+        "speed": 0.65,
+        "capacity": 20,
+        "rollerPitch": 0.1,
+        "rollerDiameter": 0.06
+      }
+    },
+    {
+      "id": "west",
+      "type": "lift",
+      "label": "西提升机",
+      "position": {
+        "x": -2.9,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": 0,
+      "params": {
+        "length": 1.2,
+        "width": 0.72,
+        "height": 0.64,
+        "speed": 0.65,
+        "capacity": 1,
+        "liftHeight": 1.35,
+        "serviceSeconds": 0.45
+      }
+    },
+    {
+      "id": "upper",
+      "type": "roller",
+      "label": "上层出料",
+      "position": {
+        "x": -0.45,
+        "y": 1.35,
+        "z": 0
+      },
+      "rotation": 0,
+      "params": {
+        "length": 3.7,
+        "width": 0.72,
+        "height": 0.64,
+        "speed": 0.65,
+        "capacity": 20,
+        "rollerPitch": 0.1,
+        "rollerDiameter": 0.06
+      }
+    },
+    {
+      "id": "lower",
+      "type": "roller",
+      "label": "下层进料",
+      "position": {
+        "x": 0.45,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": 0,
+      "params": {
+        "length": 3.7,
+        "width": 0.72,
+        "height": 0.64,
+        "speed": 0.65,
+        "capacity": 20,
+        "rollerPitch": 0.1,
+        "rollerDiameter": 0.06
+      }
+    },
+    {
+      "id": "east",
+      "type": "lift",
+      "label": "东提升机",
+      "position": {
+        "x": 2.9,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": 0,
+      "params": {
+        "length": 1.2,
+        "width": 0.72,
+        "height": 0.64,
+        "speed": 0.65,
+        "capacity": 1,
+        "liftHeight": 1.35,
+        "serviceSeconds": 0.45
+      }
+    },
+    {
+      "id": "out",
+      "type": "roller",
+      "label": "右侧出料",
+      "position": {
+        "x": 4.3,
+        "y": 1.35,
+        "z": 0
+      },
+      "rotation": 0,
+      "params": {
+        "length": 1.6,
+        "width": 0.72,
+        "height": 0.64,
+        "speed": 0.65,
+        "capacity": 20,
+        "rollerPitch": 0.1,
+        "rollerDiameter": 0.06
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "link-0",
+      "from": {
+        "nodeId": "feed",
+        "portId": "out"
+      },
+      "to": {
+        "nodeId": "west",
+        "portId": "in"
+      }
+    },
+    {
+      "id": "link-1",
+      "from": {
+        "nodeId": "west",
+        "portId": "out"
+      },
+      "to": {
+        "nodeId": "upper",
+        "portId": "in"
+      }
+    },
+    {
+      "id": "link-2",
+      "from": {
+        "nodeId": "lower",
+        "portId": "out"
+      },
+      "to": {
+        "nodeId": "east",
+        "portId": "in"
+      }
+    },
+    {
+      "id": "link-3",
+      "from": {
+        "nodeId": "east",
+        "portId": "out"
+      },
+      "to": {
+        "nodeId": "out",
+        "portId": "in"
+      }
+    }
+  ],
+  "simulation": {
+    "arrivalPerHour": 1200,
+    "duration": 180,
+    "parcelLength": 0.54,
+    "parcelWidth": 0.44,
+    "parcelWeight": 18,
+    "gap": 0.28,
+    "seed": 20261230
+  },
+  "quote": {
+    "taxRate": 0.13,
+    "discountRate": 0,
+    "freight": 0,
+    "installation": 0,
+    "currency": "CNY"
+  },
+  "floor": {
+    "width": 24,
+    "depth": 16
+  }
+}

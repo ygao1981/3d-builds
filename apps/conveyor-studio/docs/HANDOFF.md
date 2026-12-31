@@ -2,6 +2,8 @@
 
 ## 2026-12-31 集成版
 
+第二个标杆见 [双层线验收](LIFT_REVIEW.md)。前端继续使用 SceneView 和当前工程格式，加载新版时请同步 engine.mjs、floor-reflection.mjs、三维模型、运动、仿真模块以及目录索引和提升机图片。
+
 从 [检查点](CHECKPOINT.md) 确认前后端与独立产品站版本，按 [测试记录](../TEST_RESULTS.md) 复现。资产申请与机械边界见 [资产交接](ASSET_HANDOFF.md)，接口、数据库及待办见 [后端交接](BACKEND_HANDOFF.md)。[前端交接](FRONTEND_HANDOFF.md) 中的机型建议仍需逐项工程核准。
 
 ## 首版记录（以下保留原有描述，差异以上述更新为准）

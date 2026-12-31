@@ -2,9 +2,21 @@
 
 起点 feature/conveyor-studio-v1 @ 118e522b2cc930ecd770c21837442af782d9e232。开发分支 feature/conveyor-studio-backend-v2。以实际提交及测试为准。
 
+## 双层线标杆 · 提升机 2.1.0
+
+[READ] 调用 loadAsset("studio.lift", materials, {quality:"full",params:{length:1.2,width:0.72,height:0.64,liftHeight:1.35}})。src/scene/lift.mjs 生成双侧导向架、折边围板、顶部同步轴、驱动、配重和随行辊台。尺寸为米，原点、端口和 carriage 名称不变。full 提供散热片、传感器、接线与紧固件，compact 保留主体和相同运动轴线。原创规划装配，带长、载荷、传动和防护没有制造核准。未引入第三方 CAD 或其衍生几何。
+
+[READ] EquipmentMotion 使用原 liftOffset，新增只读快照字段 deckTravel（累计水平输送米数），旧快照缺此字段时辊面保持静止。ModelCache 按辊道安装标高区分门架和普通支腿。两条路径均从低侧装载、高侧出料、空程回落。tests/double-line.mjs 可重建合成样例，独立线路提示符合设计。没有增加下降出料或虚拟回路。
+
+[RUN] tests/lift.test.mjs 覆盖上下层门架净空、故障、升降回程与参数极值。五个相关测试文件合计 17 项通过。node scripts/assets.mjs --check 校验 20 个版本。目录指纹 87d7573af40afd31f0d966bb0ec11837de6ecaf6308840d5576cd53da0c904d1。
+
+本次集成仅接管 engine.mjs 的光照、地面材质、阴影更新和相关资源释放。反重力保留 SceneView、交互、相机、页面、CSS 与产品站。双方以该记录和分支差异为准，合入时保留前端主题逻辑。
+
 ## 文件归属
 
-本分支维护 src/scene/models.mjs、geometry.mjs、assets.mjs、motion.mjs、共享业务模型及资产脚本。engine.mjs 仅由本分支迁出 RollerMotion 和接入快照，保留构造和 update 接口、相机、交互、标签及场景所有权。请前端保留这两个运动调用点，SceneView.jsx 和界面归前端。冲突由集成分支按符号复核。未收到对端回执。
+本次共享入口范围以顶部双层线约定为准。原接口及前端文件归属不变。完整实测和重放步骤见 [双层线验收](LIFT_REVIEW.md)。
+
+本分支维护 src/scene/models.mjs、geometry.mjs、assets.mjs、motion.mjs、共享业务模型及资产脚本。首批 engine.mjs 由本分支迁出 RollerMotion 和接入快照，保留构造和 update 接口、相机、交互、标签及场景所有权。请前端保留这两个运动调用点，SceneView.jsx 和界面归前端。冲突由集成分支按符号复核。未收到对端回执。
 
 ## 批次 A · studio-assets/2
 

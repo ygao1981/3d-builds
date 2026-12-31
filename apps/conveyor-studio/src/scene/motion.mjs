@@ -29,7 +29,17 @@ export class EquipmentMotion {
     this.entries = [];
     for (const node of project.nodes) {
       if (node.type === "lift") {
-        this.decks.set(node.id, models.get(node.id).getObjectByName("carriage"));
+        const model = models.get(node.id);
+        const deck = model.getObjectByName("carriage");
+        this.decks.set(node.id, {
+          deck, counter:model.getObjectByName("counterweight"),
+          hubs:["hoist","idler"].map(name=>model.getObjectByName(name)),
+          radius:model.userData.hoistRadius,
+        });
+        if (model.userData.deck) this.drums.push({
+          id:node.id, parts:["deckRollers","index"].map(name=>deck.getObjectByName(name)),
+          assembly:model.userData.deck, lift:true,
+        });
         continue;
       }
       const path = pathFor(node),
@@ -73,13 +83,18 @@ export class EquipmentMotion {
   }
   update(snapshot) {
     const states = new Map(snapshot?.nodes?.map((state) => [state.id, state]));
-    for (const [id, deck] of this.decks)
-      deck.position.y = states.get(id)?.liftOffset ?? 0;
-    for (const {parts,id,assembly,speed} of this.drums ?? []) {
+    for (const [id,{deck,counter,hubs,radius}] of this.decks) {
+      const travel = states.get(id)?.liftOffset ?? 0;
+      deck.position.y = travel;
+      if (counter) counter.position.y = -travel;
+      for (const hub of hubs) if (hub) hub.rotation.z = travel / radius;
+    }
+    for (const {parts,id,assembly,speed,lift} of this.drums ?? []) {
       const {pitch,count,radius,shaftY} = assembly;
-      const t = states.get(id)?.driveSeconds ?? snapshot?.time ?? 0;
+      const travel = lift ? (states.get(id)?.deckTravel ?? 0)
+        : speed * (states.get(id)?.driveSeconds ?? snapshot?.time ?? 0);
       for (let i=0;i<count;i++) {
-        matrixObject.matrix.makeRotationZ(-speed*t/radius-i*2.4);
+        matrixObject.matrix.makeRotationZ(-travel/radius-i*2.4);
         matrixObject.matrix.setPosition((i-(count-1)/2)*pitch,shaftY,0);
         for (const part of parts) part.setMatrixAt(i,matrixObject.matrix);
       }

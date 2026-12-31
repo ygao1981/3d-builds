@@ -2,6 +2,8 @@
 
 ## 2026-12-31 集成版
 
+[READ] 提升机组装与双层线安装高差由模型层处理。运动层只消费仿真快照。engine.mjs 负责光照、接触阴影与小场景地面倒影。floor-reflection.mjs 复用 three@0.186.1 的 Reflector，按主题、视图、浮点渲染支持和规模选择。具体条件与开销见 [双层线验收](LIFT_REVIEW.md)。
+
 [READ] shared/assets.mjs 定义输送行为与几何族的映射。src/scene/assets.mjs 构建设备并返回同源参数、包围盒、端口和运动定义。共享仿真发布快照，motion.mjs 驱动模型。报价与 CPQ 复算使用同一受信目录。server/backup.mjs 在备份副本上作完整性校验并清空会话。
 
 下表 API 路径均相对 STUDIO_BASE_PATH。工作区使用独占数据目录和端口。子路径按名称、路径分开 Cookie，跨信任域需独立来源。参阅 [运行维护](OPERATIONS.md) 和 [接口更新](BACKEND_HANDOFF.md)。

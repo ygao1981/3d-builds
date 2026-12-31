@@ -3,6 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { portsFor } from "../../shared/project.mjs";
 import { applyRenderMode } from "./render-mode.mjs";
+import { floorReflection } from "./floor-reflection.mjs";
 import { EquipmentMotion } from "./motion.mjs";
 import {
   ModelCache,
@@ -23,7 +24,8 @@ function disposeTree(root, { materials = true } = {}) {
     textures = new Set();
   root.traverse((object) => {
     if (object.geometry) geometries.add(object.geometry);
-    if (materials && object.material) {
+    if (object.isReflector) object.dispose();
+    else if (materials && object.material) {
       for (const material of Array.isArray(object.material)
         ? object.material
         : [object.material]) {
@@ -68,15 +70,28 @@ function createGround(floor, dark = false) {
   const width = floor.width,
     depth = floor.depth;
   const base = new THREE.Mesh(
-    new THREE.PlaneGeometry(Math.max(width + 10, 80), Math.max(depth + 10, 80)),
+    new THREE.PlaneGeometry(Math.max(width * 3, 180), Math.max(depth * 3, 180)),
     new THREE.MeshStandardMaterial({
-      color: dark ? "#0d1826" : "#edf2f7",
-      roughness: 0.96,
-      metalness: 0,
+      color: dark ? "#0d1826" : "#728291",
+      roughness: dark ? 0.82 : 0.52,
+      metalness: dark ? 0.04 : 0.23,
     }),
   );
+  // Fade only outside the working area. Scene fog would also wash out
+  // machines and handles on large layouts or when zooming out.
+  base.material.onBeforeCompile = shader => {
+    shader.uniforms.workHalf = {value:new THREE.Vector2(width/2,depth/2)};
+    shader.uniforms.horizon = {value:new THREE.Color(dark ? "#0b1522" : "#edf2f7")};
+    shader.fragmentShader = "uniform vec2 workHalf; uniform vec3 horizon;\n" +
+      shader.fragmentShader.replace("#include <colorspace_fragment>", `
+        vec2 groundXZ = (cameraPosition - vViewPosition * mat3(viewMatrix)).xz;
+        float outside = length(max(abs(groundXZ) - workHalf, vec2(0.)));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, horizon, smoothstep(0., 48., outside));
+        #include <colorspace_fragment>
+      `);
+  };
   base.rotation.x = -Math.PI / 2;
-  base.position.y = -0.03;
+  base.position.y = -0.011;
   base.receiveShadow = true;
   group.add(base);
   const step = Math.max(
@@ -114,7 +129,7 @@ function createGround(floor, dark = false) {
         new THREE.LineBasicMaterial({
           color: tint,
           transparent: true,
-          opacity: 0.8,
+          opacity: dark ? 0.8 : 0.44,
         }),
       ),
     );
@@ -275,7 +290,7 @@ export class ParcelLayer {
     for (const mesh of [this.body, this.tape, this.labels]) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
-      mesh.castShadow = false;
+      mesh.castShadow = mesh === this.body;
       mesh.receiveShadow = true;
       this.group.add(mesh);
     }
@@ -353,16 +368,17 @@ export class ConveyorScene {
     this.dirty = true;
     this.lastHover = 0;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color("#eef3f7");
+    this.scene.background = new THREE.Color("#edf2f7");
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: false,
       powerPreference: "high-performance",
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer.info.autoReset = false;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.22;
+    this.renderer.toneMappingExposure = 0.94;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -461,26 +477,29 @@ export class ConveyorScene {
     this.controls.minDistance = 1;
     this.controls.maxDistance = 1200;
     this.controls.addEventListener("change", () => this.invalidate());
-    this.scene.add(new THREE.HemisphereLight("#ffffff", "#b7c5d0", 1.9));
-    this.sun = new THREE.DirectionalLight("#fff4e6", 3.5);
+    this.scene.add(new THREE.HemisphereLight("#ffffff", "#aab5c2", 0.29));
+    this.sun = new THREE.DirectionalLight("#fff4e3", 3.15);
     this.sun.position.set(9, 16, 8);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
-    this.sun.shadow.normalBias = 0.025;
-    this.sun.shadow.bias = -0.0003;
+    this.sun.shadow.normalBias = 0.002;
+    this.sun.shadow.radius = 3;
+    this.sun.shadow.bias = -0.00008;
     this.sun.shadow.camera.near = 0.2;
     this.sun.shadow.camera.far = 250;
     this.scene.add(this.sun, this.sun.target);
-    this.scene.add(new THREE.DirectionalLight("#c7e5ff", 1.25));
+    const fill = new THREE.DirectionalLight("#d1eaff", 0.68);
+    fill.position.set(3, 4, -4);
+    this.scene.add(fill);
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const room = new RoomEnvironment();
     // Three r186 defaults to a 256px cube and uses 256 GGX samples per pixel.
     // A 64px capture is sufficient for these rough industrial materials and
     // avoids a costly full-size environment convolution on every view mount,
     // especially when WebGL runs through a software renderer.
-    this.environment = pmrem.fromScene(room, 0.05, 0.1, 100, { size: 64 });
+    this.environment = pmrem.fromScene(room, 0.025, 0.1, 100, { size: 64 });
     this.scene.environment = this.environment.texture;
-    this.scene.environmentIntensity = 0.58;
+    this.scene.environmentIntensity = 0.63;
     room.dispose();
     pmrem.dispose();
     this.raycaster = new THREE.Raycaster();
@@ -501,6 +520,8 @@ export class ConveyorScene {
       ) {
         try {
           this.updateLabels();
+          // Count shadow, mirror and main passes together.
+          this.renderer.info.reset();
           this.renderer.render(this.scene, this.camera);
           this.dirty = false;
           this.canvas.dataset.drawCalls = String(
@@ -566,7 +587,7 @@ export class ConveyorScene {
       this.sceneTheme = nextTheme;
       const isDark = nextTheme === "blueprint";
       this.scene.background = new THREE.Color(isDark ? "#0b1522" : "#edf2f7");
-      this.renderer.toneMappingExposure = isDark ? 1.32 : 1.2;
+      this.renderer.toneMappingExposure = isDark ? 1.08 : 0.94;
       if (this.project) {
         if (this.ground) disposeTree(this.ground);
         this.ground = createGround(this.project.floor, isDark);
@@ -584,6 +605,9 @@ export class ConveyorScene {
       this.snapshot = options.simulation;
       this.parcels.update(this.snapshot, this.project);
       this.motion.update(this.snapshot);
+      // Cached maps otherwise leave a ghost at the lower stop. Invalidate
+      // only on new poses, including empty returns and clearing the last load.
+      if (this.renderer.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = true;
       this.canvas.dataset.parcelCount = String(this.parcels.count);
     }
     if (mode || previousMode) {
@@ -598,6 +622,14 @@ export class ConveyorScene {
       }
     }
     const nextView = options.viewMode === "2d" ? "2d" : "3d";
+    if (this.ground) {
+      const reflect = nextView === "3d" && this.sceneTheme === "light" &&
+        this.models.size > 0 && this.models.size <= 12 &&
+        this.renderer.extensions.has("EXT_color_buffer_float");
+      let mirror = this.ground.children.find(part=>part.isReflector);
+      if (reflect && !mirror) mirror = floorReflection(this.ground,this.ground.children[0]);
+      if (mirror) mirror.visible = reflect;
+    }
     const viewChanged = nextView !== this.viewMode;
     if (viewChanged) {
       this.cancelDrag();
@@ -702,10 +734,10 @@ export class ConveyorScene {
         );
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
-    const extent = Math.max(8, size.length() * 0.7);
+    const extent = Math.max(3, size.length() * 0.72);
     this.sun.position
       .copy(center)
-      .add(new THREE.Vector3(extent * 0.6, extent * 1.4, extent * 0.5));
+      .add(new THREE.Vector3(-extent * 0.62, extent * 1.4, extent * 0.7));
     this.sun.target.position.copy(center);
     Object.assign(this.sun.shadow.camera, {
       left: -extent,

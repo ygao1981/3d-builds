@@ -206,6 +206,28 @@ try {
     checkMode("simulation",false,true,false);
     checkMode("engineering",true,false,true);
     checkMode(undefined,true,true,true);
+    const glEditor=editor.renderer.getContext();
+    const mirror=()=>editor.ground.children.find(p=>p.isReflector);
+    const supportsMirror=!!glEditor.getExtension("EXT_color_buffer_float");
+    if(supportsMirror) assert(mirror()?.visible,"small light scene reflection");
+    const draw=()=>{
+      editor.renderer.render(editor.scene,editor.camera);
+      assert(editor.ground.visible && glEditor.getError()===glEditor.NO_ERROR,"draw and restore");
+    };
+    draw();
+    let released=0;
+    mirror()?.getRenderTarget().addEventListener("dispose",()=>released++);
+    editor.update({...options,viewMode:"2d"});
+    assert(!mirror()?.visible,"no plan reflection");
+    editor.update({...options,sceneTheme:"blueprint"});
+    assert(!mirror()&&released===Number(supportsMirror),"release on theme");
+    draw();
+    const many={...p,nodes:Array.from({length:13},(_,i)=>createNode("roller",{id:"portal"+i,position:{x:4*i}})),connections:[]};
+    editor.update({project:many});
+    assert(!mirror()?.visible,"no large mirror pass");
+    editor.update(options);
+    draw();
+    assert(editor.models.get(lift.id).getObjectByName("counterweight").position.y===-snap.nodes.find(n=>n.id===lift.id).liftOffset,"hoist travel");
     editor.dispose();
     host.remove();
     return {modes:3,dimensions,parameterChecks:["roller pitch","slope decks","signed arc exits"],prototypes,calls:[original.calls,batched.calls],triangles:original.triangles,changed,timings};

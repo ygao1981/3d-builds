@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "94cb9dabf3224036cfca4fd061a3cb602976db81f012fe7ad98fe39a8d4effaa",
+  "sourceDigest": "87d7573af40afd31f0d966bb0ec11837de6ecaf6308840d5576cd53da0c904d1",
   "width": 768,
   "height": 480,
   "assets": [
@@ -41,10 +41,10 @@
     },
     {
       "id": "studio.lift",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "file": "studio.lift.webp",
-      "recipe": "a0b58d467e514c34cc22fa339a0427b0ba5a864acce25a981ffe4fbb465da067",
-      "sha256": "7024dbc1b200c64ed7f9afc004c8173a473b0a4b2f2bc2bf5fa33860f772d86a"
+      "recipe": "f383de048b770ddd177a21790833ce5a1a65c20ecd0372a3c89f9882f88e3d33",
+      "sha256": "2d81dc82b9c940e614ebfbeab89aa381bb3956ef906b00947a72fffd95970050"
     },
     {
       "id": "studio.scanner",

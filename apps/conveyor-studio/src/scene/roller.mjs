@@ -30,6 +30,8 @@ export function rollerMaterials() {
   sleeve.map.needsUpdate=true;
   return {
     sleeve,
+    porcelain: finish("#e5ebef",0.19,0.32),
+    servo: finish("#0a82ad",0.4,0.27),
     anodized: finish("#b2beca",0.65,0.31),
     enamel: finish("#205a88",0.29,0.3),
     groove: finish("#263644",0.38,0.53),
@@ -41,7 +43,7 @@ export function rollerMaterials() {
 
 // Sweep the actual outline. Unlike a textured block the section remains
 // readable on cut ends, in grazing light and when looking underneath.
-function section(points, length, axis) {
+export function section(points, length, axis) {
   const shape = new THREE.Shape(points.map(([x,y])=>new THREE.Vector2(x,y)));
   const geo = new THREE.ExtrudeGeometry(shape, {depth:length,bevelEnabled:false});
   geo.translate(0,0,-length/2);
@@ -50,12 +52,12 @@ function section(points, length, axis) {
   return geo;
 }
 
-function chamfer(w,h,r) {
+export function chamfer(w,h,r) {
   const x=w/2,y=h/2;
   return [[-x+r,-y],[x-r,-y],[x,-y+r],[x,y-r],[x-r,y],[-x+r,y],[-x,y-r],[-x,-y+r]];
 }
 
-function column(batch,x,z,low,high) {
+export function column(batch,x,z,low,high) {
   // Four extruded T-slots with recessed dark webs.
   const profile=[];
   for(let i=0;i<4;i++) {
@@ -72,18 +74,18 @@ function column(batch,x,z,low,high) {
   }
 }
 
-function pedestal(batch,x,z,top) {
+function pedestal(batch,x,z,top,drop=0) {
   const stack=[[0,0.035],[0.006,0.04],[0.017,0.04],[0.021,0.035],[0.021,0]];
   const pad=new THREE.LatheGeometry(stack.map(([y,r])=>new THREE.Vector2(r,y)),20);
-  batch.add("rubber",pad,[x,0,z]);
-  batch.add("steel",new THREE.CylinderGeometry(0.009,0.009,0.05,12),[x,0.045,z]);
+  batch.add("rubber",pad,[x,-drop,z]);
+  batch.add("steel",new THREE.CylinderGeometry(0.009,0.009,0.05,12),[x,0.045-drop,z]);
   for(const y of [0.028,0.061])
-    batch.add("clamp",new THREE.CylinderGeometry(0.017,0.017,0.012,6),[x,y,z]);
-  batch.add("groove",section(chamfer(0.055,0.055,0.005),0.009,"y"),[x,0.071,z]);
-  column(batch,x,z,0.075,top);
+    batch.add("clamp",new THREE.CylinderGeometry(0.017,0.017,0.012,6),[x,y-drop,z]);
+  batch.add("groove",section(chamfer(0.055,0.055,0.005),0.009,"y"),[x,0.071-drop,z]);
+  column(batch,x,z,0.075-drop,top-drop);
 }
 
-function instances(group,geo,material,name,poses) {
+export function instances(group,geo,material,name,poses) {
   const mesh=new THREE.InstancedMesh(geo,material,poses.length);
   mesh.name=name;
   poses.forEach(([x,y,z],i)=>mesh.setMatrixAt(i,new THREE.Matrix4().makeTranslation(x,y,z)));
@@ -94,7 +96,7 @@ function instances(group,geo,material,name,poses) {
   return mesh;
 }
 
-function drumGeometry(span,r) {
+export function drumGeometry(span,r) {
   const profile=[[0,-span],[r*0.91,-span],[r,-span+0.002],[r,span-0.002],[r*0.91,span],[0,span]];
   const drum=new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(...p)),32);
   const uv=drum.attributes.uv;
@@ -155,7 +157,7 @@ function controls(batch,params,axle) {
 
 // Distance LOD shares the roller schedule, frame, guide and foot stations.
 // The dark motor terminal and receiver remain on the same side as full detail.
-function compactAssembly(params,materials,supports) {
+function compactAssembly(params,materials,supports,drop) {
   const {length,width,height:h}=params;
   const {count,pitch,radius}=rollerLayout(params);
   const b=new GeometryBatch();
@@ -170,11 +172,11 @@ function compactAssembly(params,materials,supports) {
   }
   for(let i=0;i<supports;i++){
     const x=(length-0.24)*(i/(supports-1)-0.5);
-    b.box("anodized",x,h-0.143,0,0.068,0.036,width+0.058);
+    b.box("anodized",x,h-0.143,0,0.068,0.036,width+(drop ? 0.354 : 0.058));
     for(const side of sides){
-      const z=side*(width/2-0.001);
-      b.box("anodized",x,(h-0.136)/2,z,0.05,h-0.186,0.05);
-      b.box("rubber",x,0.0125,z,0.074,0.025,0.074);
+      const z=side*(width/2+(drop ? 0.145 : -0.001));
+      b.box("anodized",x,(h-0.136-drop)/2,z,0.05,h-0.186+drop,0.05);
+      b.box("rubber",x,0.0125-drop,z,0.074,0.025,0.074);
     }
   }
   b.box("groove",-Math.min(0.28,length*0.12),h-0.074,width/2+0.052,0.18,0.077,0.038);
@@ -182,7 +184,7 @@ function compactAssembly(params,materials,supports) {
   return b.finish(materials);
 }
 
-export function createRollerAssembly(params,materials,compact=false) {
+export function createRollerAssembly(params,materials,compact=false,drop=0) {
   const {length,width,height:h}=params;
   const {count,pitch,radius}=rollerLayout(params);
   const b=new GeometryBatch();
@@ -190,7 +192,7 @@ export function createRollerAssembly(params,materials,compact=false) {
   const shaftY=h-radius;
   const span=edge-0.025;
   const supports=Math.max(2,1+Math.ceil((length-0.24)/1.6));
-  if (compact) return compactAssembly(params,materials,supports);
+  if (compact) return compactAssembly(params,materials,supports,drop);
   const bolts=[];
   for(const s of sides) {
     // Folded channel with return lips. Section points are offsets from BF.
@@ -210,19 +212,23 @@ export function createRollerAssembly(params,materials,compact=false) {
       bolts.push([x,h-0.031,s*(edge+0.039)],[x,h+0.052,s*(edge+0.039)]);
     }
   }
+  // Outboard portal columns keep the entire lower lane clear, including
+  // its photoeyes and controller. No transverse tie through the cargo path.
+  const legEdge = edge + (drop ? 0.145 : -0.001);
   for(let i=0;i<supports;i++) {
     const x=(length-0.24)*(i/(supports-1)-0.5);
-    const top=h-0.125;
-    b.add("anodized",section(chamfer(0.068,0.036,0.004),width+0.058,"z"),[x,top-0.018,0]);
+    const top=h+drop-0.125;
+    b.add("anodized",section(chamfer(0.068,0.036,0.004),2*legEdge+0.06,"z"),[x,top-0.018-drop,0]);
     for(const s of sides) {
-      const z=s*(edge-0.001);
-      pedestal(b,x,z,top-0.036);
+      const z=s*legEdge;
+      pedestal(b,x,z,top-0.036,drop);
       const depth=Math.min(0.12,top-0.078);
       const outline=[[-0.064,0],[0.064,0],[0.064,-0.03],[0.022,-depth],[-0.022,-depth],[-0.064,-0.03]];
-      b.add("enamel",section(outline,0.006,"z"),[x,top,s*(edge+0.028)]);
-      bolts.push([x-0.045,top-0.017,s*(edge+0.032)],[x+0.045,top-0.017,s*(edge+0.032)],[x,top-depth+0.014,s*(edge+0.032)]);
+      b.add("enamel",section(outline,0.006,"z"),[x,top-drop,s*(legEdge+0.029)]);
+      const face=s*(legEdge+0.033);
+      bolts.push([x-0.045,top-drop-0.017,face],[x+0.045,top-drop-0.017,face],[x,top-drop-depth+0.014,face]);
     }
-    if(top>0.29) {
+    if(!drop && top>0.29) {
       const y=0.075+(top-0.075)*0.32;
       b.add("anodized",section(chamfer(0.04,0.04,0.003),width-0.052,"z"),[x,y,0]);
       for(const s of sides) b.box("groove",x+s*0.02,y,0,0.001,0.006,width-0.052);
