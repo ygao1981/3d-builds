@@ -160,3 +160,18 @@ test("articulated returns have no pose jumps at sprockets or wraparound",()=>{
     }
   }
 });
+
+test("lift feedback distinguishes a receiver hold, a drive fault, discharge and unloaded return",()=>{
+  for(const key of ["shuttle","continuous"]){
+    const p=createLine(key),[,lift,out]=p.nodes,sim=createSimulation(p);
+    sim.setBlocked(out.id,true);
+    assert.equal(state(sim.step(28),lift.id).liftPhase,"held");
+    assert.equal(state(sim.setBlocked(lift.id,true),lift.id).liftPhase,"stopped");
+    sim.setBlocked(lift.id,false);
+    sim.setBlocked(out.id,false);
+    const phases=new Set();
+    for(let i=0;i<580;i++)phases.add(state(sim.step(0.05),lift.id).liftPhase);
+    for(const stage of key==="continuous"?["conveying"]:["tail","returning","loading","lifting","positioning","unloading"])
+      assert.ok(phases.has(stage),stage);
+  }
+});

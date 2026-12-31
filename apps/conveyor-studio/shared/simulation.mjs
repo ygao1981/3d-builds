@@ -508,6 +508,23 @@ export function createSimulation(projectInput, options = {}) {
     const lowering=Math.max(0,(p.distance-p.serviceAt-state.node.params.width*0.28)/0.18);
     return 0.018*Math.max(0,Math.min(raised,1-lowering));
   }
+  // Report the physical phase after transfers. A parked car at the top
+  // is distinct from an empty car that has already started its return.
+  function liftPhase(state){
+    if(state.blocked)return "stopped";
+    const head=state.parcels[0];
+    if(head?.hopLimited)return "limit";
+    if(state.chain)return state.hold?"held":head?"conveying":"circulating";
+    if(!head){
+      if(state.liftOffset<=EPSILON)return "ready";
+      return clearance(state)+EPSILON<project.simulation.parcelLength/2?"tail":"returning";
+    }
+    const {length,liftHeight}=state.node.params;
+    if(head.distance+EPSILON<length/2)return "loading";
+    if(!head.serviceDone)return "positioning";
+    if(state.liftOffset+EPSILON<liftHeight)return "lifting";
+    return outletReady(state)?"unloading":"held";
+  }
   function snapshot() {
     const parcels = [];
     for (const state of states.values())
@@ -552,6 +569,7 @@ export function createSimulation(projectInput, options = {}) {
         capacity: state.capacity,
         blocked: state.blocked,
         driveSeconds: round(state.driveSeconds),
+        ...(state.node.type==="lift"?{liftPhase:liftPhase(state)}:{}),
         ...(state.node.assetId==="studio.dsyz"?{crossLift:round(crossLift(state))}:{}),
         ...(state.node.assetId==="studio.rssa"?{steer:state.parcels[0]?.exitPort==="branch"?state.node.params.branchAngle:0}:{}),
         ...(state.chain ? {

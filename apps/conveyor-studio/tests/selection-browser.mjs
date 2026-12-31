@@ -69,6 +69,54 @@ export async function reviewSelection({page,base,basePath,output,download,report
   }
   await snap("custom");
   report.manual=true;
+  await click("edit-line-width");
+  await by("connected-width").fill("0.8");
+  await click("apply-line-width");
+  const widths=async w=>page.waitForFunction(([k,w])=>{
+    const project=JSON.parse(localStorage.getItem(k)).project;
+    return project.connections.length===2&&project.nodes.every(n=>n.params.width===w);
+  },[draftKey,w]);
+  await widths(0.8);
+  await click("undo");await widths(0.7);
+  await click("redo");await widths(0.8);
+  await click("open-series");
+  await by("series-choice").selectOption("studio.trcb");
+  const preview=by("series-preview");
+  const pixels=async()=>{
+    await preview.waitFor();
+    return preview.evaluate(c=>c.toDataURL());
+  };
+  const originalTurn=await pixels();
+  assert.ok(originalTurn.length>10000);
+  await by("place-turnAngle").selectOption("-45");
+  assert.notEqual(await pixels(),originalTurn);
+  await preview.click();
+  await preview.waitFor();
+  await snap("turn-plan");
+  await preview.click();
+  await preview.waitFor();
+  await by("place-length").fill("");
+  assert(await by("place-series").isDisabled());
+  await by("series-choice").selectOption("studio.lsl");
+  await by("series-port").selectOption("-1");
+  await by("place-height").fill("0.65");
+  const defaultLift=await pixels();
+  await by("place-liftHeight").fill("6.5");
+  assert(await by("place-series").isDisabled());
+  assert.match(await by("placement-error").innerText(),/提升高度/);
+  await by("place-liftHeight").fill("3.6");
+  assert.match(await by("placement-carriers").innerText(),/6 块托板/);
+  assert.notEqual(await pixels(),defaultLift);
+  report.parametricPreview=true;
+  await by("placement-summary").scrollIntoViewIfNeeded();
+  await snap("configure-lift");
+  await click("place-series");
+  const planned=await draft(4);
+  assert.equal(planned.nodes[3].params.height,0.65);
+  assert.equal(planned.nodes[3].params.liftHeight,3.6);
+  assert.match(await by("tray-layout").innerText(),/6 块托板/);
+  report.widthUndo=true;
+  report.configuredLift=true;
   for(const [key,r] of Object.entries(recipes)){
     await click("open-series");
     await by("recipe-select").selectOption(key);
@@ -87,6 +135,25 @@ export async function reviewSelection({page,base,basePath,output,download,report
     });
     await click("open-simulation");
     await by("simulation-speed").selectOption("5");
+    if(key==="continuous"){
+      const select=id=>page.locator("#blocked-device").selectOption(id);
+      await click("simulation-play");
+      await select(p.nodes[2].id);
+      await click("simulation-block");
+      await select(p.nodes[1].id);
+      await by("lift-status").filter({hasText:"整链等待"}).waitFor();
+      await click("simulation-play");
+      assert.match(await by("lift-status").innerText(),/已停机/);
+      await by("lift-status").scrollIntoViewIfNeeded();
+      await snap("discharge-hold");
+      await select(p.nodes[2].id);
+      await click("simulation-block");
+      await select(p.nodes[1].id);
+      await click("simulation-play");
+      await by("lift-status").filter({hasText:"连续输送"}).waitFor();
+      await click("simulation-reset");
+      report.dischargeRecovery=true;
+    }
     if(key==="distribution"&&process.argv.includes("--video"))await record(page,report,output);
     await click("simulation-finish");
     const {metrics:m}=runSimulation(p);
@@ -104,6 +171,7 @@ export async function reviewSelection({page,base,basePath,output,download,report
   for(const width of [390,320]){
     await page.setViewportSize({width,height:820});
     await by("series-choice").selectOption("studio.lsl");
+    await preview.waitFor();
     await snap("picker-"+width);
     await by("place-series").click({trial:true});
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&

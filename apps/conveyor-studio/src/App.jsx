@@ -1,5 +1,5 @@
 import SeriesPicker, {linkedSeries} from "./components/SeriesPicker.jsx";
-import {placeEquipment, createLine, resizeConnected} from "../shared/layout.mjs";
+import {placeEquipment, createLine, resizeConnected, resizeLineWidth} from "../shared/layout.mjs";
 import {seriesFor} from "../shared/series.mjs";
 import React, {
   useCallback,
@@ -1813,6 +1813,7 @@ export default function App() {
                   node={selected}
                   catalog={catalog}
                   onUpdate={updateNode}
+                  onResizeLine={(id,width)=>commit(current=>resizeLineWidth(current,id,width,catalog))}
                   onDelete={deleteNode}
                   onDuplicate={duplicateNode}
                   onSnap={snapSelected}

@@ -1,4 +1,6 @@
 import {seriesById,seriesFor} from "../../shared/series.mjs";
+import {lineMembers} from "../../shared/layout.mjs";
+import {chainLayout} from "../../shared/lift.mjs";
 import {parameterLimits} from "../../shared/catalog.mjs";
 import React, { useEffect, useState } from "react";
 import {
@@ -111,7 +113,7 @@ export function EquipmentLibrary({
             {series.map(([id,s])=>(
               <button key={id} className="equipment-item" onClick={()=>onSeries(id)} data-testid={"pick-"+id.slice(7)}>
                 <span className="equipment-thumb"><ProductSketch type={s.type} assetId={id} compact/></span>
-                <span className="equipment-label"><strong>{s.name}</strong><small>选型与接驳</small></span>
+                <span className="equipment-label"><strong>{s.name}</strong><small>{id==="studio.lsl"?"多托板连续输送":id==="studio.lsw"?"单轿厢往复输送":"选型与接驳"}</small></span>
                 <Plus size={15}/>
               </button>
             ))}
@@ -160,11 +162,33 @@ export function EquipmentLibrary({
   );
 }
 
+function LineWidth({project,node,onResizeLine}){
+  const [value,setValue]=useState(null);
+  const count=lineMembers(project,node.id).size;
+  if(value===null)return <button className="button compact full" data-testid="edit-line-width"
+    onClick={()=>setValue(String(node.params.width))}>统一本线宽度 · {count} 台</button>;
+  const width=Number(value);
+  return <div className="field">
+    <label htmlFor="connected-width">本线有效宽度（米）</label>
+    <div className="input-unit">
+      <input id="connected-width" data-testid="connected-width" type="number" step="0.01"
+        value={value} onChange={e=>setValue(e.target.value)}/>
+    </div>
+    <p className="field-help">含相连支线共 {count} 台，保留中心线与接驳位置。可一次撤销。</p>
+    <div className="inspector-tools">
+      <button className="button compact" onClick={()=>setValue(null)}>取消</button>
+      <button className="button compact primary" data-testid="apply-line-width"
+        disabled={!(width>0)} onClick={()=>{if(onResizeLine(node.id,width))setValue(null);}}>应用到 {count} 台</button>
+    </div>
+  </div>;
+}
+
 export function NodeInspector({
   project,
   node,
   catalog,
   onUpdate,
+  onResizeLine,
   onDelete,
   onDuplicate,
   onSnap,
@@ -188,6 +212,7 @@ export function NodeInspector({
       )
     : [];
   const target = project.nodes.find((item) => item.id === targetId);
+  const chain=node?.assetId==="studio.lsl"?chainLayout(node.params):null;
   return (
     <aside className="node-inspector" data-testid="node-inspector">
       <div className="panel-title">
@@ -325,8 +350,12 @@ export function NodeInspector({
                   />
                 );})}
               </div>
+              {attached.length>0&&<LineWidth key={node.id} project={project} node={node} onResizeLine={onResizeLine}/>}
+              {chain&&<p className="muted panel-note" data-testid="tray-layout">
+                全链 {chain.count} 块托板 · 节距 {Math.round(chain.pitch*1000)} mm · 含进出料段可同时容纳 {chain.capacity} 件。
+              </p>}
               {seriesFor(node)&&<p className="muted panel-note">
-                {seriesFor(node).guide} 调整尺寸会同步移动相连设备。
+                {seriesFor(node).guide} 调整长度会同步移动相连设备。
                 {node.params.rollerPitch?" 总长须为辊距的整数倍。":""}
                 {node.params.branchAngle?" 斜接支持正负 30° 或 45°。":""}
               </p>}

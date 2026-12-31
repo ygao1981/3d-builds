@@ -1,5 +1,9 @@
 # 三维资产交接 · 2026-12-31
 
+## 2027-01-01 选型预览、整线改宽与出料诊断
+
+[READ] src/scene/asset-preview.mjs 复用 loadAsset 与目录灯光。选型窗口只在有效参数或视角改变后重绘，关闭时释放实例、几何、材质、环境和 WebGL 上下文。无 WebGL 明示默认机型图。21 项资产的版本、目录文件和接口保持不变。node scripts/catalog-thumbnails.mjs --render-check 可在相同显卡与浏览器环境下重绘并比对指纹，不写入目录。
+
 ## 2026-12-31 产品选型与整线接驳
 
 [READ] 交付版本以集成分支为准。现有 8 种行为继续兼容，含链条变体共 21 项资产、42 个精度版本。调用 loadAsset("studio.rssa", materials, {quality:"full",params:{length:3.6,branchAngle:Math.PI/6}})。坐标 Y 向上、X 前进，米与弧度。端口由 portsFor 生成，动画由 EquipmentMotion.update(snapshot) 驱动。参数、机型限值和选型提示在 shared/series.mjs，边界见 [整线说明](LINE_SELECTION.md)。

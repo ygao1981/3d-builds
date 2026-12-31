@@ -22,6 +22,47 @@ function align(node,ownId,target) {
   if(node.position.y<0)throw new Error("对接后底座将低于地面，请降低设备入口高度或调整前段标高。");
 }
 
+// Walk both directions. A branch is part of the same mechanical line,
+// but a second conveyor on another level may have no connection at all.
+export function lineMembers(project,nodeId){
+  const neighbors=new Map(project.nodes.map(n=>[n.id,[]]));
+  if(!neighbors.has(nodeId))throw new Error("请先选择要调整的设备。");
+  for(const {from,to} of project.connections){
+    neighbors.get(from.nodeId).push(to.nodeId);
+    neighbors.get(to.nodeId).push(from.nodeId);
+  }
+  const members=new Set([nodeId]);
+  for(const id of members)for(const next of neighbors.get(id))members.add(next);
+  return members;
+}
+
+export function resizeLineWidth(input,nodeId,width,catalog=DEFAULT_CATALOG){
+  const p=validateProject(input);
+  const members=lineMembers(p,nodeId);
+  for(const node of p.nodes){
+    if(!members.has(node.id))continue;
+    const {min,max}=getProduct(node.type,catalog).bounds.width;
+    if(!Number.isFinite(width)||width<min||width>max)
+      throw new Error("“"+node.label+"”的有效宽度需在 "+min+" 至 "+max+" 米之间。");
+    node.params.width=width;
+    try{
+      // Validate the resulting assembly, including pitch and oblique branches.
+      createNode(node.type,{assetId:node.assetId,params:node.params});
+    }catch(error){throw new Error("“"+node.label+"”"+error.message,{cause:error});}
+  }
+  const conflict=inspectProject(p,catalog).find(i=>i.severity==="error"&&i.nodeIds.some(id=>members.has(id)));
+  if(conflict)throw new Error(conflict.message);
+  return p;
+}
+
+export function placementDefaults(type,assetId,width,catalog=DEFAULT_CATALOG){
+  const preset=seriesFor({assetId});
+  const params=preset?{...getProduct(type).defaults,...preset.params}:{...getProduct(type,catalog).defaults};
+  if(width!==undefined)params.width=width;
+  if(assetId==="studio.trcb")params.length=Number((0.83+params.width/2).toFixed(9));
+  return params;
+}
+
 // Explicit port selection supports growing a branch backwards from a merge.
 // Never disconnect a valid link to satisfy a new one.
 export function placeEquipment(input, {type,assetId,params={},anchorId,portId,label,id}, catalog=DEFAULT_CATALOG) {
@@ -35,16 +76,13 @@ export function placeEquipment(input, {type,assetId,params={},anchorId,portId,la
   const target=portId?free.find(v=>v.id===portId):free.find(v=>v.kind==="output");
   if((anchorId&&!anchor)||(portId&&!target))throw new Error("所选接口已占用或不存在，请选择空闲接口。");
   const before=target?.kind==="input";
-  const defaults=preset?{...getProduct(type).defaults,...preset.params}:product.defaults;
-  const config={...defaults,...params};
+  const config={...placementDefaults(type,assetId,params.width??target?.width,catalog),...params};
   if(target){
-    config.width=params.width??target.width;
     const rise=before?(config.liftHeight??config.rise??0):0;
     const local=target.position.y-rise;
     config.height=params.height??Math.min(config.height,local);
     if(config.height<0.3)throw new Error("此端口标高不足，请从低层向高层布置，或选用其他工艺。");
   }
-  if(assetId==="studio.trcb"&&params.length===undefined)config.length=0.83+config.width/2;
   const z=Math.max(-2,...p.nodes.flatMap(n=>portsFor(n).map(port=>port.position.z+port.width/2)));
   const node=createNode(type,{
     ...(id?{id}:{}),...(assetId||product.assetId?{assetId:assetId??product.assetId}:{}),

@@ -1,5 +1,11 @@
 # 测试与验证结果
 
+## 2027-01-01 选型预览、整线改宽与出料诊断
+
+[RUN] 84 项程序测试通过。两种路径各 12 组浏览器回归及 1 组选型专项通过，覆盖 6 套样线、装配前参数输入、负角转弯俯视、提升高度变化、改宽撤销与重做、出料停机和恢复。无 WebGL 时核对降级标识与报价页。两种路径均有 X4122 着色器精度警告，无脚本错误。当前预览验证检查了图像变化和人工看图，不作为制造尺寸检验。
+
+[RUN] node scripts/assets.mjs --check 校验 42 个精度版本。node scripts/catalog-thumbnails.mjs --check 与 --render-check 分别核对目录文件和在本机 Edge 重绘的 21 张图片。静态图指纹未变。复测入口见 [接驳说明](docs/LINE_SELECTION.md) 及 [证据](docs/evidence-v2/planning.json)。
+
 ## 2026-12-31 提升机与双层线 2.3.0
 
 [RUN] Node 24 下 80 项通过。Edge 159 根目录与 /products/conveyor/ 各 12 组回归、各 1 组选型专项通过，无浏览器错误。六条样线覆盖多载接驳、独立线路与高负载等待，升降专项覆盖停机和恢复。程序与浏览器数据均为规划试算。详见 [验证说明](docs/LIFT_CHAIN_REVIEW.md) 和 [证据摘要](docs/evidence-v2/lift-chain.json)。

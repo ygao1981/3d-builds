@@ -508,6 +508,9 @@ try {
     await fallback.goto(base, { waitUntil: "networkidle" });
     await fallback.getByTestId("planner-page").waitFor();
     await fallback.getByTestId("scene-fallback").waitFor();
+    await fallback.getByTestId("open-series").click();
+    await fallback.getByText("默认机型图",{exact:true}).waitFor();
+    await fallback.getByRole("button",{name:"取消",exact:true}).click();
     await fallback.getByTestId("nav-quote").click();
     await fallback.getByTestId("quote-page").waitFor();
     await screenshot("09-webgl-fallback", fallback);

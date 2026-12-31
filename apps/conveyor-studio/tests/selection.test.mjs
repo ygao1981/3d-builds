@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
 import {seriesById} from "../shared/series.mjs";
-import {placeEquipment,createLine,recipes,resizeConnected,openPorts} from "../shared/layout.mjs";
+import {placeEquipment,createLine,recipes,resizeConnected,openPorts,resizeLineWidth,lineMembers,placementDefaults} from "../shared/layout.mjs";
 import {inspectProject,validateProject,portsFor,createNode} from "../shared/project.mjs";
 import {calculateQuote,projectToCpqRequest,reconcileCpqRequest} from "../shared/quote.mjs";
 import {DEFAULT_CATALOG} from "../shared/catalog.mjs";
@@ -108,4 +108,53 @@ test("all series load, motion follows a real snapshot, cross transfers retain bo
     assert.deepEqual(seen,new Set(Object.keys(seriesById)));
     assert.deepEqual({lifted,transferred,steered,returning},{lifted:true,transferred:true,steered:true,returning:true});
   }finally{motion.dispose();disposeMaterials(materials);}
+});
+
+test("one width change covers branches without touching an independent level or the original",()=>{
+  for(const key of ["distribution","duplex","supply"]){
+    const p=createLine(key),baseline=structuredClone(p),id=p.nodes[1].id;
+    const line=lineMembers(p,id),updated=resizeLineWidth(p,id,0.7);
+    assert.equal(line.size,key==="duplex"?3:p.nodes.length);
+    checkLine(updated,key==="duplex"?2:1);
+    assert.deepEqual(p,baseline);
+    assert.deepEqual(updated.connections,p.connections);
+    for(const [i,n] of updated.nodes.entries()){
+      const before=p.nodes[i];
+      assert.deepEqual(n.position,before.position);
+      if(line.has(n.id))assert.equal(n.params.width,0.7);
+      else assert.deepEqual(n,before);
+    }
+    const quote=calculateQuote(updated),request=projectToCpqRequest(updated,quote);
+    assert.deepEqual(reconcileCpqRequest(request,DEFAULT_CATALOG).lines,quote.lines);
+    assert.ok(createSimulation(updated).step(90).metrics.completed>0);
+  }
+});
+
+test("line width rejects mechanical conflicts, restricted catalog and invalid numbers atomically",()=>{
+  const p=createLine("continuous"),before=structuredClone(p),id=p.nodes[0].id;
+  for(const w of [0.45,2.001,NaN,undefined,"0.7"])assert.throws(()=>resizeLineWidth(p,id,w));
+  const custom=structuredClone(DEFAULT_CATALOG);
+  custom.products.find(product=>product.type==="lift").bounds.width.min=0.75;
+  assert.throws(()=>resizeLineWidth(p,id,0.7,custom),/LS-L/);
+  assert.throws(()=>resizeLineWidth(p,"unavailable",0.7),/选择/);
+  const branch=createLine("distribution");
+  assert.throws(()=>resizeLineWidth(branch,branch.nodes[0].id,1.5),/斜接/);
+  assert.deepEqual(p,before);
+});
+
+test("reverse placement accepts a lower lift stroke and presets compute both signed turns",()=>{
+  const p=createLine("continuous"),n=p.nodes[2];
+  p.nodes=[n];p.connections=[];n.position.y=1;
+  const opt={type:"lift",assetId:"studio.lsl",anchorId:n.id,portId:"in"};
+  assert.throws(()=>placeEquipment(p,opt),/标高/);
+  const joined=placeEquipment(p,{...opt,params:{liftHeight:1}});
+  checkLine(joined.project);
+  assert.equal(joined.node.position.y,0);
+  assert.equal(placementDefaults("curve","studio.trcb",0.7).length,1.18);
+  for(const sign of [-1,1]){
+    const c=placeEquipment(p,{type:"curve",assetId:"studio.trcb",anchorId:n.id,portId:"out",
+      params:{turnAngle:sign*Math.PI/4}});
+    checkLine(c.project);
+    assert.equal(Math.sign(c.node.position.z),sign);
+  }
 });

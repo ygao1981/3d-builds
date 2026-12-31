@@ -1,5 +1,9 @@
 # 架构与接口
 
+## 2027-01-01 选型预览、整线改宽与出料诊断
+
+[READ] shared/layout.mjs 计算选型默认值与本线连接范围。改宽保持端口中心线，在写入编辑历史前检查整组装配。独立选型预览与目录共用 src/scene/asset-preview.mjs。只在参数停止变化 100 毫秒后绘制，无持续帧循环。主场景继续使用现有渲染入口。
+
 ## 2026-12-31 提升机与双层线 2.3.0
 
 [READ] shared/lift.mjs 计算托板几何和往复行程，shared/simulation.mjs 独占运行状态。场景只按快照更新实例矩阵，不自行生成第二套托板时钟。整线仍由 shared/layout.mjs 接驳。 详见 [工艺与验收](LIFT_CHAIN_REVIEW.md)。

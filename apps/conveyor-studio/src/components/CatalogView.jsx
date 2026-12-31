@@ -66,7 +66,7 @@ const BROCHURE_REFS = {
   curve: { series: "TRCB 转弯辊道", page: "conveying-roller.html" },
   merge: { series: "BRCA 斜口合流", page: "conveying-roller.html" },
   diverter: { series: "RSSA / DSYZ 分流", page: "conveying-transfer.html" },
-  lift: { series: "LS-W / LS-L 升降机", page: "conveying-lifter.html" },
+  lift: { series: "查看 LS-W / LS-L 系列", page: "conveying-lifter.html" },
   scanner: { series: "单件分离 · DWS 工位", page: "conveying-transfer.html" },
   buffer: { series: "LRCA 积放缓存段", page: "conveying-roller.html" },
 };
@@ -219,7 +219,7 @@ export default function CatalogView({
                 <p>{product.subtitle}</p>
                 <div className="product-specs">
                   <span>
-                    {formatNumber(product.defaults.width * 1000)} mm 带宽
+                    {formatNumber(product.defaults.width * 1000)} mm 有效宽度
                   </span>
                   <i />
                   <span>≤ {product.maxLoadKg} kg</span>

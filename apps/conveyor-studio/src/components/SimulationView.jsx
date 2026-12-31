@@ -21,6 +21,27 @@ import {
 } from "lucide-react";
 import { Badge, IconButton, NumberField, formatNumber } from "./ui.jsx";
 
+const liftLabels={
+  stopped:"本机停机",limit:"转运次数达上限",held:"等待出料",conveying:"连续输送",
+  circulating:"空板循环",ready:"低位待料",tail:"等待箱尾离开",returning:"空载回程",
+  loading:"低位接货",positioning:"定位中",lifting:"正在提升",unloading:"上层出料",
+};
+
+function LiftStatus({project,snapshot,id}){
+  const stats=snapshot?.nodes.find(s=>s.id===id);
+  if(!stats?.liftPhase)return null;
+  const outlet=project.connections.find(e=>e.from.nodeId===id)?.to.nodeId;
+  const receiver=snapshot.nodes.find(n=>n.id===outlet);
+  const downstream=project.nodes.find(n=>n.id===outlet);
+  const reason=receiver?.blocked?"已停机":receiver?.occupancy>=receiver?.capacity?"已满":"尚未腾出接货空间";
+  return <p className="field-help" data-testid="lift-status">
+    {liftLabels[stats.liftPhase]} · {stats.occupancy} / {stats.capacity} 件
+    {stats.carrierCount?" · 全链 "+stats.carrierCount+" 块托板":" · 轿厢升程 "+formatNumber(stats.liftOffset,2)+" 米"}
+    {stats.liftPhase==="held"&&downstream&&<>。下游「{downstream.label}」{reason}，{stats.carrierCount?"整链等待":"轿厢保持在上层"}。</>}
+    {stats.liftPhase==="stopped"&&"。恢复本机后继续原有行程。"}
+  </p>;
+}
+
 function elapsed(value = 0) {
   const whole = Math.floor(value);
   const minutes = Math.floor(whole / 60);
@@ -355,7 +376,8 @@ export default function SimulationView({
                     >
                       <span className="utilization-name">
                         {node.label}
-                        {blocked && <Badge tone="red">停机</Badge>}
+                        {blocked ? <Badge tone="red">停机</Badge> :
+                          stats?.liftPhase==="held"&&<Badge tone="amber">等出料</Badge>}
                       </span>
                       <span className="load-track">
                         <i
@@ -516,8 +538,9 @@ export default function SimulationView({
                   : "模拟本设备停机"}
               </button>
               <p className="field-help">
-                启动后可手动停机，观察上游排队和背压传播。
+                启动后可手动停机。选择提升机可查看接货、提升或等待原因。
               </p>
+              <LiftStatus project={project} snapshot={snapshot} id={selectedId}/>
             </section>
             <div className="simulation-note">
               <Activity size={17} />

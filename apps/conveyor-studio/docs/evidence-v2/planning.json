@@ -1,0 +1,80 @@
+{
+  "base": "28dac37",
+  "sourceDigest": "ebd5a51824633f2c881e9633d830877667bd7363d2f9b073bdd56f0fcb94946e",
+  "programTests": 84,
+  "browser": {
+    "browser": {
+      "startedAt": "2026-12-31T16:03:00.224Z",
+      "finishedAt": "2026-12-31T16:03:30.284Z",
+      "status": "PASS",
+      "browser": "159.0.4402.78",
+      "checks": 12,
+      "errors": [],
+      "shaderWarningsX4122": 1
+    },
+    "selection": {
+      "startedAt": "2026-12-31T16:02:39.148Z",
+      "finishedAt": "2026-12-31T16:03:21.551Z",
+      "status": "PASS",
+      "browser": "159.0.4402.78",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "checks": 1,
+      "errors": [],
+      "shaderWarningsX4122": 2,
+      "recipes": [
+        "distribution",
+        "dock",
+        "supply",
+        "shuttle",
+        "continuous",
+        "duplex"
+      ],
+      "parametricPreview": true,
+      "widthUndo": true,
+      "configuredLift": true,
+      "dischargeRecovery": true
+    },
+    "browser-prefix": {
+      "startedAt": "2026-12-31T16:04:15.140Z",
+      "finishedAt": "2026-12-31T16:04:47.898Z",
+      "status": "PASS",
+      "browser": "159.0.4402.78",
+      "checks": 12,
+      "errors": [],
+      "shaderWarningsX4122": 1
+    },
+    "selection-prefix": {
+      "startedAt": "2026-12-31T16:03:33.006Z",
+      "finishedAt": "2026-12-31T16:04:13.384Z",
+      "status": "PASS",
+      "browser": "159.0.4402.78",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "checks": 1,
+      "errors": [],
+      "shaderWarningsX4122": 2,
+      "recipes": [
+        "distribution",
+        "dock",
+        "supply",
+        "shuttle",
+        "continuous",
+        "duplex"
+      ],
+      "parametricPreview": true,
+      "widthUndo": true,
+      "configuredLift": true,
+      "dischargeRecovery": true
+    }
+  },
+  "preview": "0ef842e7f500bcd8acaf29114f51af4ce0b9610942e17335147861c0d4723450",
+  "recording": {
+    "errors": [],
+    "browser": "159.0.4402.78",
+    "completed": 2,
+    "record": {
+      "frames": 1068,
+      "received": 2694
+    },
+    "sha256": "ff81a23e5b4f01548290854bd7ebbdf8f55c232efe364d0edcd0d707a8eb4493"
+  }
+}
