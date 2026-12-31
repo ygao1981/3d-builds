@@ -1,5 +1,9 @@
 # 架构与接口
 
+## 2026-12-31 产品选型与整线接驳
+
+[READ] shared/series.mjs 将规划机型绑定到已有输送行为。shared/layout.mjs 的 openPorts 排除已用接口，placeEquipment 按端口方向旋转平移并匹配标高，resizeConnected 沿双向连通分量重新定位。每次操作在副本上校验，失败不替换原项目。角度只在界面按度显示。仿真快照提供 crossLift、steer 和 liftOffset，不依赖渲染帧率。
+
 ## 2026-12-31 集成版
 
 [READ] 提升机组装与双层线安装高差由模型层处理。运动层只消费仿真快照。engine.mjs 负责光照、接触阴影与小场景地面倒影。floor-reflection.mjs 复用 three@0.186.1 的 Reflector，按主题、视图、浮点渲染支持和规模选择。具体条件与开销见 [双层线验收](LIFT_REVIEW.md)。

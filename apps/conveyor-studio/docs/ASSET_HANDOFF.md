@@ -1,5 +1,19 @@
 # 三维资产交接 · 2026-12-31
 
+## 2026-12-31 产品选型与整线接驳
+
+[READ] 交付版本以集成分支为准。现有 8 种行为继续兼容，含链条变体共 21 项资产、42 个精度版本。调用 loadAsset("studio.rssa", materials, {quality:"full",params:{length:3.6,branchAngle:Math.PI/6}})。坐标 Y 向上、X 前进，米与弧度。端口由 portsFor 生成，动画由 EquipmentMotion.update(snapshot) 驱动。参数、机型限值和选型提示在 shared/series.mjs，边界见 [整线说明](LINE_SELECTION.md)。
+
+| 资产编号（均以 studio. 开头） | 模型版本 | 来源与参数 |
+| --- | --- | --- |
+| lrca、lsl | 2.2.1 | roller.mjs 的定距辊道与高架斜撑，carriers.mjs 的回程托板、驱动、防护网。rollerPitch、rollerDiameter 或 liftHeight |
+| trcb、mrca、srca | 2.2.0 | line-parts.mjs 的锥套、分列斜辊。turnAngle 或辊距与辊径 |
+| brca、rssa、dsyz | 2.2.0 | junction.mjs 的合流裁切辊、转向轮与顶升带组。前两种可调 branchAngle，直角移载保持箱向 |
+| belt、sbcb、telescopic、singulator | 2.2.0 | line-parts.mjs 的水平、坡段、伸缩与分离机。坡段用 rise 和 landing，伸缩按展开 length |
+| lsw | 2.2.0 | lift.mjs 复用随行辊、配重和提升机构。liftHeight 与 serviceSeconds |
+
+[RUN] 锁定设计台工程生成 public/studio-assets/index.json 和图像，执行 node scripts/assets.mjs 再执行 node scripts/catalog-thumbnails.mjs。分别追加 --check 可核验。原创程序化规划模型，不包含公司 CAD、非公开模型或第三方文件。证据见 [本轮实测](evidence-v2/selection.json)。
+
 起点 feature/conveyor-studio-v1 @ 118e522b2cc930ecd770c21837442af782d9e232。开发分支 feature/conveyor-studio-backend-v2。以实际提交及测试为准。
 
 ## 双层线标杆 · 提升机 2.1.0

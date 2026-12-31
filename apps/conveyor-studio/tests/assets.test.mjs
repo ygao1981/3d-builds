@@ -11,7 +11,7 @@ import { DEFAULT_CATALOG } from "../shared/catalog.mjs";
 test("资产目录逐字复核端口、外廓、文件和编号", async () => {
   const files = await buildDirectory();
   const data = JSON.parse(files.get("catalog.json"));
-  assert.equal(data.assets.length, 10);
+  assert.equal(data.assets.length, 21);
   for (const { versions: [full, compact] } of data.assets) {
     assert.ok(full.triangles > compact.triangles, full.id);
     assert.deepEqual(full.ports, compact.ports);

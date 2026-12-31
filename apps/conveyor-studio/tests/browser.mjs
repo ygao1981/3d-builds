@@ -12,7 +12,9 @@ import { calculateQuote, money, reconcileCpqRequest } from "../shared/quote.mjs"
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const basePath = process.env.STUDIO_BASE_PATH || "/";
-const output = resolve(root, basePath === "/" ? "test-results/browser" : "test-results/browser-prefix");
+const selection=process.argv.includes("--selection");
+const gpu=(selection||process.argv.includes("--gpu")) && process.env.STUDIO_BROWSER;
+const output = resolve(root,selection ? "test-results/selection"+(basePath==="/"?"":"-prefix") : basePath === "/" ? "test-results/browser" : "test-results/browser-prefix");
 await mkdir(output, { recursive: true });
 const temporary = await mkdtemp(join(tmpdir(), "conveyor-browser-"));
 const app = createStudioServer({ dataDir: join(temporary, "data"), port: 0, basePath });
@@ -29,11 +31,11 @@ const report = {
   warnings: [],
   status: "RUNNING",
 };
-const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+const executablePath = gpu || process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 const browser = await chromium.launch({
   ...(executablePath ? { executablePath } : {}),
   headless: true,
-  args: [
+  args: gpu?["--use-angle=d3d11","--enable-gpu","--force_high_performance_gpu"]:[
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--use-angle=swiftshader",
@@ -151,6 +153,10 @@ async function closeDialog() {
 let exportedProject;
 let savedProject;
 try {
+  if(selection){
+    const {reviewSelection}=await import("./selection-browser.mjs");
+    await check("产品入口、选型接驳、整线仿真与核价文件",()=>reviewSelection({page,base,basePath,output,download,report}));
+  }else{
   await check("首屏真实WebGL场景和四设备模板", async () => {
     await page.goto(base, { waitUntil: "networkidle" });
     await page.getByTestId("planner-page").waitFor();
@@ -537,6 +543,7 @@ try {
   await check("浏览器无未处理异常或控制台错误", async () =>
     assert.deepEqual(report.errors, []),
   );
+  }
   report.status = "PASS";
 } catch (error) {
   report.status = "FAIL";

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {carrierLoop} from "./carriers.mjs";
 import { pathFor, pathLength, samplePath } from "../../shared/project.mjs";
 import { assetFor, chainOffset, rollerLayout } from "../../shared/assets.mjs";
 
@@ -15,11 +16,13 @@ export class EquipmentMotion {
       metalness: 0.6,
       roughness: 0.38,
     });
+    this.special = [];
     this.entries = [];
     this.mesh = null;
   }
   setProject(project, models) {
     this.decks = new Map();
+    this.special = [];
     this.drums = [];
     if (this.mesh) {
       this.mesh.removeFromParent();
@@ -28,6 +31,29 @@ export class EquipmentMotion {
     }
     this.entries = [];
     for (const node of project.nodes) {
+      const group=models.get(node.id);
+      if(group?.userData.cycle){
+        const deck=group.getObjectByName("carriage");
+        this.drums.push({id:node.id,parts:["carrierRollers","index"].map(name=>deck.getObjectByName(name)),
+          assembly:group.userData.deck,lift:true});
+        this.special.push({node,cycle:group.userData.cycle,
+          carriers:["carriage","return1","return2","return3"].map(n=>group.getObjectByName(n))});
+        continue;
+      }
+      const {family}=assetFor(node);
+      if(["rssa","dsyz","brca","mrca","srca","trcb"].includes(family)){
+        const names=family==="rssa"?["tyres","wheelHubs","wheelPins"]:
+          group.userData.shaftRadius?["sleeves","seams"]:[];
+        const parts=names.map(n=>group.getObjectByName(n));
+        const poses=[];
+        for(let i=0;i<(parts[0]?.count??0);i++){
+          const mat=new THREE.Matrix4();
+          parts[0].getMatrixAt(i,mat);poses.push(mat);
+        }
+        this.special.push({node,parts,poses,pop:group.getObjectByName("crossBelts"),
+          radius:group.userData.shaftRadius??0.038});
+        continue;
+      }
       if (node.type === "lift") {
         const model = models.get(node.id);
         const deck = model.getObjectByName("carriage");
@@ -83,6 +109,27 @@ export class EquipmentMotion {
   }
   update(snapshot) {
     const states = new Map(snapshot?.nodes?.map((state) => [state.id, state]));
+    const rotation=new THREE.Matrix4(),steer=new THREE.Matrix4();
+    for(const {node,parts,poses,pop,radius,cycle,carriers} of this.special){
+      const state=states.get(node.id);
+      if(cycle){
+        const phase=(state?.liftOffset??0)/cycle.stroke;
+        carriers.forEach((deck,i)=>{
+          const [y,z]=carrierLoop(i+phase,cycle.stroke,cycle.width);
+          deck.position.set(0,y,z);
+        });
+        continue;
+      }
+      if(pop)pop.position.y=state?.crossLift??0;
+      steer.makeRotationY(-(state?.steer??0));
+      const travel=node.params.speed*(state?.driveSeconds??0);
+      for(let i=0;i<poses.length;i++){
+        rotation.makeRotationZ(-travel/radius-i*2.4);
+        matrixObject.matrix.copy(poses[i]).multiply(steer).multiply(rotation);
+        for(const part of parts)part.setMatrixAt(i,matrixObject.matrix);
+      }
+      for(const part of parts)part.instanceMatrix.needsUpdate=true;
+    }
     for (const [id,{deck,counter,hubs,radius}] of this.decks) {
       const travel = states.get(id)?.liftOffset ?? 0;
       deck.position.y = travel;
@@ -133,6 +180,7 @@ export class EquipmentMotion {
       this.mesh.dispose();
     }
     this.decks?.clear();
+    this.special=[];
     this.drums = [];
     this.geometry.dispose();
     this.material.dispose();

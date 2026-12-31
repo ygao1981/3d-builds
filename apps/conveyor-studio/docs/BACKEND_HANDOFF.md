@@ -1,5 +1,11 @@
 # 输送设计台后端交接 · 2026-12-31
 
+## 2026-12-31 产品选型与整线接驳
+
+[READ] 基础资产批次 16da507，后续补强与选型接入在集成分支。沿用 v1 项目和数据库，新增可选 assetId 与参数。旧客户端不认识新系列和支路角度，回退前保留新版 JSON 并用对应版本重新打开。CPQ 按机型、参数和价格版本重算，保留待核价。无外部下单或生产接入。
+
+[READ] 允许改动设计台 App、CatalogView、PlannerPanels 和 SeriesPicker 的选型、接驳、相关提示及 ProductSketch 图源。未改产品站、CSS、SceneView、相机或场景入口。四类入口添加后将 template 转为同名 draftTemplate，保持草稿分区。重新点击原始模板链接仍会重新初始化该模板，重要方案应先保存或导出。通用按钮保留原语义，系列接入示例见 [使用说明](LINE_SELECTION.md)。
+
 起点 118e522b2cc930ecd770c21837442af782d9e232。后端 feature/conveyor-studio-backend-v2。联调对象为设计台 feature/conveyor-studio-frontend-v2 与独立产品站 feat/conveyor-studio-integration。集成阶段须核对两方提交和 [当前检查点](CHECKPOINT.md)。模型调用见 [资产交接](ASSET_HANDOFF.md)。
 
 ## 接口与所有权

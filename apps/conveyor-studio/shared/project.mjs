@@ -1,3 +1,4 @@
+import {seriesFor,seriesProblems} from "./series.mjs";
 import { assetFor, chainOffset } from "./assets.mjs";
 import { DEFAULT_CATALOG, getProduct, validateCatalog, parameterLimits, checkDimensions } from "./catalog.mjs";
 
@@ -151,7 +152,12 @@ function localPorts(node) {
       width,
     },
   ];
-  if (node.type === "merge")
+  const angle=node.params.branchAngle;
+  if (angle !== undefined) {
+    const merge=node.type==="merge";
+    ports.push({id:"branch",kind:merge?"input":"output",width,
+      x:(merge?-1:1)*l/2,y:h,z:Math.tan(angle)*l/2,direction:merge?Math.PI-angle:angle});
+  } else if (node.type === "merge")
     ports.push({
       id: "branch",
       kind: "input",
@@ -161,7 +167,7 @@ function localPorts(node) {
       direction: -Math.PI / 2,
       width,
     });
-  if (node.type === "diverter")
+  if (angle === undefined && node.type === "diverter")
     ports.push({
       id: "branch",
       kind: "output",
@@ -215,6 +221,9 @@ function validateNode(input, index = 0) {
   if (input.assetId !== undefined)
     node.assetId = string(input.assetId, `${label}资源ID`, 150, false);
   assetFor(node);
+  const preset=seriesFor(node);
+  if(preset && Object.keys(preset.params).some(key=>!(key in params)))
+    fail("所选系列缺少必要参数，请重新选型");
   return node;
 }
 
@@ -239,7 +248,7 @@ export function createNode(type, overrides = {}) {
     rotation: 0,
     ...(product.assetId ? { assetId: product.assetId } : {}),
     ...overrides,
-    params: { ...product.defaults, ...overrides.params },
+    params: { ...product.defaults, ...seriesFor(overrides)?.params, ...overrides.params },
     position: { x: 0, y: 0, z: 0, ...overrides.position },
   };
   return validateNode(node);
@@ -417,6 +426,17 @@ export function pathFor(node, exitPort = "out", entryPort = "in") {
       [0, h + node.params.liftHeight, 0],
       [l / 2, h + node.params.liftHeight, 0],
     ];
+  } else if (node.params.branchAngle !== undefined && (entryPort==="branch"||exitPort==="branch")) {
+    const branch=ports[2], merge=node.type==="merge";
+    const lead=l*0.16;
+    const a=[merge?lead:-lead,0],b=[branch.x*0.32,branch.z*0.32];
+    points=[[merge?l/2:-l/2,h,0]];
+    for(let i=0;i<=12;i++){
+      const t=i/12;
+      points.push([a[0]*(1-t)**2+b[0]*t*t,h,b[1]*t*t]);
+    }
+    points.push([branch.x,h,branch.z]);
+    if(merge)points.reverse();
   } else if (node.type === "merge" && entryPort === "branch") {
     points = [
       [0, h, -l / 2],
@@ -692,8 +712,17 @@ function allPaths(node) {
   if (node.type === "diverter") paths.push(pathFor(node, "branch"));
   return paths;
 }
+function sweptPaths(node) {
+  const paths=allPaths(node);
+  if(node.assetId==="studio.lsl"){
+    const offset=node.params.width+0.18;
+    paths.push(paths[0].map(p=>({...p,x:p.x-Math.sin(node.rotation)*offset,
+      z:p.z+Math.cos(node.rotation)*offset})));
+  }
+  return paths;
+}
 function footprint(node) {
-  const points = allPaths(node).flat();
+  const points = sweptPaths(node).flat();
   const half = node.params.width / 2;
   return {
     minX: Math.min(...points.map((p) => p.x)) - half,
@@ -705,7 +734,7 @@ function footprint(node) {
   };
 }
 function segments(node) {
-  return allPaths(node).flatMap((path) =>
+  return sweptPaths(node).flatMap((path) =>
     path.slice(1).map((point, index) => [path[index], point]),
   );
 }
@@ -878,6 +907,8 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
   const spans = new Map();
   for (const node of project.nodes) {
     const product = getProduct(node.type, catalog);
+    for(const issue of seriesProblems(node,project.simulation))
+      add(issue.code,"error","“"+node.label+"”"+issue.message,[node.id]);
     const envelope = footprint(node);
     envelopes.set(node.id, envelope);
     spans.set(node.id, segments(node));

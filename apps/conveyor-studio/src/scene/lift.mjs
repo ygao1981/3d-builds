@@ -42,7 +42,7 @@ function platform(group, materials, { length, width, height:h }, compact) {
   group.userData.deck={count,pitch,radius:r,shaftY:h-r};
 }
 
-function motor(b,edge,y) {
+export function motor(b,edge,y) {
   const z=edge+0.248;
   // Inline reduction housing, locating flanges and finned servo case.
   b.add("servo",section(chamfer(0.228,0.225,0.032),0.124,"z"),[0,y,z+0.061]);

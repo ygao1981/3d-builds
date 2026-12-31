@@ -1,3 +1,6 @@
+import SeriesPicker, {linkedSeries} from "./components/SeriesPicker.jsx";
+import {placeEquipment, createLine, resizeConnected} from "../shared/layout.mjs";
+import {seriesFor} from "../shared/series.mjs";
 import React, {
   useCallback,
   useEffect,
@@ -367,7 +370,12 @@ export default function App() {
   const [showIssues, setShowIssues] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
   const [moreMenu, setMoreMenu] = useState(false);
-  const [modal, setModal] = useState(null);
+  const [seriesChoice, setSeriesChoice] = useState(linkedSeries);
+  const [modal, setModal] = useState(seriesChoice ? "series" : null);
+  function openSeries(assetId) {
+    setSeriesChoice(assetId);
+    setModal("series");
+  }
   const [confirmation, setConfirmation] = useState(null);
   const [notices, setNotices] = useState([]);
   const noticeId = useRef(0);
@@ -598,6 +606,8 @@ export default function App() {
     (id, patch) => {
       const previous = projectRef.current.nodes.find((node) => node.id === id);
       if (!previous) return;
+      if (patch.params && seriesFor(previous))
+        return commit(current => resizeConnected(current,id,patch.params));
       const geometric = !!(
         patch.position ||
         patch.rotation !== undefined ||
@@ -926,6 +936,35 @@ export default function App() {
     },
     [dirty],
   );
+  // A template URL initializes a new layout. Once a selection is made,
+  // reload from the same isolated draft key instead of rebuilding the template.
+  function keepSeriesLayout() {
+    const url=new URL(window.location.href);
+    const template=url.searchParams.get("template");
+    if(!["starter","sorting","pallet","empty"].includes(template))return;
+    url.searchParams.set("draftTemplate",template);
+    url.searchParams.delete("template");
+    url.searchParams.delete("add");
+    url.searchParams.set("view","planner");
+    window.history.replaceState(window.history.state,"",url);
+  }
+  function placeSeries(option) {
+    const next=commit(current=>placeEquipment(current,option,catalog).project);
+    if(!next)return;
+    keepSeriesLayout();
+    setModal(null);
+    navigate("planner");
+    selectNode(next.nodes.at(-1).id);
+    setFitToken(value=>value+1);
+    notify(option.anchorId?"已对齐接口并连接，可继续添加下一段。":"已独立放置，可选择出口继续接驳。","success");
+  }
+  function loadLine(key) {
+    setModal(null);
+    confirmReplace(()=>{
+      try { loadIntoEditor(createLine(key)); keepSeriesLayout(); }
+      catch(error) { notify(error.message,"error"); }
+    },"打开整线方案？");
+  }
   const newProject = useCallback(
     (template) => {
       setModal(null);
@@ -1569,6 +1608,7 @@ export default function App() {
                   project={project}
                   selectedId={selectedId}
                   onSelect={selectNode}
+                  onSeries={openSeries}
                   onAdd={addNode}
                   onClose={() => setShowLibrary(false)}
                 />
@@ -1787,6 +1827,7 @@ export default function App() {
         )}
         {view === "catalog" && (
           <CatalogView
+            onSeries={openSeries}
             catalog={catalog}
             onAdd={addNode}
             onOpenAssets={openAssets}
@@ -1898,7 +1939,7 @@ export default function App() {
         )}
       </main>
       <Notices
-        notices={notices}
+        notices={modal==="series"?notices.filter(n=>n.tone==="error"):notices}
         onDismiss={(id) =>
           setNotices((items) => items.filter((item) => item.id !== id))
         }
@@ -1978,6 +2019,10 @@ export default function App() {
           </button>
         </Modal>
       )}
+      {modal === "series" && (
+        <SeriesPicker project={project} catalog={catalog} selectedId={selectedId}
+          initial={seriesChoice} onClose={()=>setModal(null)} onPlace={placeSeries} onLine={loadLine}/>
+      )}
       {modal === "templates" && (
         <Modal
           title="选择一个起点"
@@ -1985,6 +2030,7 @@ export default function App() {
           wide
           onClose={() => setModal(null)}
         >
+          <button className="button" onClick={()=>openSeries("studio.lrca")}>按机型选设备或搭整线</button>
           <TemplateCards onCreate={newProject} />
         </Modal>
       )}

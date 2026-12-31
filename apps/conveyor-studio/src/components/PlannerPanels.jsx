@@ -1,3 +1,5 @@
+import {seriesById,seriesFor} from "../../shared/series.mjs";
+import {parameterLimits} from "../../shared/catalog.mjs";
 import React, { useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -38,10 +40,12 @@ export function EquipmentLibrary({
   selectedId,
   onSelect,
   onAdd,
+  onSeries,
   onClose,
 }) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("products");
+  const series = Object.entries(seriesById).filter(([,s])=>s.name.toLowerCase().includes(query.trim().toLowerCase()));
   const products = catalog.products.filter((p) =>
     `${p.name}${p.sku}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -75,6 +79,7 @@ export function EquipmentLibrary({
       </div>
       {tab === "products" ? (
         <>
+          <button className="button" data-testid="open-series" onClick={()=>onSeries("studio.lrca")}>机型选型与整线布置</button>
           <label className="search-box compact">
             <Search size={15} />
             <input
@@ -103,7 +108,14 @@ export function EquipmentLibrary({
                 <Plus size={15} />
               </button>
             ))}
-            {products.length === 0 && (
+            {series.map(([id,s])=>(
+              <button key={id} className="equipment-item" onClick={()=>onSeries(id)} data-testid={"pick-"+id.slice(7)}>
+                <span className="equipment-thumb"><ProductSketch type={s.type} assetId={id} compact/></span>
+                <span className="equipment-label"><strong>{s.name}</strong><small>选型与接驳</small></span>
+                <Plus size={15}/>
+              </button>
+            ))}
+            {products.length === 0 && !series.length && (
               <p className="muted panel-note">没有找到对应设备。</p>
             )}
           </div>
@@ -246,11 +258,11 @@ export function NodeInspector({
       ) : (
         <>
           <div className="selected-product">
-            <ProductSketch type={node.type} compact />
+            <ProductSketch type={node.type} assetId={seriesFor(node)?node.assetId:undefined} compact />
             <div>
               <Badge tone="blue">{product.category}</Badge>
-              <h3>{product.name}</h3>
-              <small>{product.sku}</small>
+              <h3>{seriesFor(node)?.name??product.name}</h3>
+              <small>{seriesFor(node)?"规划选型 · 需复核":product.sku}</small>
             </div>
           </div>
           <div className="inspector-scroll">
@@ -287,7 +299,10 @@ export function NodeInspector({
                 设备参数 <span>PARAMETERS</span>
               </h3>
               <div className="field-grid">
-                {Object.keys(product.defaults).map((key) => (
+                {Object.keys(node.params).map((key) => {
+                  const angle=key==="turnAngle"||key==="branchAngle";
+                  const bounds=parameterLimits(product,node.params)[key];
+                  return (
                   <NumberField
                     key={key}
                     label={
@@ -295,20 +310,25 @@ export function NodeInspector({
                         ? "转弯半径"
                         : PARAM_LABELS[key] || key
                     }
-                    value={node.params[key]}
+                    value={angle?Math.round(node.params[key]*180/Math.PI):node.params[key]}
                     onChange={(value) =>
                       onUpdate(node.id, {
-                        params: { ...node.params, [key]: value },
+                        params: { ...node.params, [key]: angle?value*Math.PI/180:value },
                       })
                     }
                     suffix={PARAM_UNITS[key]}
-                    min={product.bounds[key]?.min}
-                    max={product.bounds[key]?.max}
-                    step={product.bounds[key]?.step || 0.1}
+                    min={angle?Math.round(bounds.min*180/Math.PI):bounds?.min}
+                    max={angle?Math.round(bounds.max*180/Math.PI):bounds?.max}
+                    step={angle?(key==="branchAngle"?15:1):bounds?.step || 0.1}
                     testId={`param-${key}`}
                   />
-                ))}
+                );})}
               </div>
+              {seriesFor(node)&&<p className="muted panel-note">
+                {seriesFor(node).guide} 调整尺寸会同步移动相连设备。
+                {node.params.rollerPitch?" 总长须为辊距的整数倍。":""}
+                {node.params.branchAngle?" 斜接支持正负 30° 或 45°。":""}
+              </p>}
             </section>
             <section className="inspector-section">
               <h3>

@@ -1,0 +1,426 @@
+{
+  "backendBatch": "16da50796ca49c15f3569983ced9d5d985a9c5cc",
+  "frontend": "10d06a02af993fd7bfedfbd5fbfc0481303af2eb",
+  "site": "07727b108925a19adaba8f27ff1b9df549cab0e9",
+  "sourceDigest": "18bbc884bb33be6cdfdc019c1bb380152ed6e6e9020accbba6dac29b6d482bf4",
+  "modelDigest": "6c8d5667b268a02e161ea857643c2ae1435cde01f16353f54b9f5e33a4e31d35",
+  "programTests": 73,
+  "browser": {
+    "browser": "159.0.4402.78",
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "首屏真实WebGL场景和四设备模板",
+        "status": "PASS",
+        "durationMs": 5616
+      },
+      {
+        "name": "八类产品检索、真实加入方案和参数联动",
+        "status": "PASS",
+        "durationMs": 7482
+      },
+      {
+        "name": "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
+        "status": "PASS",
+        "durationMs": 4134
+      },
+      {
+        "name": "交互仿真、停机恢复、真实货物、完整工况与守恒",
+        "status": "PASS",
+        "durationMs": 1360
+      },
+      {
+        "name": "BOM金额、税费设置、CSV及CPQ文件导出",
+        "status": "PASS",
+        "durationMs": 1219
+      },
+      {
+        "name": "首次管理员、保存项目、刷新恢复和版本递增",
+        "status": "PASS",
+        "durationMs": 2802
+      },
+      {
+        "name": "冻结报价、导入缺价目录、历史快照保持原值",
+        "status": "PASS",
+        "durationMs": 912
+      },
+      {
+        "name": "项目JSON重新导入并保留完整布局",
+        "status": "PASS",
+        "durationMs": 820
+      },
+      {
+        "name": "390与320窄屏无整页横向溢出，导航可用",
+        "status": "PASS",
+        "durationMs": 3379
+      },
+      {
+        "name": "无WebGL降级提示与项目界面可用",
+        "status": "PASS",
+        "durationMs": 1077
+      },
+      {
+        "name": "产品站实页跳转、工作区草稿保护与返回链接",
+        "status": "PASS",
+        "durationMs": 1454
+      },
+      {
+        "name": "浏览器无未处理异常或控制台错误",
+        "status": "PASS",
+        "durationMs": 0
+      }
+    ],
+    "errors": [],
+    "finishedAt": "2026-12-31T15:02:28.697Z",
+    "warningCount": 1
+  },
+  "browser-prefix": {
+    "browser": "159.0.4402.78",
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "首屏真实WebGL场景和四设备模板",
+        "status": "PASS",
+        "durationMs": 4302
+      },
+      {
+        "name": "八类产品检索、真实加入方案和参数联动",
+        "status": "PASS",
+        "durationMs": 7287
+      },
+      {
+        "name": "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
+        "status": "PASS",
+        "durationMs": 4097
+      },
+      {
+        "name": "交互仿真、停机恢复、真实货物、完整工况与守恒",
+        "status": "PASS",
+        "durationMs": 1393
+      },
+      {
+        "name": "BOM金额、税费设置、CSV及CPQ文件导出",
+        "status": "PASS",
+        "durationMs": 1166
+      },
+      {
+        "name": "首次管理员、保存项目、刷新恢复和版本递增",
+        "status": "PASS",
+        "durationMs": 2687
+      },
+      {
+        "name": "冻结报价、导入缺价目录、历史快照保持原值",
+        "status": "PASS",
+        "durationMs": 1159
+      },
+      {
+        "name": "项目JSON重新导入并保留完整布局",
+        "status": "PASS",
+        "durationMs": 828
+      },
+      {
+        "name": "390与320窄屏无整页横向溢出，导航可用",
+        "status": "PASS",
+        "durationMs": 3455
+      },
+      {
+        "name": "无WebGL降级提示与项目界面可用",
+        "status": "PASS",
+        "durationMs": 1147
+      },
+      {
+        "name": "产品站实页跳转、工作区草稿保护与返回链接",
+        "status": "PASS",
+        "durationMs": 1741
+      },
+      {
+        "name": "浏览器无未处理异常或控制台错误",
+        "status": "PASS",
+        "durationMs": 0
+      }
+    ],
+    "errors": [],
+    "finishedAt": "2026-12-31T15:00:10.716Z",
+    "warningCount": 1
+  },
+  "selection": {
+    "browser": "159.0.4402.78",
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "产品入口、选型接驳、整线仿真与核价文件",
+        "status": "PASS",
+        "durationMs": 39231
+      }
+    ],
+    "errors": [],
+    "finishedAt": "2026-12-31T15:01:55.943Z",
+    "entries": 4,
+    "manual": true,
+    "cases": {
+      "distribution": {
+        "nodes": 9,
+        "links": 8,
+        "metrics": {
+          "offered": 30,
+          "entered": 30,
+          "completed": 24,
+          "wip": 6,
+          "waiting": 0,
+          "throughputPerHour": 480,
+          "meanResidenceSeconds": 31.145833333,
+          "maxQueue": 0
+        },
+        "pending": 5
+      },
+      "dock": {
+        "nodes": 4,
+        "links": 3,
+        "metrics": {
+          "offered": 30,
+          "entered": 30,
+          "completed": 25,
+          "wip": 5,
+          "waiting": 0,
+          "throughputPerHour": 500,
+          "meanResidenceSeconds": 27,
+          "maxQueue": 0
+        },
+        "pending": 3
+      },
+      "supply": {
+        "nodes": 7,
+        "links": 6,
+        "metrics": {
+          "offered": 30,
+          "entered": 30,
+          "completed": 25,
+          "wip": 5,
+          "waiting": 0,
+          "throughputPerHour": 500,
+          "meanResidenceSeconds": 26.604,
+          "maxQueue": 0
+        },
+        "pending": 4
+      },
+      "shuttle": {
+        "nodes": 3,
+        "links": 2,
+        "metrics": {
+          "offered": 30,
+          "entered": 12,
+          "completed": 8,
+          "wip": 4,
+          "waiting": 18,
+          "throughputPerHour": 160,
+          "meanResidenceSeconds": 62.8625,
+          "maxQueue": 18
+        },
+        "pending": 2
+      },
+      "continuous": {
+        "nodes": 3,
+        "links": 2,
+        "metrics": {
+          "offered": 30,
+          "entered": 14,
+          "completed": 10,
+          "wip": 4,
+          "waiting": 16,
+          "throughputPerHour": 200,
+          "meanResidenceSeconds": 55.15,
+          "maxQueue": 16
+        },
+        "pending": 2
+      }
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "record": {
+      "frames": 316,
+      "received": 1206
+    },
+    "warningCount": 1
+  },
+  "selection-prefix": {
+    "browser": "159.0.4402.78",
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "产品入口、选型接驳、整线仿真与核价文件",
+        "status": "PASS",
+        "durationMs": 29187
+      }
+    ],
+    "errors": [],
+    "finishedAt": "2026-12-31T14:59:38.693Z",
+    "entries": 4,
+    "manual": true,
+    "cases": {
+      "distribution": {
+        "nodes": 9,
+        "links": 8,
+        "metrics": {
+          "offered": 30,
+          "entered": 30,
+          "completed": 24,
+          "wip": 6,
+          "waiting": 0,
+          "throughputPerHour": 480,
+          "meanResidenceSeconds": 31.145833333,
+          "maxQueue": 0
+        },
+        "pending": 5
+      },
+      "dock": {
+        "nodes": 4,
+        "links": 3,
+        "metrics": {
+          "offered": 30,
+          "entered": 30,
+          "completed": 25,
+          "wip": 5,
+          "waiting": 0,
+          "throughputPerHour": 500,
+          "meanResidenceSeconds": 27,
+          "maxQueue": 0
+        },
+        "pending": 3
+      },
+      "supply": {
+        "nodes": 7,
+        "links": 6,
+        "metrics": {
+          "offered": 30,
+          "entered": 30,
+          "completed": 25,
+          "wip": 5,
+          "waiting": 0,
+          "throughputPerHour": 500,
+          "meanResidenceSeconds": 26.604,
+          "maxQueue": 0
+        },
+        "pending": 4
+      },
+      "shuttle": {
+        "nodes": 3,
+        "links": 2,
+        "metrics": {
+          "offered": 30,
+          "entered": 12,
+          "completed": 8,
+          "wip": 4,
+          "waiting": 18,
+          "throughputPerHour": 160,
+          "meanResidenceSeconds": 62.8625,
+          "maxQueue": 18
+        },
+        "pending": 2
+      },
+      "continuous": {
+        "nodes": 3,
+        "links": 2,
+        "metrics": {
+          "offered": 30,
+          "entered": 14,
+          "completed": 10,
+          "wip": 4,
+          "waiting": 16,
+          "throughputPerHour": 200,
+          "meanResidenceSeconds": 55.15,
+          "maxQueue": 16
+        },
+        "pending": 2
+      }
+    },
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "warningCount": 1
+  },
+  "assets": {
+    "modes": 3,
+    "dimensions": 42,
+    "parameterChecks": [
+      "roller pitch",
+      "slope decks",
+      "signed arc exits"
+    ],
+    "prototypes": 10,
+    "calls": [
+      2300,
+      115
+    ],
+    "triangles": 271960,
+    "changed": 0,
+    "timings": [
+      [
+        75.4,
+        80.8,
+        62.8,
+        66.7,
+        65
+      ],
+      [
+        55.7,
+        57.5,
+        52.7,
+        55.5,
+        53.9
+      ]
+    ],
+    "browser": "159.0.8154.6",
+    "displays": [
+      "conveyor_belt_a05",
+      "conveyor_belt_a02",
+      "cart_luggage_platform_a01",
+      "computer_scanner_barcode_b01",
+      "barrier_fence_metal_a02",
+      "pallet_a01",
+      "box_cardboard_a01",
+      "box_cardboard_c02",
+      "box_cardboard_d03",
+      "vehicle_forklift_red_c01"
+    ]
+  },
+  "preview": {
+    "entries": [
+      [
+        "roller",
+        "studio.lrca",
+        9
+      ],
+      [
+        "transfer",
+        "studio.dsyz",
+        9
+      ],
+      [
+        "belt",
+        "studio.belt",
+        5
+      ],
+      [
+        "lifter",
+        "studio.lsw",
+        4
+      ]
+    ],
+    "manual": [
+      "studio.lrca",
+      "studio.trcb",
+      "studio.mrca",
+      "studio.srca",
+      "studio.brca",
+      "studio.rssa",
+      "studio.dsyz",
+      "studio.sbcb",
+      "studio.telescopic",
+      "studio.singulator",
+      "studio.lsw",
+      "studio.lsl"
+    ],
+    "decoded": 12
+  },
+  "clips": {
+    "distribution.mp4": "2932e271d75353bcdf54172a917e6dcc96ed529b7b9bacdead4707fb6c24688f",
+    "continuous.mp4": "922d79cb599e751f5a63e694daeba779562d58b6d3b461526428b9164b29fa4d"
+  }
+}

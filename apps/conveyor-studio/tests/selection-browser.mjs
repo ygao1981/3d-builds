@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import {writeFile} from "node:fs/promises";
+import {spawn} from "node:child_process";
+import {once} from "node:events";
+import {recipes} from "../shared/layout.mjs";
+import {seriesById} from "../shared/series.mjs";
+import {inspectProject} from "../shared/project.mjs";
+import {runSimulation} from "../shared/simulation.mjs";
+import {reconcileCpqRequest} from "../shared/quote.mjs";
+import {DEFAULT_CATALOG} from "../shared/catalog.mjs";
+
+export async function reviewSelection({page,base,basePath,output,download,report}){
+  const by=id=>page.getByTestId(id);
+  const click=id=>by(id).click();
+  const snap=async key=>{
+    await page.waitForTimeout(400);
+    await page.screenshot({path:output+"/"+key+".png"});
+  };
+  const rootKey="lisen-conveyor-studio:draft:v1"+(basePath==="/"?"":":"+basePath);
+  const draftKey=rootKey+":template:empty";
+  const draft=async count=>{
+    await page.waitForFunction(([key,n])=>JSON.parse(localStorage.getItem(key))?.project.nodes.length===n,[draftKey,count]);
+    return page.evaluate(key=>JSON.parse(localStorage.getItem(key)).project,draftKey);
+  };
+  report.cases={};
+  page.setDefaultTimeout(12000);
+  for(const [template,add,id] of [["sorting","roller","lrca"],["starter","belt","belt"],["sorting","diverter","dsyz"],["pallet","lift","lsw"]]){
+    await page.goto(base+"?view=planner&template="+template+"&add="+add);
+    assert.equal(await by("series-choice").inputValue(),"studio."+id);
+    await by("placement-summary").waitFor();
+    await click("place-series");
+    const storage=rootKey+":template:"+template;
+    await page.waitForFunction(([key,asset])=>JSON.parse(localStorage.getItem(key))?.project.nodes.at(-1)?.assetId===asset,[storage,"studio."+id]);
+    const placed=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).project,storage);
+    assert.equal(placed.connections.length,placed.nodes.length-1);
+    await page.reload();
+    await page.waitForFunction(n=>document.querySelector('canvas[data-scene="conveyor"]')?.dataset.nodeCount===String(n),placed.nodes.length);
+    assert.equal(await by("series-choice").count(),0);
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),rootKey),null);
+  }
+  report.entries=4;
+  await page.goto(base+"?view=catalog&template=empty");
+  await by("catalog-search").waitFor();
+  assert.equal(await page.locator('[data-testid^="series-card-"]').count(),Object.keys(seriesById).length);
+  await by("catalog-search").fill("BRCA");
+  await by("series-card-brca").getByRole("button",{name:"选型与接驳"}).click();
+  await by("line-width").selectOption("0.7");
+  await click("place-series");
+  assert.equal((await draft(1)).nodes[0].params.width,0.7);
+  await click("open-series");
+  await by("series-port").selectOption("2");
+  assert.match(await by("series-port").locator("option:checked").textContent(),/支路入口/);
+  await snap("branch");
+  await click("place-series");
+  const two=await draft(2);
+  assert.equal(two.connections[0].to.portId,"branch");
+  assert.equal(two.nodes[1].params.width,0.7);
+  await click("open-series");
+  const main=await by("series-port").locator("option").allTextContents();
+  await by("series-port").selectOption(String(main.findIndex(s=>s.includes("主出口"))-1));
+  await by("series-choice").selectOption("studio.rssa");
+  await click("place-series");
+  await draft(3);
+  for(const [key,value,expected] of [["length",3.6,3.6],["branchAngle",30,Math.PI/6]]){
+    await by("param-"+key).fill(String(value));
+    await by("param-"+key).press("Tab");
+    await page.waitForFunction(([k,field,v])=>Math.abs(JSON.parse(localStorage.getItem(k)).project.nodes[2].params[field]-v)<1e-6,[draftKey,key,expected]);
+    assert.equal((await draft(3)).connections.length,2);
+  }
+  await snap("custom");
+  report.manual=true;
+  for(const [key,r] of Object.entries(recipes)){
+    await click("open-series");
+    await by("recipe-select").selectOption(key);
+    await click("apply-line");
+    if(await by("confirm-action").isVisible())await click("confirm-action");
+    await page.waitForFunction(([k,name])=>JSON.parse(localStorage.getItem(k)).project.name===name,[draftKey,r.name]);
+    const p=await draft(r.steps.length);
+    assert.deepEqual(inspectProject(p).filter(i=>i.severity!=="info"),[]);
+    await page.waitForFunction(n=>document.querySelector('canvas[data-scene="conveyor"]')?.dataset.nodeCount===String(n),p.nodes.length);
+    await snap(key);
+    await writeFile(output+"/"+key+".json",JSON.stringify(p,null,2));
+    report.gpu??=await page.locator('canvas[data-scene="conveyor"]').first().evaluate(c=>{
+      const gl=c.getContext("webgl2"),ext=gl.getExtension("WEBGL_debug_renderer_info");
+      return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):"unknown";
+    });
+    await click("open-simulation");
+    await by("simulation-speed").selectOption("5");
+    if(key==="distribution"&&process.argv.includes("--video"))await record(page,report,output);
+    await click("simulation-finish");
+    const {metrics:m}=runSimulation(p);
+    await page.waitForFunction(n=>Number(document.querySelector('[data-testid="metric-completed"]')?.textContent.replace(/[^\d]/g,""))===n,m.completed);
+    await click("nav-quote");
+    const request=JSON.parse(await download(()=>click("export-cpq"),key+".json"));
+    const checked=reconcileCpqRequest(request,DEFAULT_CATALOG);
+    assert.equal(checked.budget.totalMinor,null);
+    assert.deepEqual(request.devices.map(d=>d.assetId),p.nodes.map(n=>n.assetId));
+    report.cases[key]={nodes:p.nodes.length,links:p.connections.length,metrics:m,pending:checked.budget.pendingCount};
+    console.log(key,m.completed);
+    await click("nav-planner");
+  }
+  await click("open-series");
+  for(const width of [390,320]){
+    await page.setViewportSize({width,height:820});
+    await by("series-choice").selectOption("studio.lsl");
+    await snap("picker-"+width);
+    await by("place-series").click({trial:true});
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&
+      document.querySelector(".modal-body").scrollWidth<=document.querySelector(".modal-body").clientWidth+1));
+  }
+  assert.deepEqual(report.errors,[]);
+}
+
+async function record(page,report,output){
+  const play=page.getByTestId("simulation-play");
+  const cdp=await page.context().newCDPSession(page);
+  const ff=spawn("ffmpeg",["-v","error","-y","-f","image2pipe","-framerate","25","-c:v","mjpeg","-i","pipe:0",
+    "-an","-c:v","libx264","-threads","4","-preset","veryfast","-crf","16","-pix_fmt","yuv420p",
+    "-movflags","+faststart",output+"/distribution.mp4"],{stdio:["pipe","ignore","inherit"],windowsHide:true});
+  const done=once(ff,"close");
+  let start,previous,frames=0,received=0;
+  const acknowledgements=[];
+  let ackError;
+  const frame=({sessionId,metadata,data})=>{
+    acknowledgements.push(cdp.send("Page.screencastFrameAck",{sessionId}).catch(error=>{ackError=error;}));
+    start??=metadata.timestamp;
+    const until=Math.round((metadata.timestamp-start)*25);
+    while(frames<until&&previous){ff.stdin.write(previous);frames++;}
+    previous=Buffer.from(data,"base64");
+    received++;
+  };
+  cdp.on("Page.screencastFrame",frame);
+  try{
+    await cdp.send("Page.startScreencast",{format:"jpeg",quality:93,maxWidth:1536,maxHeight:960});
+    await play.click();
+    await page.mouse.move(5,5);
+    await page.waitForTimeout(12500);
+    await play.click();
+  }finally{
+    try{
+      await cdp.send("Page.stopScreencast");
+      cdp.off("Page.screencastFrame",frame);
+      await Promise.all(acknowledgements);
+      await cdp.detach();
+      if(ackError)throw ackError;
+    }finally{
+      ff.stdin.end();assert.equal((await done)[0],0);
+    }
+  }
+  report.record={frames,received};
+  assert(frames>250&&received>35);
+}

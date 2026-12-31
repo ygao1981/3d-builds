@@ -74,7 +74,7 @@ export function column(batch,x,z,low,high) {
   }
 }
 
-function pedestal(batch,x,z,top,drop=0) {
+export function pedestal(batch,x,z,top,drop=0) {
   const stack=[[0,0.035],[0.006,0.04],[0.017,0.04],[0.021,0.035],[0.021,0]];
   const pad=new THREE.LatheGeometry(stack.map(([y,r])=>new THREE.Vector2(r,y)),20);
   batch.add("rubber",pad,[x,-drop,z]);
@@ -222,6 +222,26 @@ export function createRollerAssembly(params,materials,compact=false,drop=0) {
     for(const s of sides) {
       const z=s*legEdge;
       pedestal(b,x,z,top-0.036,drop);
+      // Brace the outside faces of raised portals. Never cross the box lane.
+      if(drop && top>1.35 && i){
+        const bay=(length-0.24)/(supports-1);
+        const levels=Math.ceil(top/1.6);
+        const stride=(top-0.42)/levels;
+        const mid=x-bay/2, outer=z+s*0.042;
+        for(let k=0;k<levels;k++){
+          const y=0.165-drop+k*stride;
+          b.add("anodized",section(chamfer(0.041,0.046,0.004),bay-0.05,"x"),[mid,y,z]);
+          const sign=(i+k)%2?1:-1;
+          const span=Math.hypot(bay,stride);
+          b.add("clamp",section(chamfer(0.037,0.025,0.003),span,"x"),
+            [mid,y+stride/2,outer],[0,0,sign*Math.atan2(stride,bay)]);
+          for(const t of sides){
+            const anchor=[mid+t*bay/2,y+(1+t*sign)*stride/2,outer];
+            b.add("enamel",section(chamfer(0.08,0.093,0.01),0.008,"z"),anchor);
+            for(const dy of [-0.027,0.027])bolts.push([anchor[0],anchor[1]+dy,outer+s*0.016]);
+          }
+        }
+      }
       const depth=Math.min(0.12,top-0.078);
       const outline=[[-0.064,0],[0.064,0],[0.064,-0.03],[0.022,-depth],[-0.022,-depth],[-0.064,-0.03]];
       b.add("enamel",section(outline,0.006,"z"),[x,top-drop,s*(legEdge+0.029)]);

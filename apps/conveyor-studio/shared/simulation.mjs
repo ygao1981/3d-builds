@@ -192,7 +192,8 @@ export function createSimulation(projectInput, options = {}) {
     parcel.route = state.routes.get(`${entryPort}:${exitPort}`);
     parcel.distance = 0;
     parcel.readyAt = null;
-    parcel.serviceRemaining = state.node.params.serviceSeconds ?? 0;
+    parcel.serviceRemaining = state.node.assetId==="studio.dsyz" && exitPort==="branch"
+      ? 0.35 : state.node.params.serviceSeconds ?? 0;
     parcel.serviceDone = parcel.serviceRemaining <= EPSILON;
     parcel.hopLimited = false;
   }
@@ -251,7 +252,8 @@ export function createSimulation(projectInput, options = {}) {
       if (state.blocked) state.faultSeconds += delta;
       if (!state.parcels.length && state.liftOffset > 0 && !state.blocked &&
           clearance(state) + EPSILON >= project.simulation.parcelLength / 2)
-        state.liftOffset = Math.max(0, state.liftOffset - delta * state.node.params.speed);
+        state.liftOffset = state.node.assetId==="studio.lsl" ? 0 :
+          Math.max(0, state.liftOffset - delta * state.node.params.speed);
       if (state.parcels.length) state.occupiedSeconds += delta;
     }
     for (const state of states.values()) {
@@ -371,6 +373,8 @@ export function createSimulation(projectInput, options = {}) {
       }
       state.parcels.shift();
       state.lastExit = { parcel, port: parcel.exitPort, at: parcel.travelled, length: parcel.route.length };
+      if(state.node.assetId==="studio.dsyz" && parcel.exitPort==="branch")
+        parcel.quarters=((parcel.quarters??0)+1)%4;
       parcel.hops += 1;
       assignRoute(parcel, target, edge.to.portId);
       target.parcels.push(parcel);
@@ -414,18 +418,31 @@ export function createSimulation(projectInput, options = {}) {
     for (const state of states.values())
       if (state.blockedThisTick) state.blockedSeconds += delta;
   }
+  function crossLift(state){
+    const p=state.parcels[0];
+    if(!p||p.exitPort!=="branch"||p.distance+EPSILON<p.serviceAt)return 0;
+    const raised=1-p.serviceRemaining/0.35;
+    const lowering=Math.max(0,(p.distance-p.serviceAt-state.node.params.width*0.28)/0.18);
+    return 0.018*Math.max(0,Math.min(raised,1-lowering));
+  }
   function snapshot() {
     const parcels = [];
     for (const state of states.values())
       for (const parcel of state.parcels) {
         const pose = supportPose(state.node, parcel.route.points,
           samplePath(parcel.route.points, parcel.distance), project.simulation.parcelLength);
+        if(state.node.assetId==="studio.dsyz" && parcel.exitPort==="branch"){
+          // A cross-belt translates a carton without rotating it. The
+          // downstream run keeps the changed orientation relative to travel.
+          pose.yaw=state.node.rotation;
+          pose.y+=Math.max(0,crossLift(state)-0.009);
+        }
         parcels.push({
           id: parcel.id,
           nodeId: state.node.id,
           distance: round(parcel.distance),
           position: { x: pose.x, y: pose.y, z: pose.z },
-          yaw: pose.yaw,
+          yaw: pose.yaw-(parcel.quarters??0)*Math.PI/2,
           ...(pose.pitch !== undefined ? {pitch:pose.pitch} : {}),
           entryPort: parcel.entryPort,
           exitPort: parcel.exitPort,
@@ -451,6 +468,8 @@ export function createSimulation(projectInput, options = {}) {
         capacity: state.capacity,
         blocked: state.blocked,
         driveSeconds: round(time - state.faultSeconds),
+        ...(state.node.assetId==="studio.dsyz"?{crossLift:round(crossLift(state))}:{}),
+        ...(state.node.assetId==="studio.rssa"?{steer:state.parcels[0]?.exitPort==="branch"?state.node.params.branchAngle:0}:{}),
         ...(state.node.type === "lift" ? { liftOffset: round(state.liftOffset), deckTravel: round(state.deckTravel) } : {}),
         blockedSeconds: round(state.blockedSeconds),
         utilization: time ? round(state.occupiedSeconds / time) : 0,

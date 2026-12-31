@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "87d7573af40afd31f0d966bb0ec11837de6ecaf6308840d5576cd53da0c904d1",
+  "sourceDigest": "6c8d5667b268a02e161ea857643c2ae1435cde01f16353f54b9f5e33a4e31d35",
   "width": 768,
   "height": 480,
   "assets": [
     {
       "id": "studio.belt",
-      "version": "2.0.0",
+      "version": "2.2.0",
       "file": "studio.belt.webp",
-      "recipe": "084e5a4d6400802d45f35fb676f2c2f4beddf9682d53893acb5c9ea48ac40381",
-      "sha256": "90317aac6a41984d103742439ddf76239e2b1f3d445ce5cb3124ac40259c463b"
+      "recipe": "8bfe57bf4074ef208f9ed32e787de13f31d0605d10c00eee22e4e15ecd9a880b",
+      "sha256": "87aeea8e8bcd01ae6232cbce41c88e7ccc10ee3b2145310006dfa10dcd3909a8"
     },
     {
       "id": "studio.roller",
@@ -69,10 +69,87 @@
     },
     {
       "id": "studio.telescopic",
-      "version": "2.0.0",
+      "version": "2.2.0",
       "file": "studio.telescopic.webp",
-      "recipe": "9ed82b35072d128144f140e9c7089aab4fb6e92d4004f722e7825247a89e6e24",
-      "sha256": "c3732d20604d6fe8402d7afb76fb5ddb70c7fac33da23e41881a7410a661abe9"
+      "recipe": "980ecee6935bd7324fe7e1d166e2d7d35e379472bf3d86b28daa02dd1402cb84",
+      "sha256": "f2d761b7bb0dc6cd72950ee5039cce4ef3e5cae1ec1943cc93094e14bae62ae4"
+    },
+    {
+      "id": "studio.lrca",
+      "version": "2.2.1",
+      "file": "studio.lrca.webp",
+      "recipe": "c9cb1f0b88fba2c11beca102d412243f0839cff306e84b3840e0eedb283f60e4",
+      "sha256": "522f6fb258fe6354001d5b9676f3a33a99caaa96378168422c3a243144b031a7"
+    },
+    {
+      "id": "studio.trcb",
+      "version": "2.2.0",
+      "file": "studio.trcb.webp",
+      "recipe": "de7f9b236ebc1f047d28c86c2d85dbbcba4ec41826cd0246be82da699959942a",
+      "sha256": "326ba4957d994b6eb8772fdfc9a8ce774bee34a0e25c1a47faeb2fb4826ef900"
+    },
+    {
+      "id": "studio.mrca",
+      "version": "2.2.0",
+      "file": "studio.mrca.webp",
+      "recipe": "4d4cfffe9448c72b63c90ab311e843f74feedf29e19dabdffa3e3770f5424c7d",
+      "sha256": "3579a3e43b02b85586a37da2e927ecf12c4a192a83e445cc85c59a5f8b4f5e98"
+    },
+    {
+      "id": "studio.srca",
+      "version": "2.2.0",
+      "file": "studio.srca.webp",
+      "recipe": "a46260b1c6eaae91877c9f134d0296b8afc50d362563a8dd467e946fd17168e8",
+      "sha256": "9a87de0466d49cb1f17d7cf26784351c92af5412a52c0fecf32d1e550141e247"
+    },
+    {
+      "id": "studio.brca",
+      "version": "2.2.0",
+      "file": "studio.brca.webp",
+      "recipe": "0d9975ac3f9487f8199a6da9ebf107ba66b24abf0b482d195855426ec0d0e84f",
+      "sha256": "e804a872c80c5d0a3b1d9cde8173774085ddf7177aac9e20ae9ed455415478e9"
+    },
+    {
+      "id": "studio.rssa",
+      "version": "2.2.0",
+      "file": "studio.rssa.webp",
+      "recipe": "4423a6de2ce0c43f339ad8da5174e5cee681f95c82ee3e24e782b1b121209812",
+      "sha256": "73272ec7c4982eef9eeff70d14755c91ed368f4b5e955c9550cc5daf05bd1320"
+    },
+    {
+      "id": "studio.dsyz",
+      "version": "2.2.0",
+      "file": "studio.dsyz.webp",
+      "recipe": "57c516e8b3724c93586a6ac35033ff11f527ebdc36813907c95e4dffc8d930fc",
+      "sha256": "554d9f2530b40cccca9d3619a29c6f94ebc1d31a8c2271ff0a84bd731cd0c286"
+    },
+    {
+      "id": "studio.sbcb",
+      "version": "2.2.0",
+      "file": "studio.sbcb.webp",
+      "recipe": "dd9fa5663edb0887a542c1ff744ae30684f5f38b569305b9bebf10cb4adc0c01",
+      "sha256": "ed93c5d3dc34ea6ac4ffd27c19843adbc771e9158c1fd814b12ec36d5cb3d404"
+    },
+    {
+      "id": "studio.singulator",
+      "version": "2.2.0",
+      "file": "studio.singulator.webp",
+      "recipe": "5b77660dcd4076adb7085ed665b6c1c64e6321a89e88250054a13c412689cbbc",
+      "sha256": "e4e2b9caf6bb4d8c8e624c9c94c1b2bf0cddc3785353d168d7fffcba4c290f96"
+    },
+    {
+      "id": "studio.lsw",
+      "version": "2.2.0",
+      "file": "studio.lsw.webp",
+      "recipe": "f383de048b770ddd177a21790833ce5a1a65c20ecd0372a3c89f9882f88e3d33",
+      "sha256": "2d81dc82b9c940e614ebfbeab89aa381bb3956ef906b00947a72fffd95970050"
+    },
+    {
+      "id": "studio.lsl",
+      "version": "2.2.1",
+      "file": "studio.lsl.webp",
+      "recipe": "3b69700a085dd3fec1fb20dcac253cc4ad3202555eadebf3661a3cfca59bcaec",
+      "sha256": "0eb5088df30413980b2f244a2400904e3e93fa0c90134638d31c65250739861d"
     }
   ]
 }

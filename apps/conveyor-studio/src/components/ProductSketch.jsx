@@ -1,8 +1,8 @@
 import React from "react";
 import { assetDefinitions } from "../../shared/assets.mjs";
 
-export default function ProductSketch({ type = "belt", compact = false }) {
-  const asset = assetDefinitions.find((entry) => entry.id === "studio." + type);
+export default function ProductSketch({ type = "belt", assetId, compact = false }) {
+  const asset = assetDefinitions.find((entry) => entry.id === (assetId ?? "studio." + type));
   if (!asset) return <span>暂无设备预览</span>;
   return (
     <svg

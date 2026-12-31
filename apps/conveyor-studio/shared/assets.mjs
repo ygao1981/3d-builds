@@ -1,10 +1,13 @@
+import {seriesById} from "./series.mjs";
 import { PRODUCTS } from "./catalog.mjs";
 
 // Leave the eight v1 transport behaviours intact. Equipment families can share
 // a transport behaviour without sharing a price or a geometric prototype.
 export const variants = Object.freeze({
   "studio.chain": { type: "belt", family: "chain", name: "双轨链条输送机" },
-  "studio.telescopic": { type: "belt", family: "telescopic", name: "伸缩皮带输送机" },
+  "studio.telescopic": { type:"belt", family:"telescopic", name:seriesById["studio.telescopic"].name },
+  ...Object.fromEntries(Object.entries(seriesById).filter(([id])=>id!=="studio.telescopic").map(([id,{type,name}])=>
+    [id,{type,family:id.slice(7),name}])),
 });
 export function assetFor(node) {
   const variant = Object.hasOwn(variants, node.assetId) && variants[node.assetId];

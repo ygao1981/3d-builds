@@ -15,12 +15,15 @@ export function loadAsset(id, materials, { params = {}, quality = "full" } = {})
     throw new Error("侧向接口空间不足");
   const group = createModel(node, materials, quality);
   const product = getProduct(node.type);
+  const source=["belt","sbcb","telescopic","singulator","trcb","mrca","srca"].includes(spec.family)?"line-parts":
+    ["brca","dsyz","rssa"].includes(spec.family)?"junction":spec.family==="lsl"?"carriers":
+    ["roller","lrca"].includes(spec.family)?"roller":["lift","lsw"].includes(spec.family)?"lift":"models";
   const descriptor = {
-    ...spec, version: ["roller","lift"].includes(spec.family) ? "2.1.0" : "2.0.0", quality,
+    ...spec, version: ["lsl","lrca"].includes(spec.family)?"2.2.1":["roller","lift"].includes(spec.family) ? "2.1.0" : source==="models"?"2.0.0":"2.2.0", quality,
     unit: "m", up: "+Y", forward: "+X", origin: "base-center",
     bounds: group.userData.machineBounds, editorBounds: group.userData.bounds, parameters: node.params, ranges: { ...product.bounds, ...optionalBounds[spec.type] },
     ports: portsFor(node), motion: group.userData.motion,
-    source: ["roller","lift"].includes(spec.family) ? "src/scene/"+spec.family+".mjs" : "src/scene/models.mjs", license: "MIT", approval: "planning-only",
+    source: "src/scene/"+source+".mjs", license: "MIT", approval: "planning-only",
     uses: ["display", "planning", "simulation"],
   };
   return { group, descriptor, node };

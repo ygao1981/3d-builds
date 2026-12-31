@@ -196,6 +196,8 @@ export const rollerBounds = deepFreeze({
 
 export const optionalBounds = deepFreeze({
   roller: rollerBounds,
+  merge: { branchAngle: { min:-Math.PI/4, max:Math.PI/4, step:Math.PI/12 } },
+  diverter: { branchAngle: { min:-Math.PI/4, max:Math.PI/4, step:Math.PI/12 } },
   belt: {
     rise: { min:-2, max:6, step:0.01 },
     landing: { min:0.15, max:5, step:0.01 },
@@ -210,10 +212,17 @@ export function parameterLimits(product, params) {
 }
 
 export function checkDimensions(params, assetId) {
+  if (params.branchAngle !== undefined) {
+    if (!["studio.rssa","studio.brca"].includes(assetId) ||
+        ![30,45].some(deg=>Math.abs(Math.abs(params.branchAngle)*180/Math.PI-deg)<1e-6))
+      fail("斜口合流与摆轮分拣支持正负 30° 或 45°");
+    if(params.length/2*Math.abs(Math.tan(params.branchAngle)) < params.width+0.1-1e-8)
+      fail("斜接端间距不足，请增加组合长度或选择 45°");
+  }
   if (params.turnAngle !== undefined && Math.abs(params.turnAngle) < Math.PI / 12)
     fail("弯道角度绝对值不得低于 15 度");
   if (params.rise !== undefined) {
-    if (assetId && assetId !== "studio.belt") fail("坡段仅支持通用皮带模型");
+    if (assetId && !["studio.belt","studio.sbcb"].includes(assetId)) fail("坡段仅支持通用皮带模型");
     const span = params.length - 2 * params.landing;
     if (span <= 0 || Math.abs(params.rise) > span * Math.tan(Math.PI / 6) ||
         params.height + params.rise < 0.3)
@@ -223,6 +232,13 @@ export function checkDimensions(params, assetId) {
   if (params.rollerDiameter + 0.002 > params.rollerPitch + 1e-9)
     fail("辊距需至少比辊筒直径大 2 毫米");
   const count = params.length / params.rollerPitch;
+  if (["studio.mrca","studio.srca"].includes(assetId)) {
+    const width = params.width / (assetId==="studio.mrca"?2:1);
+    const skew = 7*Math.PI/180;
+    const run = params.length - params.rollerDiameter - width*Math.tan(skew) - 0.01;
+    if (Math.min(params.rollerPitch, run/(count-1))*Math.cos(skew)<params.rollerDiameter+0.002)
+      fail("斜辊端部空间不足，请增加辊距或缩小辊径");
+  }
   if (Math.abs(count - Math.round(count)) > 1e-7)
     fail("定距辊道总长应为辊距的整数倍");
 }

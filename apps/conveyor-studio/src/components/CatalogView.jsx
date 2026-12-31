@@ -1,3 +1,4 @@
+import {seriesById} from "../../shared/series.mjs";
 import React, { useMemo, useState } from "react";
 import {
   ArrowDownToLine,
@@ -15,6 +16,7 @@ import { Badge, EmptyState, Modal, formatNumber } from "./ui.jsx";
 import { money } from "../../shared/quote.mjs";
 
 export const PARAM_LABELS = {
+  branchAngle:"支路角度",turnAngle:"转弯角度",rollerPitch:"辊距",rollerDiameter:"辊径",landing:"单端水平段",rise:"进出口高差",
   length: "设备长度",
   width: "有效宽度",
   height: "输送面高度",
@@ -24,6 +26,7 @@ export const PARAM_LABELS = {
   serviceSeconds: "处理时间",
 };
 export const PARAM_UNITS = {
+  branchAngle:"°",turnAngle:"°",rollerPitch:"m",rollerDiameter:"m",landing:"m",rise:"m",
   length: "m",
   width: "m",
   height: "m",
@@ -71,6 +74,7 @@ const BROCHURE_REFS = {
 export default function CatalogView({
   catalog,
   onAdd,
+  onSeries,
   onOpenAssets,
   onImportCatalog,
   onExportCatalog,
@@ -80,6 +84,8 @@ export default function CatalogView({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [detail, setDetail] = useState(null);
+  const series=Object.entries(seriesById).filter(([,s])=>s.name.toLowerCase().includes(query.toLowerCase().trim())&&
+    (category==="all"||catalog.products.some(p=>p.type===s.type&&p.category===category)));
   const categories = [...new Set(catalog.products.map((p) => p.category))];
   const products = useMemo(
     () =>
@@ -249,8 +255,24 @@ export default function CatalogView({
               </div>
             </article>
           ))}
+          {series.map(([id,s])=>(
+            <article key={id} className="product-card" data-testid={"series-card-"+id.slice(7)}>
+              <button className="product-image" onClick={()=>onSeries(id)} title={"选用"+s.name}>
+                <ProductSketch type={s.type} assetId={id}/>
+                <span className="product-category">规划机型</span>
+              </button>
+              <div className="product-info">
+                <div className="product-name-row"><h3><button onClick={()=>onSeries(id)}>{s.name}</button></h3></div>
+                <p>{s.guide}</p>
+                <div className="product-bottom">
+                  <div className="price-label"><strong>待核价</strong></div>
+                  <button className="button" onClick={()=>onSeries(id)}>选型与接驳</button>
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
-        {products.length === 0 && (
+        {products.length === 0 && !series.length && (
           <EmptyState icon={Search} title="没有找到匹配的设备">
             换一个关键词，或选择其他分类。
           </EmptyState>
