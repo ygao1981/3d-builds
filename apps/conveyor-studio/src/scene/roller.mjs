@@ -74,7 +74,7 @@ export function column(batch,x,z,low,high) {
   }
 }
 
-function pedestal(batch,x,z,top,drop=0) {
+export function pedestal(batch,x,z,top,drop=0) {
   const stack=[[0,0.035],[0.006,0.04],[0.017,0.04],[0.021,0.035],[0.021,0]];
   const pad=new THREE.LatheGeometry(stack.map(([y,r])=>new THREE.Vector2(r,y)),20);
   batch.add("rubber",pad,[x,-drop,z]);

@@ -74,15 +74,18 @@ try {
     camera.position.set(0,80,30);
     camera.lookAt(0,0,0);
     let dimensions = 0;
-    for (const {id} of assetDefinitions) {
+    for (const [index,{id}] of assetDefinitions.entries()) {
       for (const quality of ["full","compact"]) {
-        const {group,node,descriptor} = loadAsset(id,materials,{quality, params:{length:3.7, width:1}});
+        const {group,node,descriptor} = loadAsset(id,materials,{quality, params:index<10?{length:3.7,width:1}:{}});
         group.updateMatrixWorld(true);
         const box = new THREE.Box3();
         group.traverseVisible(o => { if (o.isMesh && !o.userData.portId) box.expandByObject(o); });
         assert(Math.abs(box.min.x - descriptor.bounds.min[0])<1e-6, id+" bounds");
         assert(descriptor.editorBounds.min[0] <= box.min.x,id+" handle");
-        if (node.type==="curve")
+        if(index>=10){
+          assert(box.min.y>=-1e-5&&box.max.y>=node.params.height,id+" surface");
+          assert(box.max.x>box.min.x&&box.max.z>box.min.z,id+" extents");
+        }else if (node.type==="curve")
           assert(box.max.x>2.35 && box.min.x< -1.85, id+" radius");
         else
           assert(Math.abs(box.min.x + 1.85)<0.001 && Math.abs(box.max.x - 1.85)<0.001,id+" length");

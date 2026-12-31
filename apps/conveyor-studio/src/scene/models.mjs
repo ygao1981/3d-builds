@@ -1,3 +1,6 @@
+import { carriers } from "./carriers.mjs";
+import { junction } from "./junction.mjs";
+import { beltDeck,specialtyRollers } from "./line-parts.mjs";
 import { createLiftAssembly } from "./lift.mjs";
 import { createRollerAssembly, rollerMaterials } from "./roller.mjs";
 import { assetFor, chainOffset, rollerLayout } from "../../shared/assets.mjs";
@@ -38,6 +41,8 @@ export function createMaterials() {
     new THREE.MeshStandardMaterial({ color, metalness, roughness, ...other });
   const materials = {
     ...rollerMaterials(),
+    tread: standard("#396b73",0.08,0.56),
+    grip: standard("#2c685e",0.05,0.66,{map:surface}),
     frame: standard("#7c919f", 0.55, 0.46),
     rail: standard("#cedce3", 0.7, 0.32),
     steel: standard("#b2c4ce", 0.76, 0.26),
@@ -102,7 +107,9 @@ export function disposeMaterials(materials) {
 // The standalone asset has a local base. The installed model also needs
 // floor-reaching supports when the project raises an entire roller run.
 function floorDrop(node) {
-  return node.type === "roller" ? Math.max(0,node.position.y) : 0;
+  return node.type==="roller"||node.type==="belt"||node.type==="curve"||
+    ["studio.lsl","studio.dsyz","studio.brca","studio.rssa"].includes(node.assetId)
+    ? Math.max(0,node.position.y) : 0;
 }
 
 export function modelKey(node, quality = "full") {
@@ -114,7 +121,7 @@ export function modelKey(node, quality = "full") {
     p.height,
     p.liftHeight ?? 0,
     floorDrop(node),
-    p.rollerPitch, p.rollerDiameter, p.turnAngle, p.rise, p.landing,
+    p.rollerPitch, p.rollerDiameter, p.turnAngle, p.rise, p.landing, p.branchAngle,
     quality,
   ]);
 }
@@ -462,14 +469,18 @@ export function createModel(node, materials, quality = "full", drop = 0) {
   const lift = node.type === "lift";
   const deckPath = lift ? [path[0], { ...path.at(-1), y: path[0].y }] : path;
   const isRoller = node.type === "roller";
-  if (!lift && !isRoller) addRun(batch, path, width, {
+  const skew = ["trcb","srca","mrca"].includes(family);
+  const fork = ["brca","dsyz","rssa"].includes(family);
+  const belt = node.type==="belt" && family!=="chain";
+  if (belt) beltDeck(batch,normalized,path,drop,compact,family);
+  else if (!lift && !isRoller && !skew && !fork) addRun(batch, path, width, {
     family, arrows: family !== "chain",
     rollers: node.type === "buffer" && rollerLayout(node.params),
     compact,
     openSide: node.type === "merge" ? -1 : node.type === "diverter" ? 1 : 0,
   });
   const visiblePaths = [deckPath];
-  if (isTransfer) {
+  if (isTransfer && !fork) {
     const branchPath =
       node.type === "merge"
         ? pathFor(normalized, "out", "branch")
@@ -484,7 +495,11 @@ export function createModel(node, materials, quality = "full", drop = 0) {
   }
   if (node.type === "scanner") addScanner(batch, normalized);
   if (node.type === "buffer") addBuffer(batch, normalized, path);
-  const group = lift ? createLiftAssembly(node.params, materials, compact)
+  if(fork)visiblePaths.push(node.type==="merge"?pathFor(normalized,"out","branch"):pathFor(normalized,"branch"));
+  const group = fork ? junction(normalized,path,materials,drop,compact,family)
+    : skew ? specialtyRollers(normalized,path,materials,drop,compact,family)
+    : family==="lsl" ? carriers(node.params,materials,compact,drop)
+    : lift ? createLiftAssembly(node.params, materials, compact)
     : isRoller ? createRollerAssembly(node.params, materials, compact, drop) : batch.finish(materials);
   group.name = `conveyor-${node.type}`;
   // Capture the machine envelope before adding selection and port handles.
@@ -537,12 +552,17 @@ export function createModel(node, materials, quality = "full", drop = 0) {
     max: bounds.max.toArray(),
   };
   group.userData.path = path;
-  group.userData.motion = lift
+  group.userData.motion = family==="lsl" ? [{part:"carriage",axis:"YZ",...group.userData.cycle}]
+    : family==="rssa" ? [{part:"tyres",axis:"Y",angle:node.params.branchAngle}]
+    : family==="dsyz" ? [{part:"crossBelts",axis:"+Y",stroke:0.018}]
+    : family==="brca" ? []
+    : skew ? [{part:"sleeves",axis:"local Z",radius:group.userData.shaftRadius}]
+    : lift
     ? [{ part: "carriage", axis: "+Y", stroke: node.params.liftHeight },
        { part: "counterweight", axis: "-Y", stroke: node.params.liftHeight },
        { part: "hoist", axis: "+Z", radius: group.userData.hoistRadius },
        { part: "deckRollers", axis: "Z", ...group.userData.deck }]
-    : ["roller", "buffer"].includes(family)
+    : ["roller", "buffer"].includes(node.type)
     ? [{ part: "rollers", axis: "Z", ...rollerLayout(node.params) }]
     : [{ part: family === "chain" ? "chains" : "belt", axis: "path" }];
   return group;
