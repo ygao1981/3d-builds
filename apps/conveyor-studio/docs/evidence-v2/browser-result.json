@@ -1,0 +1,99 @@
+{
+  "startedAt": "2026-12-31T02:04:40.196Z",
+  "platform": "win32",
+  "node": "v24.7.0",
+  "browser": "159.0.4402.78",
+  "checks": [
+    {
+      "name": "首屏真实WebGL场景和四设备模板",
+      "status": "PASS",
+      "durationMs": 3260
+    },
+    {
+      "name": "八类产品检索、真实加入方案和参数联动",
+      "status": "PASS",
+      "durationMs": 12034
+    },
+    {
+      "name": "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
+      "status": "PASS",
+      "durationMs": 7208
+    },
+    {
+      "name": "交互仿真、停机恢复、真实货物、完整工况与守恒",
+      "status": "PASS",
+      "durationMs": 5468
+    },
+    {
+      "name": "BOM金额、税费设置、CSV及CPQ文件导出",
+      "status": "PASS",
+      "durationMs": 2137
+    },
+    {
+      "name": "首次管理员、保存项目、刷新恢复和版本递增",
+      "status": "PASS",
+      "durationMs": 6013
+    },
+    {
+      "name": "冻结报价、导入缺价目录、历史快照保持原值",
+      "status": "PASS",
+      "durationMs": 2953
+    },
+    {
+      "name": "项目JSON重新导入并保留完整布局",
+      "status": "PASS",
+      "durationMs": 1172
+    },
+    {
+      "name": "390与320窄屏无整页横向溢出，导航可用",
+      "status": "PASS",
+      "durationMs": 8997
+    },
+    {
+      "name": "无WebGL降级提示与项目界面可用",
+      "status": "PASS",
+      "durationMs": 2380
+    },
+    {
+      "name": "浏览器无未处理异常或控制台错误",
+      "status": "PASS",
+      "durationMs": 0
+    }
+  ],
+  "screenshots": [
+    "01-planner-desktop.png",
+    "02-catalog-desktop.png",
+    "03-simulation-running.png",
+    "04-simulation-result.png",
+    "05-quote-desktop.png",
+    "06-project-library.png",
+    "07-catalog-mobile-390.png",
+    "08-planner-mobile-390.png",
+    "07-catalog-mobile-320.png",
+    "08-planner-mobile-320.png",
+    "09-webgl-fallback.png"
+  ],
+  "errors": [],
+  "warnings": [
+    "[.WebGL-0x154003f2c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x154003f2c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x15401b5a400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x15401b5a400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "status": "PASS",
+  "simulation": {
+    "template": "sorting",
+    "duration": 180,
+    "metrics": {
+      "offered": 45,
+      "entered": 45,
+      "completed": 38,
+      "wip": 7,
+      "waiting": 0,
+      "throughputPerHour": 760,
+      "meanResidenceSeconds": 26.121052632,
+      "maxQueue": 0
+    }
+  },
+  "finishedAt": "2026-12-31T02:05:32.542Z"
+}

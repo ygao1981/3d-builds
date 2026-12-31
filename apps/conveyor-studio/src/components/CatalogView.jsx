@@ -57,6 +57,17 @@ export function PriceLabel({ product, catalog }) {
   );
 }
 
+const BROCHURE_REFS = {
+  belt: { series: "SBCB / 伸缩皮带", page: "conveying-belt.html" },
+  roller: { series: "LRCA 直线辊道", page: "conveying-roller.html" },
+  curve: { series: "TRCB 转弯辊道", page: "conveying-roller.html" },
+  merge: { series: "BRCA 斜口合流", page: "conveying-roller.html" },
+  diverter: { series: "RSSA / DSYZ 分流", page: "conveying-transfer.html" },
+  lift: { series: "LS-W / LS-L 升降机", page: "conveying-lifter.html" },
+  scanner: { series: "单件分离 · DWS 工位", page: "conveying-transfer.html" },
+  buffer: { series: "LRCA 积放缓存段", page: "conveying-roller.html" },
+};
+
 export default function CatalogView({
   catalog,
   onAdd,
@@ -64,6 +75,7 @@ export default function CatalogView({
   onImportCatalog,
   onExportCatalog,
   admin,
+  productHubBase = "http://127.0.0.1:8096",
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
@@ -205,6 +217,20 @@ export default function CatalogView({
                   </span>
                   <i />
                   <span>≤ {product.maxLoadKg} kg</span>
+                  {BROCHURE_REFS[product.type] && (
+                    <>
+                      <i />
+                      <a
+                        className="product-series-link"
+                        href={`${productHubBase}/${BROCHURE_REFS[product.type].page}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="在力生产品中心查看对应官方系列参数"
+                      >
+                        {BROCHURE_REFS[product.type].series} ↗
+                      </a>
+                    </>
+                  )}
                 </div>
                 <div className="product-bottom">
                   <div className="price-label">

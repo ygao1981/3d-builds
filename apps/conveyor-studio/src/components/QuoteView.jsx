@@ -171,9 +171,13 @@ export default function QuoteView({
         <section className="quote-document surface">
           <header className="quote-document-header">
             <div className="quote-brand">
-              <div className="brand-mark">L</div>
+              <img
+                src="/lisen-logo.svg"
+                alt="力生智能 LISEN"
+                className="quote-brand-logo"
+              />
               <div>
-                <strong>LISEN</strong>
+                <strong>LISEN STUDIO</strong>
                 <span>输送系统方案清单</span>
               </div>
             </div>

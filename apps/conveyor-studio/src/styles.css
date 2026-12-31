@@ -6355,3 +6355,304 @@ tbody tr:last-child td {
   letter-spacing: 0;
   line-height: 1.6;
 }
+
+/* ==========================================================================
+   CONVEYOR STUDIO V2 — SWISS INDUSTRIAL LIGHT PRECISION LAYER
+   Official Brand: 力生蓝 #005BAC · WCAG 2.2 AA Contrast · Half-Clutter CAD Chrome
+   ========================================================================== */
+
+:root {
+  --blue: #005bac;
+  --blue-dark: #004382;
+  --blue-pale: #eef5fc;
+  --ink: #0f1e30;
+  --muted: #4a5e73;
+  --line: #dbe4ef;
+  --nav-width: 204px;
+  --shadow: 0 10px 30px rgba(12, 27, 46, 0.05);
+  font-size: 13.5px;
+  color: #16283c;
+  background: #f3f6fa;
+}
+
+/* Official Lisen Logo in Nav & Quote */
+.brand {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 2px 4px 6px;
+}
+.brand-logo-svg {
+  width: 136px;
+  height: auto;
+  display: block;
+}
+.brand-studio-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #4a5e73;
+}
+.nav-hub-link {
+  color: #005bac !important;
+  background: #eef5fc;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.nav-hub-link:hover {
+  background: #dcebfa !important;
+  color: #004382 !important;
+}
+
+/* WCAG 2.2 AA Text & Eyebrow Contrast Hardening */
+.eyebrow,
+.nav-label,
+.nav-project-summary > span,
+.product-index,
+.product-name-row span,
+.price-label small,
+.field label,
+.compact-details dt,
+.quote-project-meta span,
+.quote-totals dt small,
+.kpi-card > div span,
+.surface-heading span,
+.field-help {
+  color: #4a5e73 !important;
+}
+.nav-item,
+.button,
+.segmented button {
+  color: #2b3f54;
+}
+.nav-item.active {
+  background: #eef5fc;
+  color: #005bac;
+  font-weight: 650;
+}
+.nav-active-dot {
+  background: #005bac;
+}
+.button.primary {
+  background: linear-gradient(180deg, #167ad2 0%, #005bac 100%);
+  border-color: #005bac;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 91, 172, 0.22);
+}
+.button.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #2185df 0%, #004c91 100%);
+  border-color: #004c91;
+}
+
+/* Half-Clutter Compact Planner Header (+76px vertical 3D viewport gain) */
+.app-header {
+  min-height: 50px;
+  padding: 0 20px;
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid #dbe4ef;
+}
+.planner-page {
+  padding: 10px 18px 14px;
+  gap: 10px;
+}
+.planner-heading {
+  padding: 0 2px;
+  margin-bottom: 0;
+  min-height: 40px;
+  align-items: center;
+}
+.planner-heading .eyebrow {
+  display: none;
+}
+.planner-heading h1 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.planner-heading h1 span {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #4a5e73;
+}
+.planner-workspace {
+  border-radius: 14px;
+  border: 1px solid #d5e0ec;
+  box-shadow: 0 12px 32px rgba(12, 27, 46, 0.06);
+}
+.scene-toolbar {
+  min-height: 42px;
+  padding: 5px 10px;
+  border-bottom: 1px solid #e1e9f2;
+  background: #fafcfe;
+}
+.scene-status {
+  padding: 7px 14px;
+  font-size: 12px;
+  color: #344a60;
+  background: #fafcfe;
+  border-top: 1px solid #e1e9f2;
+}
+.scene-corner-label {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #d5e0ec;
+  color: #294158;
+  font-weight: 600;
+}
+.scene-guide {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #d5e0ec;
+  color: #344a60;
+}
+
+/* Catalog Page — Flagship Lisen Blue Showcase Banner & Brochure Cross-Links */
+.catalog-hero {
+  background:
+    radial-gradient(circle at 82% 24%, rgba(22, 122, 210, 0.24), transparent 52%),
+    linear-gradient(128deg, #0b1c32 0%, #102a4a 56%, #004e94 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff;
+  border-radius: 18px;
+}
+.catalog-hero .eyebrow {
+  color: #82c6ff !important;
+}
+.catalog-hero h1 {
+  color: #ffffff;
+}
+.catalog-hero h1 em {
+  color: #8fd0ff;
+  font-style: normal;
+}
+.catalog-hero p {
+  color: rgba(232, 242, 252, 0.88);
+}
+.catalog-hero .hero-facts span {
+  color: #dcebf9;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 5px 11px;
+  border-radius: 99px;
+}
+.catalog-hero .hero-caption {
+  color: rgba(224, 238, 252, 0.86);
+}
+.catalog-hero .hero-number {
+  color: rgba(255, 255, 255, 0.22);
+}
+
+.product-card {
+  border: 1px solid #dbe4ef;
+  border-radius: 14px;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s, box-shadow 0.2s;
+}
+.product-card:hover {
+  border-color: #005bac;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(0, 91, 172, 0.1);
+}
+.product-specs {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: #3d5268;
+}
+.product-series-link {
+  color: #005bac;
+  font-weight: 650;
+  font-size: 11.5px;
+}
+.product-series-link:hover {
+  text-decoration: underline;
+}
+.add-product {
+  border-color: #c5d6e8;
+  color: #005bac;
+}
+.add-product:hover {
+  background: #005bac;
+  border-color: #005bac;
+  color: #ffffff;
+}
+
+/* Simulation Page — Tighter KPI Ribbon & Cleaner Viewport Balance */
+.simulation-page {
+  padding: 14px 20px 24px;
+  gap: 14px;
+}
+.sim-heading {
+  margin-bottom: 0;
+}
+.sim-heading h1 {
+  font-size: 20px;
+  margin-bottom: 2px;
+}
+.sim-heading p {
+  margin: 0;
+  color: #4a5e73;
+  font-size: 13px;
+}
+.kpi-grid {
+  gap: 10px;
+}
+.kpi-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #dbe4ef;
+}
+.kpi-card strong {
+  font-variant-numeric: tabular-nums;
+  color: #0f1e30;
+}
+
+/* Quote Page — Executive Twenty-Inspired Hairline BOM & Official Logo */
+.quote-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.quote-brand-logo {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+.quote-document {
+  border: 1px solid #d5e0ec;
+  border-radius: 16px;
+}
+.quote-table th {
+  color: #42566b;
+  font-weight: 650;
+  background: #f4f7fb;
+}
+.quote-table td,
+.quote-totals dd {
+  font-variant-numeric: tabular-nums;
+}
+.quote-totals .total-row {
+  background: #eef5fc;
+  border-radius: 10px;
+  padding: 12px 14px;
+  border-top: 2px solid #005bac;
+}
+.quote-totals .total-row dd {
+  color: #005bac;
+  font-weight: 750;
+}
+
+@media (max-width: 720px) {
+  .planner-page {
+    padding: 8px 10px 12px;
+  }
+  .planner-heading h1 span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-card,
+  .button {
+    transition: none;
+  }
+}
