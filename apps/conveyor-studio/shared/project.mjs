@@ -1,4 +1,4 @@
-import { assetFor } from "./assets.mjs";
+import { assetFor, chainOffset } from "./assets.mjs";
 import { DEFAULT_CATALOG, getProduct, validateCatalog } from "./catalog.mjs";
 
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -401,8 +401,8 @@ export function pathFor(node, exitPort = "out", entryPort = "in") {
   } else if (node.type === "lift") {
     points = [
       [-l / 2, h, 0],
-      [-l / 4, h, 0],
-      [l / 4, h + node.params.liftHeight, 0],
+      [0, h, 0],
+      [0, h + node.params.liftHeight, 0],
       [l / 2, h + node.params.liftHeight, 0],
     ];
   } else if (node.type === "merge" && entryPort === "branch") {
@@ -574,6 +574,7 @@ export function snapNode(projectInput, nodeId) {
       a.other.id.localeCompare(b.other.id) ||
       a.ownPort.id.localeCompare(b.ownPort.id),
   );
+  let obstructed = false;
   for (const candidate of candidates) {
     const project = cloneProject(detached);
     const node = project.nodes.find((item) => item.id === nodeId);
@@ -599,6 +600,19 @@ export function snapNode(projectInput, nodeId) {
       Math.abs(node.position.z) > POSITION_LIMIT
     )
       continue;
+    // Reject a snap that would place the centre of a run inside another
+    // conveyor. End-to-end contact is intentional, so use the interior only.
+    const centre = samplePath(pathFor(node), pathLength(pathFor(node)) / 2);
+    const conflict = project.nodes.some((other) =>
+      other.id !== nodeId && other.id !== candidate.other.id &&
+      segments(other).some(([a, b]) =>
+        centre.y >= Math.min(a.y, b.y) - 0.14 &&
+        centre.y <= Math.max(a.y, b.y) + 0.14 &&
+        segmentDistance2D(centre, centre, a, b) < Math.min(other.params.width, node.params.width) * 0.45));
+    if (conflict) {
+      obstructed = true;
+      continue;
+    }
     let result =
       candidate.ownPort.kind === "output"
         ? connectNodes(
@@ -654,7 +668,7 @@ export function snapNode(projectInput, nodeId) {
   return {
     project: original,
     snapped: false,
-    message: "附近1.5米内没有可匹配的空闲接口，请靠近端口并检查带宽。",
+    message: obstructed ? "吸附后设备会重叠，请先移开占用设备。" : "附近1.5米内没有可匹配的空闲接口，请靠近端口并检查带宽。",
   };
 }
 
@@ -845,9 +859,14 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
       `方案有${components}组独立线路，到货量将在所有进料设备间轮流分配。`,
       project.nodes.map((node) => node.id),
     );
+  // Each swept footprint is invariant during this inspection.
+  const envelopes = new Map();
+  const spans = new Map();
   for (const node of project.nodes) {
     const product = getProduct(node.type, catalog);
     const envelope = footprint(node);
+    envelopes.set(node.id, envelope);
+    spans.set(node.id, segments(node));
     if (node.type === "diverter" && outgoing.get(node.id).length < 2)
       add(
         "OPEN_BRANCH_EXIT",
@@ -873,6 +892,11 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
         `“${node.label}”中心线半径不足，转弯内缘需要大于0.05米。请增大半径或减小带宽。`,
         [node.id],
       );
+    if (node.type === "curve" && Math.hypot(
+      node.params.length + project.simulation.parcelWidth / 2,
+      project.simulation.parcelLength / 2,
+    ) > node.params.length + node.params.width / 2 + 1e-9)
+      add("CURVE_CLEARANCE", "error", "货物外角超出转弯输送面，请加大转弯半径或带宽。", [node.id]);
     if (
       ["merge", "diverter"].includes(node.type) &&
       node.params.length < node.params.width + 0.1
@@ -891,14 +915,14 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
         [node.id],
       );
     if (assetFor(node).family === "chain" &&
-        project.simulation.parcelWidth < node.params.width * 0.58)
+        project.simulation.parcelWidth < 2 * chainOffset(node.params.width))
       add("CHAIN_SUPPORT", "error", "货物底面未跨过两条链轨，请复核轨距与承载底面。", [node.id]);
     if (node.params.width + 1e-9 < project.simulation.parcelWidth)
       add("PARCEL_TOO_WIDE", "error", `“${node.label}”带宽小于货物宽度。`, [
         node.id,
       ]);
     if (
-      Math.min(...allPaths(node).map(pathLength)) + 1e-9 <
+      (node.type === "lift" ? node.params.length : Math.min(...allPaths(node).map(pathLength))) + 1e-9 <
       project.simulation.parcelLength
     )
       add("PARCEL_TOO_LONG", "error", `“${node.label}”有效路径短于货物长度。`, [
@@ -948,8 +972,8 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
       const b = project.nodes[j];
       // Directly connected endpoint envelopes legitimately meet. Gross overlap is still reported.
       const connected = linkedPairs.has([a.id, b.id].sort().join(":"));
-      const af = footprint(a);
-      const bf = footprint(b);
+      const af = envelopes.get(a.id);
+      const bf = envelopes.get(b.id);
       if (
         af.maxX <= bf.minX ||
         bf.maxX <= af.minX ||
@@ -967,8 +991,8 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
         continue;
       const threshold = (a.params.width + b.params.width) / 2 - 0.04;
       if (
-        segments(a).some(([p, q]) =>
-          segments(b).some(
+        spans.get(a.id).some(([p, q]) =>
+          spans.get(b.id).some(
             ([r, s]) => segmentDistance2D(p, q, r, s) < threshold,
           ),
         )

@@ -162,6 +162,9 @@ export function createSimulation(projectInput, options = {}) {
       state.exits.length === 1
         ? state.exits[0]
         : state.exits[Math.floor(random() * state.exits.length)];
+    parcel.serviceAt = state.node.type === "lift"
+      ? state.node.params.length / 2
+      : state.routes.get(`${entryPort}:${exitPort}`).length / 2;
     parcel.nodeId = state.node.id;
     parcel.entryPort = entryPort;
     parcel.exitPort = exitPort;
@@ -193,6 +196,9 @@ export function createSimulation(projectInput, options = {}) {
     }));
     for (const state of states.values()) {
       state.parcels = [];
+      state.lastExit = null;
+      state.liftOffset = 0;
+      state.faultSeconds = 0;
       state.blocked = false;
       state.blockedSeconds = 0;
       state.occupiedSeconds = 0;
@@ -200,10 +206,19 @@ export function createSimulation(projectInput, options = {}) {
     }
     return snapshot();
   }
+  // A parcel may already have left several short downstream sections.
+  // Retain one odometer reference per exit, never an unbounded route history.
+  function clearance(state) {
+    const previous = state.lastExit;
+    if (!previous || previous.parcel.completed) return Infinity;
+    return previous.parcel.travelled - previous.at;
+  }
   function entryAvailable(state) {
+    if (state.liftOffset > EPSILON) return false;
     if (state.blocked || state.parcels.length >= state.capacity) return false;
     const tail = state.parcels.at(-1);
-    return !tail || tail.distance + EPSILON >= pitch;
+    return tail ? tail.distance + EPSILON >= pitch
+      : !state.lastExit || state.lastExit.length + clearance(state) + EPSILON >= pitch;
   }
   function advance(nextTime) {
     const delta = nextTime - time;
@@ -211,7 +226,13 @@ export function createSimulation(projectInput, options = {}) {
     // grant an extra frame of movement to a newly transferred parcel.
     for (const state of states.values()) {
       state.blockedThisTick = false;
+      if (state.blocked) state.faultSeconds += delta;
+      if (!state.parcels.length && state.liftOffset > 0 && !state.blocked &&
+          clearance(state) + EPSILON >= project.simulation.parcelLength / 2)
+        state.liftOffset = Math.max(0, state.liftOffset - delta * state.node.params.speed);
       if (state.parcels.length) state.occupiedSeconds += delta;
+    }
+    for (const state of states.values()) {
       let frontNextDistance = Infinity;
       for (const parcel of state.parcels) {
         const length = parcel.route.length;
@@ -222,6 +243,10 @@ export function createSimulation(projectInput, options = {}) {
         if (targetEdge && parcel === state.parcels[0]) {
           const target = states.get(targetEdge.to.nodeId);
           const tail = target.parcels.at(-1);
+          if (state.lastExit?.port === parcel.exitPort)
+            limit = Math.min(limit, length + clearance(state) - pitch);
+          if (target.node.type === "lift" && (target.liftOffset > EPSILON || tail || target.blocked))
+            limit = Math.min(limit, length - project.simulation.parcelLength / 2);
           // Queue headway extends across an equipment boundary, not just within a belt.
           if (tail && tail.entryPort === targetEdge.to.portId)
             limit = Math.min(limit, length + tail.distance - pitch);
@@ -231,7 +256,7 @@ export function createSimulation(projectInput, options = {}) {
           state.blockedThisTick = true;
         } else if (
           !parcel.serviceDone &&
-          parcel.distance + EPSILON >= length / 2
+          parcel.distance + EPSILON >= parcel.serviceAt
         ) {
           parcel.serviceRemaining = Math.max(
             0,
@@ -243,7 +268,7 @@ export function createSimulation(projectInput, options = {}) {
             length,
             parcel.distance + state.node.params.speed * delta,
           );
-          if (!parcel.serviceDone) desired = Math.min(desired, length / 2);
+          if (!parcel.serviceDone) desired = Math.min(desired, parcel.serviceAt);
         }
         // No reverse motion. New admissions are serialized and cannot create a tail
         // closer than pitch on this same entrance path.
@@ -259,7 +284,13 @@ export function createSimulation(projectInput, options = {}) {
     time = nextTime;
     const candidates = [];
     for (const state of states.values()) {
-      for (const parcel of state.parcels) parcel.distance = parcel.nextDistance;
+      for (const parcel of state.parcels) {
+        parcel.travelled += parcel.nextDistance - parcel.distance;
+        parcel.distance = parcel.nextDistance;
+        if (state.node.type === "lift")
+          state.liftOffset = Math.min(state.node.params.liftHeight,
+            Math.max(0, parcel.distance - state.node.params.length / 2));
+      }
       const head = state.parcels[0];
       if (
         head &&
@@ -284,6 +315,8 @@ export function createSimulation(projectInput, options = {}) {
       const edge = topology.get(state.node.id).outgoing.get(parcel.exitPort);
       if (!edge) {
         state.parcels.shift();
+        parcel.completed = true;
+        state.lastExit = null;
         completed += 1;
         totalResidence += time - parcel.enteredAt;
         emit({
@@ -308,6 +341,7 @@ export function createSimulation(projectInput, options = {}) {
         continue;
       }
       state.parcels.shift();
+      state.lastExit = { parcel, port: parcel.exitPort, at: parcel.travelled, length: parcel.route.length };
       parcel.hops += 1;
       assignRoute(parcel, target, edge.to.portId);
       target.parcels.push(parcel);
@@ -338,6 +372,7 @@ export function createSimulation(projectInput, options = {}) {
         sequence,
         enteredAt: time,
         hops: 0,
+        travelled: 0,
       };
       assignRoute(parcel, state);
       state.parcels.push(parcel);
@@ -384,6 +419,8 @@ export function createSimulation(projectInput, options = {}) {
         occupancy: state.parcels.length,
         capacity: state.capacity,
         blocked: state.blocked,
+        driveSeconds: round(time - state.faultSeconds),
+        ...(state.node.type === "lift" ? { liftOffset: round(state.liftOffset) } : {}),
         blockedSeconds: round(state.blockedSeconds),
         utilization: time ? round(state.occupiedSeconds / time) : 0,
       })),
@@ -402,6 +439,20 @@ export function createSimulation(projectInput, options = {}) {
     sumCorrection = newRequested - requestedTime - contribution;
     requestedTime = Math.min(duration, newRequested);
     while (time + EPSILON < duration) {
+      // Skip only empty grid intervals. Never jump through an arrival,
+      // a pending source queue or a returning platform.
+      if (offered === completed && requestedTime - time > FIXED_STEP &&
+          !nodes.some((node) => states.get(node.id).liftOffset > EPSILON)) {
+        const arrival = (offered + 1 - EPSILON) * 3600 / project.simulation.arrivalPerHour;
+        const beforeArrival = Math.ceil(arrival / FIXED_STEP) - 1;
+        const lastTick = Math.floor((requestedTime + EPSILON) / FIXED_STEP);
+        const jump = Math.min(beforeArrival, lastTick);
+        if (jump > tick) {
+          tick = jump;
+          advance(Math.min(duration, tick * FIXED_STEP));
+          continue;
+        }
+      }
       const nextTime = Math.min(duration, (tick + 1) * FIXED_STEP);
       if (nextTime > requestedTime + EPSILON) break;
       advance(nextTime);

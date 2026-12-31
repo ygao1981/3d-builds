@@ -1,12 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import {
-  portsFor,
-  pathFor,
-  pathLength,
-  samplePath,
-} from "../../shared/project.mjs";
+import { portsFor } from "../../shared/project.mjs";
+import { EquipmentMotion } from "./motion.mjs";
 import {
   ModelCache,
   createMaterials,
@@ -342,82 +338,6 @@ class ParcelLayer {
   }
 }
 
-// A single instanced draw call represents roller index marks. Their angular
-// velocity follows v/r, the same physical relation used by airport SimReady
-// rollers, while cargo always follows the authoritative simulation snapshot.
-class RollerMotion {
-  constructor(scene) {
-    this.scene = scene;
-    this.geometry = new THREE.BoxGeometry(1, 1, 1);
-    this.material = new THREE.MeshStandardMaterial({
-      color: "#879eac",
-      metalness: 0.6,
-      roughness: 0.38,
-    });
-    this.entries = [];
-    this.mesh = null;
-  }
-  setProject(project) {
-    if (this.mesh) {
-      this.mesh.removeFromParent();
-      this.mesh.dispose();
-      this.mesh = null;
-    }
-    this.entries = [];
-    for (const node of project.nodes) {
-      if (!["roller", "buffer"].includes(node.type)) continue;
-      const path = pathFor(node),
-        length = pathLength(path);
-      const count = Math.max(2, Math.ceil(length / 0.16));
-      for (let i = 0; i < count; i += 1) {
-        this.entries.push({
-          ...samplePath(path, (length * (i + 0.5)) / count),
-          width: node.params.width,
-          speed: node.params.speed,
-        });
-      }
-    }
-    if (this.entries.length) {
-      this.mesh = new THREE.InstancedMesh(
-        this.geometry,
-        this.material,
-        this.entries.length,
-      );
-      this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      this.mesh.frustumCulled = false;
-      this.scene.add(this.mesh);
-      this.update(0);
-    }
-  }
-  update(time) {
-    if (!this.mesh) return;
-    for (let i = 0; i < this.entries.length; i += 1) {
-      const entry = this.entries[i];
-      const angle = (time * entry.speed) / 0.038;
-      const forward = Math.sin(angle) * 0.0385;
-      matrixObject.position.set(
-        entry.x + Math.cos(entry.yaw) * forward,
-        entry.y - 0.038 + Math.cos(angle) * 0.0385,
-        entry.z + Math.sin(entry.yaw) * forward,
-      );
-      matrixObject.rotation.set(0, -entry.yaw, -angle);
-      matrixObject.scale.set(0.006, 0.0012, Math.max(0.08, entry.width - 0.07));
-      matrixObject.updateMatrix();
-      this.mesh.setMatrixAt(i, matrixObject.matrix);
-    }
-    this.mesh.instanceMatrix.needsUpdate = true;
-  }
-  dispose() {
-    if (this.mesh) {
-      this.mesh.removeFromParent();
-      this.mesh.dispose();
-    }
-    this.geometry.dispose();
-    this.material.dispose();
-    this.entries = [];
-  }
-}
-
 export class ConveyorScene {
   constructor(host, callbacks = {}) {
     this.host = host;
@@ -472,7 +392,7 @@ export class ConveyorScene {
     this.connections = new THREE.Group();
     this.scene.add(this.connections);
     this.parcels = new ParcelLayer(this.scene);
-    this.rollers = new RollerMotion(this.scene);
+    this.motion = new EquipmentMotion(this.scene);
     this.perspective = new THREE.PerspectiveCamera(42, 1, 0.05, 4000);
     this.orthographic = new THREE.OrthographicCamera(
       -10,
@@ -645,7 +565,7 @@ export class ConveyorScene {
     if (this.snapshot !== options.simulation || changed) {
       this.snapshot = options.simulation;
       this.parcels.update(this.snapshot, this.project);
-      this.rollers.update(this.snapshot?.time || 0);
+      this.motion.update(this.snapshot);
       this.canvas.dataset.parcelCount = String(this.parcels.count);
     }
     const nextView = options.viewMode === "2d" ? "2d" : "3d";
@@ -720,7 +640,7 @@ export class ConveyorScene {
       this.ground = createGround(project.floor);
       this.scene.add(this.ground);
     }
-    this.rollers.setProject(project);
+    this.motion.setProject(project, this.models);
     this.equipment.updateMatrixWorld(true);
     this.renderer.shadowMap.enabled = project.nodes.length <= 120;
     this.renderer.setPixelRatio(
@@ -1143,7 +1063,7 @@ export class ConveyorScene {
     this.equipment.clear();
     disposeMaterials(this.materials);
     this.parcels.dispose();
-    this.rollers.dispose();
+    this.motion.dispose();
     if (this.ground) disposeTree(this.ground);
     disposeTree(this.connections);
     this.environment.dispose();

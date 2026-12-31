@@ -1,0 +1,145 @@
+import { chromium } from "playwright";
+import { createServer } from "vite";
+import { mkdir, writeFile } from "node:fs/promises";
+
+const vite = await createServer({
+  configFile: false, server: { host:"127.0.0.1", port:0, hmr:false, open:false },
+  optimizeDeps:{include:["three","three/addons/utils/BufferGeometryUtils.js"]},
+});
+let browser;
+try {
+  await vite.listen();
+  browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    args:["--use-angle=swiftshader","--enable-unsafe-swiftshader"],
+  });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.route("**/test-scene", route => route.fulfill({
+    contentType:"text/html", body:"<!doctype html><body></body>",
+  }));
+  await page.goto("http://127.0.0.1:" + vite.httpServer.address().port + "/test-scene");
+  const result = await page.evaluate(async () => {
+    const { loadAsset } = await import("/src/scene/assets.mjs");
+    const { createMaterials, disposeMaterials, ModelCache } = await import("/src/scene/models.mjs");
+    const { instanceOverview, disposeGroupGeometry } = await import("/src/scene/geometry.mjs");
+    const { EquipmentMotion } = await import("/src/scene/motion.mjs");
+    const { assetDefinitions } = await import("/shared/assets.mjs");
+    const { createProject,createNode,portsFor } = await import("/shared/project.mjs");
+    const { createSimulation } = await import("/shared/simulation.mjs");
+    const THREE = await import("/node_modules/three/build/three.module.js");
+    const assert = (ok, message) => { if (!ok) throw new Error(message); };
+    const renderer = new THREE.WebGLRenderer({preserveDrawingBuffer:true});
+    renderer.setSize(800,480);
+    document.body.append(renderer.domElement);
+    const materials = createMaterials();
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xeef3f7);
+    scene.add(new THREE.HemisphereLight(0xffffff,0x909090,2));
+    const light = new THREE.DirectionalLight(0xffffff,2.4);
+    light.position.set(-4,10,5);
+    scene.add(light);
+    const camera = new THREE.OrthographicCamera(-46,46,27.6,-27.6,0.1,300);
+    camera.position.set(0,80,30);
+    camera.lookAt(0,0,0);
+    let dimensions = 0;
+    for (const {id} of assetDefinitions) {
+      for (const quality of ["full","compact"]) {
+        const {group,node,descriptor} = loadAsset(id,materials,{quality, params:{length:3.7, width:1}});
+        group.updateMatrixWorld(true);
+        const box = new THREE.Box3();
+        group.traverseVisible(o => { if (o.isMesh && !o.userData.portId) box.expandByObject(o); });
+        assert(Math.abs(box.min.x - descriptor.bounds.min[0])<1e-6, id+" bounds");
+        assert(descriptor.editorBounds.min[0] <= box.min.x,id+" handle");
+        if (node.type==="curve")
+          assert(box.max.x>2.35 && box.min.x< -1.85, id+" radius");
+        else
+          assert(Math.abs(box.min.x + 1.85)<0.001 && Math.abs(box.max.x - 1.85)<0.001,id+" length");
+        assert(Math.abs(box.max.y - descriptor.bounds.max[1])<1e-6,id+" height");
+        for (const port of portsFor(node)) {
+          const v = group.getObjectByName("port-"+port.id).getWorldPosition(new THREE.Vector3());
+          assert(Math.hypot(v.x-port.position.x,v.y-port.position.y-0.018,v.z-port.position.z)<1e-6,id+" port");
+        }
+        dimensions++;
+        disposeGroupGeometry(group);
+      }
+    }
+    const p = createProject("pallet");
+    const cache = new ModelCache(materials);
+    const models = new Map(p.nodes.map(n=>[n.id,cache.acquire(n,"full")]));
+    const motion = new EquipmentMotion(scene);
+    motion.setProject(p,models);
+    const sim = createSimulation(p);
+    const lift = p.nodes[1];
+    const waiting = sim.step(46);
+    motion.update(waiting);
+    assert(models.get(lift.id).getObjectByName("carriage").position.y===0,"loading pause");
+    const snap = sim.step(4);
+    motion.update(snap);
+    const load = snap.parcels.find(x=>x.nodeId===lift.id);
+    const deck = models.get(lift.id).getObjectByName("carriage");
+    assert(deck.position.y>0 && Math.abs(load.position.y-lift.params.height-deck.position.y)<1e-7,"carriage");
+    const start = motion.mesh.instanceMatrix.array.slice(0,16);
+    sim.setBlocked(p.nodes[0].id,true);
+    motion.update(sim.step(3));
+    assert(start.every((v,i)=>v===motion.mesh.instanceMatrix.array[i]),"stop");
+    sim.setBlocked(p.nodes[0].id,false);
+    motion.update(sim.step(0.2));
+    assert(start.some((v,i)=>v!==motion.mesh.instanceMatrix.array[i]),"restart");
+    motion.dispose();
+    for (const g of models.values()) cache.release(g);
+    const groups = [];
+    for(let i=0;i<200;i++) {
+      const spec = assetDefinitions[i%10];
+      const group=cache.acquire(createNode(spec.type,{assetId:spec.id}),"compact");
+      group.position.set((i%20-9.5)*4.45,0,(Math.floor(i/20)-4.5)*5);
+      group.getObjectByName("ports").visible=false;
+      groups.push(group);
+      scene.add(group);
+    }
+    const overview = instanceOverview(groups);
+    scene.add(overview.layer);
+    const gl = renderer.getContext();
+    const sample = (instanced) => {
+      for(const g of groups) g.visible=!instanced;
+      overview.layer.visible=instanced;
+      const t = performance.now();
+      renderer.render(scene,camera);
+      const pixels = new Uint8Array(800*480*4);
+      gl.readPixels(0,0,800,480,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      const ms = performance.now()-t;
+      assert(gl.getError()===gl.NO_ERROR,"WebGL");
+      const {calls,triangles} = renderer.info.render;
+      return {calls,triangles,ms,pixels};
+    };
+    sample(true);sample(false);
+    const timings = [[],[]];
+    let original,batched,changed;
+    for(let i=0;i<5;i++) {
+      const pair = i%2 ? [sample(true),sample(false)].reverse() : [sample(false),sample(true)];
+      [original,batched]=pair;
+      assert(original.triangles===batched.triangles && original.triangles>10000,"triangle parity");
+      assert(batched.calls<original.calls,"draw calls");
+      changed=original.pixels.reduce((sum,v,k)=>sum+(Math.abs(v-batched.pixels[k])>8),0);
+      assert(changed<original.pixels.length*0.01,"overview mismatch "+changed);
+      pair.forEach((r,j)=>timings[j].push(+r.ms.toFixed(2)));
+    }
+    const prototypes=cache.entries.size;
+    overview.dispose();
+    groups.forEach(g=>cache.release(g));
+    assert(cache.entries.size===0,"release");
+    disposeMaterials(materials);
+    renderer.dispose();
+    return {dimensions,prototypes,calls:[original.calls,batched.calls],triangles:original.triangles,changed,timings};
+  });
+  if (errors.length) throw new Error(errors.join("\n"));
+  result.browser = browser.version();
+  console.log(result);
+  await mkdir("test-results",{recursive:true});
+  await writeFile("test-results/assets-webgl.json", JSON.stringify(result,null,2));
+  await page.locator("canvas").screenshot({path:"test-results/assets-webgl.png"});
+} finally {
+  await browser?.close();
+  await vite.close();
+}

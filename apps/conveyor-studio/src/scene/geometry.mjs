@@ -208,3 +208,35 @@ export function disposeGroupGeometry(group) {
   });
   for (const geometry of geometries) geometry.dispose();
 }
+
+// Read-only equipment overview. The caller retains the source groups and
+// their shared geometry/materials until this layer has been disposed.
+export function instanceOverview(groups) {
+  const layer = new THREE.Group();
+  const batches = new Map();
+  for (const group of groups) {
+    group.updateWorldMatrix(true, true);
+    group.traverseVisible((part) => {
+      if (!part.isMesh || part.userData.portId) return;
+      const key = part.geometry.uuid + ":" + part.material.uuid;
+      if (!batches.has(key)) batches.set(key, { part, matrices: [] });
+      batches.get(key).matrices.push(part.matrixWorld.clone());
+    });
+  }
+  for (const { part, matrices } of batches.values()) {
+    const mesh = new THREE.InstancedMesh(part.geometry, part.material, matrices.length);
+    matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+    mesh.castShadow = part.castShadow;
+    mesh.receiveShadow = part.receiveShadow;
+    mesh.computeBoundingSphere();
+    layer.add(mesh);
+  }
+  return {
+    layer,
+    dispose() {
+      layer.removeFromParent();
+      for (const mesh of layer.children) mesh.dispose();
+      layer.clear();
+    },
+  };
+}

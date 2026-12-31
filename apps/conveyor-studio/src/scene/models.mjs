@@ -384,7 +384,7 @@ function addScanner(batch, node) {
 
 function addLift(batch, node) {
   const { length, width, height, liftHeight = 1.8 } = node.params;
-  const upper = height + liftHeight + 0.36;
+  const upper = height + liftHeight + 0.9;
   for (const side of [-1, 1]) {
     const z = side * (width / 2 + 0.22);
     batch.box("blue", length * 0.28, upper / 2, z, 0.18, upper, 0.18);
@@ -451,7 +451,7 @@ function addTransfer(batch, node) {
     0.19,
     0.12,
   );
-  batch.box("blue", 0, height - 0.31, 0, width * 0.7, 0.14, width * 0.7);
+  batch.box("blue", 0, Math.max(0.08, height - 0.31), 0, width * 0.7, 0.14, width * 0.7);
 }
 
 function addBuffer(batch, node, path) {
@@ -489,13 +489,15 @@ export function createModel(node, materials, quality = "full") {
   const compact = quality === "compact";
   const { family } = assetFor(node);
   const isTransfer = ["merge", "diverter"].includes(node.type);
-  addRun(batch, path, width, {
+  const lift = node.type === "lift";
+  const deckPath = lift ? [path[0], { ...path.at(-1), y: path[0].y }] : path;
+  if (!lift) addRun(batch, path, width, {
     family, arrows: family !== "chain",
     rollers: ["roller", "buffer"].includes(node.type),
     compact,
     openSide: node.type === "merge" ? -1 : node.type === "diverter" ? 1 : 0,
   });
-  const visiblePaths = [path];
+  const visiblePaths = [deckPath];
   if (isTransfer) {
     const branchPath =
       node.type === "merge"
@@ -514,6 +516,23 @@ export function createModel(node, materials, quality = "full") {
   if (node.type === "buffer") addBuffer(batch, normalized, path);
   const group = batch.finish(materials);
   group.name = `conveyor-${node.type}`;
+  if (lift) {
+    const carriage = new GeometryBatch();
+    const y = node.params.height;
+    carriage.ribbon("frame", deckPath, -width / 2, width / 2, -0.07, 0.12);
+    carriage.ribbon("belt", deckPath, -width / 2, width / 2, 0, 0.07);
+    for (const side of [-1, 1]) {
+      carriage.box("safety", 0, y - 0.055, side * (width / 2 + 0.024), length, 0.19, 0.048);
+      carriage.box("steel", length * 0.28, y - 0.11, side * (width / 2 + 0.08), 0.12, 0.14, 0.11);
+      carriage.cylinder("steel", side * (length / 2 - 0.05), y - 0.052, 0, 0.05, width + 0.04, 0, compact ? 8 : 16);
+    }
+    const deck = carriage.finish(materials);
+    deck.name = "carriage";
+    group.add(deck);
+  }
+  // Capture the machine envelope before adding selection and port handles.
+  const physical = new THREE.Box3().setFromObject(group);
+  group.userData.machineBounds = { min: physical.min.toArray(), max: physical.max.toArray() };
   const highlight = new GeometryBatch();
   for (const line of visiblePaths) {
     for (const side of [-1, 1]) {
@@ -535,7 +554,7 @@ export function createModel(node, materials, quality = "full") {
     mesh.castShadow = mesh.receiveShadow = false;
     mesh.renderOrder = 2;
   });
-  group.add(highlightGroup);
+  (lift ? group.getObjectByName("carriage") : group).add(highlightGroup);
   const ports = new THREE.Group();
   ports.name = "ports";
   for (const port of portsFor(normalized)) {
@@ -561,7 +580,9 @@ export function createModel(node, materials, quality = "full") {
     max: bounds.max.toArray(),
   };
   group.userData.path = path;
-  group.userData.motion = ["roller", "buffer"].includes(family)
+  group.userData.motion = lift
+    ? [{ part: "carriage", axis: "+Y", stroke: node.params.liftHeight }]
+    : ["roller", "buffer"].includes(family)
     ? [{ part: "rollers", axis: "Z", radius: rollerRadius, count: rollerCount(length) }]
     : [{ part: family === "chain" ? "chains" : "belt", axis: "path" }];
   return group;

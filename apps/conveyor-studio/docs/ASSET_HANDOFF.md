@@ -31,8 +31,16 @@ disposeMaterials(materials);
 | chain（新增） | 双承载轨和端轴，轨距为规划宽度的 58%，仿真要求货物跨越两轨，未校核底部形状 |
 | telescopic（新增） | 三段不同截面的侧梁与底座，length 指当前展开总长，未模拟伸缩执行器 |
 
-以上为自建 MIT 规划模型 2.0.0。局部底部中心、米、Y 向上、直行 +X，弯道 length 为半径。width 为输送宽度，height 为输送面标高，speed 为米/秒，capacity 为件数，serviceSeconds 为秒。范围与默认值来自 shared/catalog.mjs。bounds 为含操作标志的局部包围盒。展示可隐藏 ports。full 与 compact 共用端口，精简版减少支脚细节、滚筒分段和链节。均未获制造核准。
+以上为自建 MIT 规划模型 2.0.0。局部底部中心、米、Y 向上、直行 +X，弯道 length 为半径。width 为输送宽度，height 为输送面标高，speed 为米/秒，capacity 为件数，serviceSeconds 为秒。范围与默认值来自 shared/catalog.mjs。bounds 为机械本体局部包围盒，editorBounds 另含操作标志。展示可隐藏 ports。full 与 compact 共用端口，精简版减少支脚细节、滚筒分段和链节。均未获制造核准。
 
 执行 `node scripts/assets.mjs` 生成 test-results/assets/catalog.json 和 20 个 PNG，再执行 `node scripts/assets.mjs --check` 按同一环境重建比对。目录含参数、端口、运动、三角数、来源和 PNG 摘要。无需上传模型包。两个新增资产沿用 v1 的 belt 直线路由，通过 node.assetId 区分，前端可用 loadAsset 返回的 node 加入项目。价表与资产不匹配时分行并待核价。前端选型入口由反重力承接。
 
 [RUN] 38 项原域与模型测试、2 项新增测试通过。可选 GLB 采用 `node scripts/prepare-assets.mjs --check <资产库根目录>`，本机核对 10/10，未安装入站点。许可见 [来源台账](ASSETS_AND_PROVENANCE.md)。
+
+## 批次 B · 运动与总览
+
+[READ] 入口 src/scene/motion.mjs 的 EquipmentMotion 接收 scene，setProject(project, models) 要求按 node.id 索引已放置模型。update(snapshot) 读取节点 driveSeconds 和 liftOffset，dispose() 释放标记实例。engine.mjs 只替换原 RollerMotion 的导入与调用。模型的 carriage 跟随同一仿真快照，空载回程、故障保持和复位均由域模型决定。滚筒按 v/r、传送带及两条链轨按速度更新标记。未实现分区独立启停、链节啮合或伸缩段动态变长。
+
+[READ] 只读总览可用 geometry.mjs 的 instanceOverview(groups)，加入返回的 layer；原组保留在场景外持有几何，先 dispose() 总览再归还 ModelCache。批处理只用于静止姿态，不用于逐台编辑或动态平台。三维组件、产品卡片和相机未变。
+
+[RUN] 复测入口 node tests/assets-browser.mjs。检查 20 个精度版本的实际尺寸和端口、升降暂停与随动、滚筒启停、200 台 10 原型混合场景。输出 test-results/assets-webgl.json 及截图。
