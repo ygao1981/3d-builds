@@ -11,9 +11,10 @@ import {createMaterials,createModel,disposeMaterials} from "../src/scene/models.
 import {disposeGroupGeometry} from "../src/scene/geometry.mjs";
 import {EquipmentMotion} from "../src/scene/motion.mjs";
 
-function checkLine(p){
-  assert.deepEqual(inspectProject(p).filter(i=>i.severity!=="info"),[]);
-  assert.equal(p.connections.length,p.nodes.length-1);
+function checkLine(p,sources=1){
+  assert.deepEqual(inspectProject(p).filter(i=>i.severity!=="info").map(i=>i.code),
+    sources===2?["DISCONNECTED_COMPONENTS"]:[]);
+  assert.equal(p.connections.length,p.nodes.length-sources);
   const port=end=>portsFor(p.nodes.find(n=>n.id===end.nodeId)).find(o=>o.id===end.portId);
   for(const e of p.connections){
     const a=port(e.from),b=port(e.to);
@@ -24,7 +25,7 @@ function checkLine(p){
 }
 for(const key of Object.keys(recipes))test(key+" preserves connections, loads and pending prices",()=>{
   const p=validateProject(JSON.parse(JSON.stringify(createLine(key))));
-  checkLine(p);
+  checkLine(p,key==="duplex"?2:1);
   const sim=createSimulation(p,{duration:180});
   const id=p.nodes[1].id;
   sim.setBlocked(id,true);
@@ -89,9 +90,12 @@ test("all series load, motion follows a real snapshot, cross transfers retain bo
             lifted=true;
           }
           if(state.steer)steered=true;
-          if(g.userData.cycle&&state.liftOffset>0.1){
-            assert.ok(g.getObjectByName("return2").position.y<g.userData.cycle.stroke);
-            returning=true;
+          if(g.userData.cycle && state.chainTravel>0){
+            const bars=g.getObjectByName("traySlats"),pose=new T.Matrix4();
+            for(let j=0;j<bars.count;j++){
+              bars.getMatrixAt(j,pose);
+              if(pose.elements[1]<-0.999 && pose.elements[12]>0) returning=true;
+            }
           }
         }
         if(key==="supply")for(const box of s.parcels)if(box.nodeId===p.nodes.at(-1).id){

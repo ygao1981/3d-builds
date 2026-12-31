@@ -17,7 +17,10 @@ const gpu=(selection||process.argv.includes("--gpu")) && process.env.STUDIO_BROW
 const output = resolve(root,selection ? "test-results/selection"+(basePath==="/"?"":"-prefix") : basePath === "/" ? "test-results/browser" : "test-results/browser-prefix");
 await mkdir(output, { recursive: true });
 const temporary = await mkdtemp(join(tmpdir(), "conveyor-browser-"));
-const app = createStudioServer({ dataDir: join(temporary, "data"), port: 0, basePath });
+const app = createStudioServer({
+  dataDir: join(temporary, "data"), port: 0, basePath,
+  distDir: process.env.STUDIO_TEST_DIST,
+});
 const address = await app.listen();
 const base = `http://127.0.0.1:${address.port}${basePath}`;
 const report = {

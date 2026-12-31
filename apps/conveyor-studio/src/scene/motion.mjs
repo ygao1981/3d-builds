@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {carrierLoop} from "./carriers.mjs";
+import {positionTrays} from "./carriers.mjs";
 import { pathFor, pathLength, samplePath } from "../../shared/project.mjs";
 import { assetFor, chainOffset, rollerLayout } from "../../shared/assets.mjs";
 
@@ -33,11 +33,7 @@ export class EquipmentMotion {
     for (const node of project.nodes) {
       const group=models.get(node.id);
       if(group?.userData.cycle){
-        const deck=group.getObjectByName("carriage");
-        this.drums.push({id:node.id,parts:["carrierRollers","index"].map(name=>deck.getObjectByName(name)),
-          assembly:group.userData.deck,lift:true});
-        this.special.push({node,cycle:group.userData.cycle,
-          carriers:["carriage","return1","return2","return3"].map(n=>group.getObjectByName(n))});
+        this.special.push({node,cycle:group.userData.cycle,group});
         continue;
       }
       const {family}=assetFor(node);
@@ -58,6 +54,8 @@ export class EquipmentMotion {
         const model = models.get(node.id);
         const deck = model.getObjectByName("carriage");
         this.decks.set(node.id, {
+          stops:[model.getObjectByName("lowStop"),model.getObjectByName("highStop")],
+          stroke:node.params.liftHeight,
           deck, counter:model.getObjectByName("counterweight"),
           hubs:["hoist","idler"].map(name=>model.getObjectByName(name)),
           radius:model.userData.hoistRadius,
@@ -110,14 +108,10 @@ export class EquipmentMotion {
   update(snapshot) {
     const states = new Map(snapshot?.nodes?.map((state) => [state.id, state]));
     const rotation=new THREE.Matrix4(),steer=new THREE.Matrix4();
-    for(const {node,parts,poses,pop,radius,cycle,carriers} of this.special){
+    for(const {node,parts,poses,pop,radius,cycle,group} of this.special){
       const state=states.get(node.id);
       if(cycle){
-        const phase=(state?.liftOffset??0)/cycle.stroke;
-        carriers.forEach((deck,i)=>{
-          const [y,z]=carrierLoop(i+phase,cycle.stroke,cycle.width);
-          deck.position.set(0,y,z);
-        });
+        positionTrays(group,state?.chainTravel??0);
         continue;
       }
       if(pop)pop.position.y=state?.crossLift??0;
@@ -130,9 +124,13 @@ export class EquipmentMotion {
       }
       for(const part of parts)part.instanceMatrix.needsUpdate=true;
     }
-    for (const [id,{deck,counter,hubs,radius}] of this.decks) {
+    for (const [id,{deck,counter,hubs,radius,stops,stroke}] of this.decks) {
       const travel = states.get(id)?.liftOffset ?? 0;
       deck.position.y = travel;
+      if(stops[0]){
+        stops[0].visible=travel<1e-7;
+        stops[1].visible=stroke-travel<1e-7;
+      }
       if (counter) counter.position.y = -travel;
       for (const hub of hubs) if (hub) hub.rotation.z = travel / radius;
     }

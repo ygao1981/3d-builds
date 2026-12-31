@@ -1,5 +1,9 @@
 # 测试与验证结果
 
+## 2026-12-31 提升机与双层线 2.3.0
+
+[RUN] Node 24 下 80 项通过。Edge 159 根目录与 /products/conveyor/ 各 12 组回归、各 1 组选型专项通过，无浏览器错误。六条样线覆盖多载接驳、独立线路与高负载等待，升降专项覆盖停机和恢复。程序与浏览器数据均为规划试算。详见 [验证说明](docs/LIFT_CHAIN_REVIEW.md) 和 [证据摘要](docs/evidence-v2/lift-chain.json)。
+
 ## 2026-12-31 产品选型与整线接驳
 
 [RUN] 73 项程序测试、Edge 根目录与 /products/conveyor/ 各 12 组回归及选型专项通过。现场景为合成测试数据。复测命令、等待与在制数量见 [整线验收](docs/LINE_SELECTION.md)。签名见 [测试摘要](docs/evidence-v2/selection.json)。

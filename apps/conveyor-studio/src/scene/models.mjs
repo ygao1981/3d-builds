@@ -108,7 +108,7 @@ export function disposeMaterials(materials) {
 // floor-reaching supports when the project raises an entire roller run.
 function floorDrop(node) {
   return node.type==="roller"||node.type==="belt"||node.type==="curve"||
-    ["studio.lsl","studio.dsyz","studio.brca","studio.rssa"].includes(node.assetId)
+    ["studio.lsl","studio.lsw","studio.dsyz","studio.brca","studio.rssa"].includes(node.assetId)
     ? Math.max(0,node.position.y) : 0;
 }
 
@@ -499,7 +499,7 @@ export function createModel(node, materials, quality = "full", drop = 0) {
   const group = fork ? junction(normalized,path,materials,drop,compact,family)
     : skew ? specialtyRollers(normalized,path,materials,drop,compact,family)
     : family==="lsl" ? carriers(node.params,materials,compact,drop)
-    : lift ? createLiftAssembly(node.params, materials, compact)
+    : lift ? createLiftAssembly(node.params, materials, compact,family==="lsw",drop)
     : isRoller ? createRollerAssembly(node.params, materials, compact, drop) : batch.finish(materials);
   group.name = `conveyor-${node.type}`;
   // Capture the machine envelope before adding selection and port handles.
@@ -526,7 +526,7 @@ export function createModel(node, materials, quality = "full", drop = 0) {
     mesh.castShadow = mesh.receiveShadow = false;
     mesh.renderOrder = 2;
   });
-  (lift ? group.getObjectByName("carriage") : group).add(highlightGroup);
+  (lift && family!=="lsl" ? group.getObjectByName("carriage") : group).add(highlightGroup);
   const ports = new THREE.Group();
   ports.name = "ports";
   for (const port of portsFor(normalized)) {
@@ -552,8 +552,8 @@ export function createModel(node, materials, quality = "full", drop = 0) {
     max: bounds.max.toArray(),
   };
   group.userData.path = path;
-  group.userData.motion = family==="lsl" ? [{part:"carriage",axis:"YZ",...group.userData.cycle},
-      {part:"carrierRollers",axis:"Z",...group.userData.deck}]
+  group.userData.motion = family==="lsl" ? [{part:"traySlats",axis:"XY",...group.userData.cycle},
+      {part:"transferRollers",axis:"Z",radius:0.026}]
     : family==="rssa" ? [{part:"tyres",axis:"Y",angle:node.params.branchAngle}]
     : family==="dsyz" ? [{part:"crossBelts",axis:"+Y",stroke:0.018}]
     : family==="brca" ? []

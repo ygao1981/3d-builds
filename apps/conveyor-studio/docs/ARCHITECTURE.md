@@ -1,5 +1,9 @@
 # 架构与接口
 
+## 2026-12-31 提升机与双层线 2.3.0
+
+[READ] shared/lift.mjs 计算托板几何和往复行程，shared/simulation.mjs 独占运行状态。场景只按快照更新实例矩阵，不自行生成第二套托板时钟。整线仍由 shared/layout.mjs 接驳。 详见 [工艺与验收](LIFT_CHAIN_REVIEW.md)。
+
 ## 2026-12-31 产品选型与整线接驳
 
 [READ] shared/series.mjs 将规划机型绑定到已有输送行为。shared/layout.mjs 的 openPorts 排除已用接口，placeEquipment 按端口方向旋转平移并匹配标高，resizeConnected 沿双向连通分量重新定位。每次操作在副本上校验，失败不替换原项目。角度只在界面按度显示。仿真快照提供 crossLift、steer 和 liftOffset，不依赖渲染帧率。

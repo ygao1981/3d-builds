@@ -1,5 +1,7 @@
 // Planning presets, SI units. No supplier SKU, price or release approval.
 // Asset identity is separate from the eight transport behaviours.
+import {chainLayout} from "./lift.mjs";
+
 const fixedPitch={length:2.4,rollerPitch:0.12,rollerDiameter:0.05};
 function series(code,type,name,guide,params={},limit=50){
   return {code,type,name:code+" "+name,guide,params,limit};
@@ -16,7 +18,7 @@ export const seriesById=Object.freeze({
   "studio.telescopic":series("伸缩","belt","装车皮带","固定端接主线，伸出端朝车厢。长度表示布置时的展开长度。",{length:5.4},null),
   "studio.singulator":series("视觉","belt","单件分离","接在供件线后，建议后接居中与扫码。按单列间距估算，不推算视觉识别率。",{length:2.6,capacity:1},null),
   "studio.lsw":series("LS-W","lift","往复式提升","低端进、高端出，空载回程完成后再接下一件。上层续接辊道。",{height:0.8,liftHeight:1.8,serviceSeconds:1},null),
-  "studio.lsl":series("LS-L","lift","连续式提升","按贯通式托板链布置。单板载荷与节拍需复核。上层续接辊道。",{height:0.8,liftHeight:2.4,serviceSeconds:0},50),
+  "studio.lsl":series("LS-L","lift","连续式提升","多块托板共用一条链，每板一件。到位进料，出口积满时整链等待。上层续接辊道。",{height:0.8,liftHeight:2.4,serviceSeconds:0},50),
 });
 export const seriesFor=node=>Object.hasOwn(seriesById,node.assetId) ? seriesById[node.assetId] : null;
 export function seriesOptions(type){
@@ -43,6 +45,15 @@ export function seriesProblems(node,load){
     warn("SERIES_WEIGHT","单件重量超过该规划系列的 "+item.limit+" kg 限值，请更换设备。");
   if(p.rollerPitch && 3*p.rollerPitch>load.parcelLength+1e-8)
     warn("ROLLER_CONTACT","箱底长度不足三个辊距，请缩小辊距或改用皮带。");
+  if(key==="studio.lsl"){
+    const {half,radius,capacity,count}=chainLayout(p);
+    if(load.parcelLength>2*half-0.06+1e-8 || load.parcelLength/2+half+radius>p.length/2)
+      warn("TRAY_LENGTH","箱长超过托板或交接段的有效长度，请增加设备长度或缩短货箱。");
+    if(capacity>count || p.liftHeight<0.65)
+      warn("TRAY_RETURN","托板折返空间不足，请减小设备长度或增加提升高度。");
+    if(p.serviceSeconds!==0)
+      warn("CONTINUOUS_DWELL","连续式按托板节距进料，请把单件处理时间设为 0。");
+  }
   if(node.assetId==="studio.lsl" && load.parcelWidth>p.width*0.86-0.06)
     warn("CARRIER_CLEARANCE","箱体与托板链导向机构净空不足，请增加有效宽度。");
   if(node.assetId==="studio.rssa" && Math.min(load.parcelWidth,load.parcelLength)<=0.15)

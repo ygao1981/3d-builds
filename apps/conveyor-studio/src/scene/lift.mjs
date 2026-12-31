@@ -42,8 +42,9 @@ function platform(group, materials, { length, width, height:h }, compact) {
   group.userData.deck={count,pitch,radius:r,shaftY:h-r};
 }
 
-export function motor(b,edge,y) {
+export function motor(b,edge,y,offset=0) {
   const z=edge+0.248;
+  const start=new Map(Array.from(b.parts,([key,list])=>[key,list.length]));
   // Inline reduction housing, locating flanges and finned servo case.
   b.add("servo",section(chamfer(0.228,0.225,0.032),0.124,"z"),[0,y,z+0.061]);
   b.cylinder("groove",0,y,z+0.126,0.092,0.014,0,20);
@@ -62,10 +63,12 @@ export function motor(b,edge,y) {
   const cable=[[0,0.09,0.29],[0.05,0.092,0.34],[0.16,0.052,0.32],[0.196,0,0.15],[0.196,-0.08,0]]
     .map(([x,h,d])=>new THREE.Vector3(x,y+h,z+d));
   b.add("rubber",new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cable),24,0.007,7,false));
+  if(offset)for(const [key,parts] of b.parts)
+    for(const part of parts.slice(start.get(key)??0))part.translate(offset,0,0);
 }
 
-export function createLiftAssembly(params,materials,compact) {
-  const {height:h,width,liftHeight:stroke}=params;
+export function createLiftAssembly(params,materials,compact,shuttle=false,drop=0) {
+  const {height:h,width,length,liftHeight:stroke}=params;
   const edge=width/2, high=h+stroke, top=high+0.78, head=top-0.145, tail=0.113;
   const frame=new GeometryBatch(), weights=new GeometryBatch();
   const bolts=[],vents=[];
@@ -113,7 +116,41 @@ export function createLiftAssembly(params,materials,compact) {
   frame.add("groove",section(chamfer(0.314,0.015,0.005),width+0.085,"z"),[0,top-0.088,0]);
   if(!compact) motor(frame,edge,head);
   else frame.cylinder("servo",0,head,face+0.18,0.086,0.36,0,10);
+  if(shuttle){
+    // Landing brackets, buffers and a travelling position flag. Keep the
+    // entry and exit faces clear for the overhanging ends of the load.
+    for(const s of sides){
+      const z=s*(edge+0.158);
+      for(const t of sides){
+        const x=t*0.199;
+        if(drop>0){
+          column(frame,x,z,-drop+0.03,0.022);
+          frame.add("clamp",section(chamfer(0.135,0.151,0.015),0.03,"y"),[x,-drop+0.015,z]);
+        }
+        for(const y of [h,high]){
+          frame.add("enamel",section(chamfer(0.156,0.121,0.018),0.034,"z"),[x,y-0.027,s*(face+0.019)]);
+          for(const dx of sides)frame.cylinder("steel",x+0.053*dx,y-0.027,s*(face+0.04),0.009,0.013,0,6);
+        }
+      }
+      for(const x of [-length/2+0.096,length/2-0.096]){
+        frame.add("servo",section(chamfer(0.151,0.127,0.016),0.066,"y"),[x,0.033-drop,s*(edge-0.067)]);
+        frame.add("steel",new THREE.CylinderGeometry(0.026,0.03,h+drop-0.214,12),[x,(h-0.08-drop)/2,s*(edge-0.067)]);
+        frame.add("rubber",new THREE.CylinderGeometry(0.037,0.04,0.024,16),[x,h-0.138,s*(edge-0.067)]);
+      }
+    }
+  }
   const group=frame.finish(materials);
+  if(shuttle){
+    for(const [name,y] of [["lowStop",h],["highStop",high]]){
+      const marker=new GeometryBatch();
+      for(const s of sides)for(const t of sides)
+        marker.cylinder("light",t*0.199,y-0.027,s*(face+0.041),0.021,0.015,0,16);
+      const indicator=marker.finish(materials);
+      indicator.name=name;
+      indicator.visible=name==="lowStop";
+      group.add(indicator);
+    }
+  }
   if(!compact){
     instances(group,axial(0.009,0.007,6),materials.clamp,"fasteners",bolts);
     instances(group,section(chamfer(0.103,0.007,0.003),0.003,"z"),materials.groove,"vents",vents);
@@ -137,5 +174,15 @@ export function createLiftAssembly(params,materials,compact) {
   counter.name="counterweight";
   group.add(counter);
   platform(group,materials,params,compact);
+  if(shuttle){
+    const flag=new GeometryBatch();
+    for(const s of sides){
+      const z=s*(edge+0.303);
+      flag.add("amber",section(chamfer(0.126,0.119,0.016),0.016,"z"),[0,h-0.05,z]);
+      flag.box("clamp",0,h-0.05,s*(edge+0.176),0.034,0.021,0.246);
+      flag.cylinder("steel",0,h-0.05,z+s*0.014,0.024,0.013,0,12);
+    }
+    group.getObjectByName("carriage").add(flag.finish(materials));
+  }
   return group;
 }

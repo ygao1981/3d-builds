@@ -1,87 +1,118 @@
 import * as T from "three";
+import {chainLayout,slatPose} from "../../shared/lift.mjs";
 import {GeometryBatch} from "./geometry.mjs";
 import {motor} from "./lift.mjs";
 import {chamfer,section,column,instances,drumGeometry} from "./roller.mjs";
 
-// Closed carrier chain in YZ. Four stations spaced one stroke apart.
-// An indexed planning cycle waits for both handoffs, with no empty descent
-// through the loading lane. Return carriers travel behind the loading lane.
-export function carrierLoop(value,stroke,width){
-  const reach=width+0.18;
-  const u=((value%4)+4)%4;
-  if(u<=1)return [u*stroke,0];
-  if(u<=2)return [stroke,(u-1)*reach];
-  if(u<=3)return [(3-u)*stroke,reach];
-  return [0,(4-u)*reach];
-}
-export function carriers({length:l,height:h,width:w,liftHeight:stroke},m,compact,drop){
-  const b=new GeometryBatch(),deck=new GeometryBatch();
-  const rear=w+0.18,top=h+stroke+0.63,end=l/2-0.06;
-  const head=top-0.196,face=rear+w/2+0.073;
-  // Header, drive train and side guard panels live outside both deck sweeps.
-  for(const z of [-w/2-0.073,face]){
-    b.add("enamel",section(chamfer(0.112,0.095,0.009),l,"x"),[0,top-0.04,z]);
-    b.add("enamel",section(chamfer(0.068,0.098,0.009),l,"x"),[0,0.12-drop,z]);
-    b.add("anodized",section(chamfer(0.053,0.045,0.005),l,"x"),[0,h+stroke/2,z]);
-    if(!compact){
-      const guardHeight=top+drop-0.31, mid=guardHeight/2+0.175-drop;
-      for(const u of [-0.48,0,0.48])column(b,u*end,z,0.17-drop,top-0.09);
-      const nx=Math.ceil(2*end/0.064),ny=Math.ceil(guardHeight/0.112);
-      for(let i=1;i<nx;i++)b.box("groove",end*(2*i/nx-1),mid,z,0.003,guardHeight,0.003);
-      for(let i=1;i<ny;i++)b.box("groove",0,0.175-drop+guardHeight*i/ny,z,2*end,0.003,0.003);
-    }
+const sides=[-1,1];
+const axial=(r,length,n)=>new T.CylinderGeometry(r,r,length,n).rotateX(Math.PI/2);
+const matrix=new T.Matrix4();
+
+// One transform per articulated bar, shared by its wear strip and axle.
+// The displacement comes from the simulation, never the render clock.
+export function positionTrays(group,travel){
+  const cycle=group.userData.cycle;
+  const {count,slats,half,height,span,radius,rollerCenters}=cycle;
+  const bars=["traySlats","pins","wear"].map(key=>group.getObjectByName(key));
+  for(let i=0;i<count;i++)for(let j=0;j<slats;j++){
+    const dx=2*half*((j+0.5)/slats-0.5);
+    const {x,y,angle}=slatPose(cycle,travel-span/2,i,dx);
+    matrix.makeRotationZ(angle).setPosition(x,height+y,0);
+    for(const mesh of bars)mesh.setMatrixAt(i*slats+j,matrix);
   }
-  b.cylinder("steel",0,head,rear/2,0.031,rear+w+0.17);
-  b.add("servo",section(chamfer(0.083,0.087,0.009),end*2,"x"),[0,head,rear/2]);
-  if(!compact)motor(b,face-0.248,head);
-  for(const s of [-1,1]){
-    const x=s*end;
-    const center=rear/2;
-    b.cylinder("steel",x,head,center,0.057,0.105,Math.PI/2,20);
-    b.add("enamel",section(chamfer(0.068,0.112,0.012),rear+w+0.146,"z"),[x,head,center]);
-    for(const z of [-w*0.43,w*0.43,rear-w*0.43,rear+w*0.43]){
-      b.cylinder("clamp",x,head,z,0.056,0.053,Math.PI/2,20);
-      b.box("groove",x,head-0.154,z,0.02,0.309,0.022);
+  const rollers=group.getObjectByName("transferRollers");
+  rollerCenters.forEach(([x,y,z],i)=>{
+    matrix.makeRotationZ(-travel/0.026+i*1.7).setPosition(x,y,z);
+    rollers.setMatrixAt(i,matrix);
+  });
+  for(const mesh of [...bars,rollers]){
+    mesh.instanceMatrix.needsUpdate=true;
+    mesh.frustumCulled=false;
+  }
+  group.getObjectByName("headShaft").rotation.z=-travel/radius;
+}
+
+export function carriers({length:l,height:h,width:w,liftHeight:stroke},m,compact,drop){
+  const cycle=chainLayout({length:l,liftHeight:stroke});
+  const {half:d,radius:r,base,count,slats}=cycle;
+  const b=new GeometryBatch(),shaft=new GeometryBatch();
+  const head=h+stroke, top=head+0.67, bottom=0.036-drop;
+  const end=d+r+0.087, edge=w/2+0.079;
+  const centers=[];
+  const pitch=2*d/slats;
+  for(const s of sides){
+    const z=s*edge;
+    // Guard panels parallel to X leave both end portals unobstructed.
+    for(const sign of sides){
+      const x=sign*end;
+      if(compact)b.box("anodized",x,(top+bottom)/2,z,0.054,top-bottom,0.054);
+      else column(b,x,z,bottom,top);
+      b.add("clamp",section(chamfer(0.137,0.148,0.015),0.036,"y"),[x,bottom-0.018,z]);
+      b.box("servo",x,(top+bottom)/2,z+s*0.025,0.034,top-bottom,0.006);
+      if(!compact)for(const dx of sides)b.cylinder("steel",x+dx*0.048,bottom,z,0.009,0.017,0,6);
+      // Vertical chain guides on the two faces, outside the useful width.
+      b.add("clamp",section(chamfer(0.042,0.05,0.006),head-h+base,"y"),
+        [sign*d,(head+h-base)/2,s*(edge-0.049)]);
+      b.box("groove",sign*d,(head+h-base)/2,s*(edge-0.02),0.014,stroke+base,0.011);
     }
-    for(const z of [-w/2-0.073,rear+w/2+0.073]){
-      const height=top+drop;
-      if(compact)b.box("anodized",x,height/2-drop,z,0.06,height,0.06);
-      else column(b,x,z,0.038-drop,top);
-      b.add("clamp",section(chamfer(0.118,0.14,0.012),0.038,"y"),[x,0.019-drop,z]);
-      b.box("servo",x,height/2-drop,z+0.024,0.032,height-0.08,0.005);
+    for(const y of [bottom+0.07,h-0.129,head-0.129,top-0.05]){
+      b.add("enamel",section(chamfer(0.065,0.1,0.008),end*2,"x"),[0,y,z]);
+      b.box("anodized",0,y+0.041,z+s*0.032,2*end,0.007,0.004);
     }
-    b.add("anodized",section(chamfer(0.075,0.08,0.008),rear+w+0.16,"z"),[x,top-0.04,rear/2]);
-    // Drive chains outside the swept box width at both carrier ends.
-    for(const dz of [-w*0.43,w*0.43]){
-      for(const z of [dz,rear+dz]){
-        b.box("groove",x,h+stroke/2-0.079,z,0.024,stroke,0.029);
-        for(const y of [h-0.079,h+stroke-0.079])
-          b.cylinder("servo",x,y,z,0.055,0.045,Math.PI/2,compact?8:20);
+    b.add("enamel",section(chamfer(0.08,0.107,0.009),2*edge,"z"),[s*end,top-0.047,0]);
+    b.add("clamp",section(chamfer(0.074,0.071,0.006),2*edge,"z"),[s*end,bottom+0.071,0]);
+    if(!compact){
+      const ny=Math.ceil((top-bottom)/0.13),nx=Math.ceil(2*end/0.074);
+      for(let i=1;i<nx;i++)b.box("clamp",end*(2*i/nx-1),(top+bottom)/2,z,0.0026,top-bottom-0.1,0.0026);
+      for(let i=1;i<ny;i++)b.box("clamp",0,bottom+(top-bottom)*i/ny,z,end*2,0.0026,0.0026);
+      for(const y of [h,head]){
+        b.add("porcelain",section(chamfer(0.182,0.184,0.017),0.075,"z"),[d,y-0.063,z]);
+        b.cylinder("clamp",d,y-r,z+s*0.045,0.039,0.022,0,18);
+        for(const dx of sides)for(const dy of sides)
+          b.cylinder("steel",d+dx*0.067,y-0.062+dy*0.064,z+s*0.041,0.008,0.01,0,6);
       }
-      for(const y of [h-0.079,h+stroke-0.079])
-        b.box("clamp",x,y,rear/2+dz,0.028,0.026,rear);
     }
-    for(const y of [h-0.144,h+stroke-0.144])
-      b.add("enamel",section(chamfer(0.057,0.071,0.008),rear+w+0.15,"z"),[x,y,rear/2]);
-    deck.add("anodized",section(chamfer(0.042,0.067,0.005),l,"x"),[0,h-0.055,s*(w/2-0.022)]);
+    // Fixed receiving and discharge sections stop short of the folding run.
+    const apron=l/2-d-r-0.015, y=s===1?head:h;
+    const rows=Math.max(1,Math.floor(apron/0.066));
+    const x=s*(l/2-apron/2);
+    for(let i=0;i<rows;i++)centers.push([x+(i+0.5-rows/2)*apron/rows,y-0.026,0]);
+    for(const side of sides){
+      const rail=side*(w/2+0.014);
+      b.add("enamel",section(chamfer(0.041,0.115,0.005),apron,"x"),[x,y-0.066,rail]);
+      b.add("anodized",section(chamfer(0.016,0.059,0.003),apron,"x"),[x,y+0.025,rail]);
+      const eye=x+s*apron*0.3;
+      b.box("clamp",eye,y+0.022,rail,0.037,0.142,0.038);
+      b.cylinder("amber",eye,y+0.062,rail,0.013,0.055);
+      b.cylinder("lens",eye,y+0.062,rail,0.008,0.059);
+    }
+    for(const x of [-d,d]){
+      b.cylinder("servo",x,h-base+r,s*(edge-0.045),r,0.05,0,20);
+      b.cylinder("steel",x,h-base+r,z,0.018,0.102);
+    }
+    shaft.cylinder("clamp",0,0,s*(edge-0.043),r,0.038,0,20);
+    shaft.box("amber",0,0.024,s*(edge-0.021),0.008,0.04,0.007);
+  }
+  if(!compact){
+    // Reduction gear on the outboard shaft, clear of the product path.
+    motor(b,edge-0.2,head-r,d);
   }
   const g=b.finish(m);
-  for(let i=0;i<4;i++){
-    const carrier=i?g.getObjectByName("carriage").clone(true):deck.finish(m);
-    if(!i){
-      const n=Math.ceil(l/0.087);
-      const centers=Array.from({length:n},(_,j)=>[l*((j+0.5)/n-0.5),h-0.027,0]);
-      const shape=compact?new T.CylinderGeometry(0.027,0.027,w-0.062,8).rotateX(Math.PI/2):drumGeometry(w/2-0.031,0.027);
-      instances(carrier,shape,m.sleeve,"carrierRollers",centers);
-      instances(carrier,new T.CylinderGeometry(0.008,0.008,w,8).rotateX(Math.PI/2),m.steel,"pins",centers);
-      instances(carrier,new T.BoxGeometry(0.003,0.001,0.06).translate(0,0.027,w/3),m.clamp,"index",centers);
-      g.userData.deck={count:n,pitch:l/n,radius:0.027,shaftY:h-0.027};
-    }
-    carrier.name=i?"return"+i:"carriage";
-    const [y,z]=carrierLoop(i,stroke,w);
-    carrier.position.set(0,y,z);
-    g.add(carrier);
+  shaft.cylinder("steel",0,0,0,0.015,2*edge+0.09);
+  const wheel=shaft.finish(m);
+  wheel.position.set(d,head-r,0);
+  wheel.name="headShaft";g.add(wheel);
+  const slots=Array.from({length:slats*count},()=>[0,0,0]);
+  instances(g,section(chamfer(pitch*0.91,0.024,0.004),w-0.022,"z").translate(0,-0.012,0),m.anodized,"traySlats",slots);
+  instances(g,axial(0.007,w+0.069,compact?6:12).translate(0,-0.014,0),m.clamp,"pins",slots);
+  const wear=instances(g,new T.BoxGeometry(pitch*0.21,0.002,w-0.05).translate(0,0,0),m.steel,"wear",slots);
+  for(let i=0;i<count;i++)wear.setColorAt(i*slats,new T.Color(0xff9921));
+  instances(g,compact?axial(0.026,w,10):drumGeometry(w/2-0.008,0.026),m.sleeve,"transferRollers",centers);
+  g.userData.cycle={...cycle,height:h,span:l,rollerCenters:centers};
+  positionTrays(g,0);
+  for(const name of ["traySlats","pins","wear"]){
+    const mesh=g.getObjectByName(name);
+    mesh.computeBoundingBox();mesh.computeBoundingSphere();
   }
-  g.userData.cycle={stroke,width:w};
   return g;
 }

@@ -3,6 +3,7 @@
  * Conceptual sources: airport-baggage/src/src/sim/path.js and sim/simulation.js,
  * baseline c4600b0519689b2306749142e7c5560f3303872e. See docs/DOMAIN_ENGINE.md.
  */
+import {chainLayout,shuttlePosition} from "./lift.mjs";
 import { DEFAULT_CATALOG } from "./catalog.mjs";
 import {
   inspectProject,
@@ -122,6 +123,7 @@ export function createSimulation(projectInput, options = {}) {
     .map((node) => node.id);
   const states = new Map(
     nodes.map((node) => {
+      const chain=node.assetId==="studio.lsl"?chainLayout(node.params):null;
       const routes = new Map();
       const inputs = portsFor(node).filter((port) => port.kind === "input");
       const outputs = portsFor(node).filter((port) => port.kind === "output");
@@ -146,7 +148,8 @@ export function createSimulation(projectInput, options = {}) {
           node,
           routes,
           exits: outputs.map((port) => port.id).sort(),
-          capacity: Math.min(
+          chain,
+          capacity: chain?.capacity ?? Math.min(
             node.params.capacity ?? geometricCapacity,
             geometricCapacity,
           ),
@@ -186,6 +189,11 @@ export function createSimulation(projectInput, options = {}) {
     parcel.serviceAt = state.node.type === "lift"
       ? state.node.params.length / 2
       : state.routes.get(`${entryPort}:${exitPort}`).length / 2;
+    if(state.chain){
+      parcel.carrierId=state.slot%state.chain.count;
+      parcel.pickup=state.chainTravel;
+      state.lastSlot=state.slot;
+    }else delete parcel.carrierId;
     parcel.nodeId = state.node.id;
     parcel.entryPort = entryPort;
     parcel.exitPort = exitPort;
@@ -221,7 +229,11 @@ export function createSimulation(projectInput, options = {}) {
       state.lastExit = null;
       state.liftOffset = 0;
       state.deckTravel = 0;
-      state.faultSeconds = 0;
+      state.hoistTime=state.returnTime=0;
+      state.chainTravel=state.slot=0;
+      state.lastSlot=-1;
+      state.hold=false;
+      state.driveSeconds = 0;
       state.blocked = false;
       state.blockedSeconds = 0;
       state.occupiedSeconds = 0;
@@ -237,11 +249,61 @@ export function createSimulation(projectInput, options = {}) {
     return previous.parcel.travelled - previous.at;
   }
   function entryAvailable(state) {
-    if (state.liftOffset > EPSILON) return false;
+    if (state.chain) {
+      if(state.hold || state.lastSlot===state.slot ||
+         Math.abs(state.chainTravel-state.slot*state.chain.pitch)>EPSILON)return false;
+    }else if (state.liftOffset > EPSILON) return false;
     if (state.blocked || state.parcels.length >= state.capacity) return false;
     const tail = state.parcels.at(-1);
     return tail ? tail.distance + EPSILON >= pitch
       : !state.lastExit || state.lastExit.length + clearance(state) + EPSILON >= pitch;
+  }
+  function outletReady(state){
+    const edge=topology.get(state.node.id).outgoing.get("out");
+    if(!edge)return true;
+    const next=states.get(edge.to.nodeId);
+    if(next.blocked || next.parcels.length>=next.capacity)return false;
+    if(next.node.type==="lift" && !next.chain && (next.liftOffset>EPSILON||next.parcels.length))return false;
+    const tail=next.parcels.at(-1);
+    // Include the remaining horizontal apron in cross-boundary headway.
+    // Requiring a full box pitch beyond the port while still at the top
+    // landing introduces a spurious stop every cycle on a matched receiver.
+    const head=state.parcels[0];
+    const remaining=head.route.length-head.distance;
+    return Math.min(tail?.distance??Infinity,clearance(state))+remaining+EPSILON>=pitch;
+  }
+  function advanceChain(state,delta){
+    const {length,speed,liftHeight}=state.node.params;
+    const head=state.parcels[0], layout=state.chain;
+    // A receiver without space inhibits the *common* drive before any load
+    // folds over the head wheel. No independent motion of the trailing trays.
+    let room=Infinity;
+    if(head){
+      room=head.route.length-head.distance;
+      const edge=topology.get(state.node.id).outgoing.get("out");
+      if(edge){
+        const tail=states.get(edge.to.nodeId).parcels.at(-1);
+        const gap=Math.min(tail?.distance??Infinity,clearance(state));
+        room=Math.max(0,Math.min(room,room+gap-pitch));
+      }
+      if(!outletReady(state)){
+        const stop=length/2+liftHeight;
+        room=Math.min(room,Math.max(0,stop-head.distance));
+      }
+    }
+    state.hold=!!(state.blocked||head?.hopLimited||room<=EPSILON);
+    if(state.hold){
+      state.blockedThisTick=true;
+    }else{
+      const next=(state.slot+1)*layout.pitch;
+      // Land exactly on pickup windows even at non-integral step speeds.
+      state.chainTravel=Math.min(next,state.chainTravel+Math.min(room,speed*delta));
+      if(state.chainTravel>=next-EPSILON){
+        state.chainTravel=next;
+        state.slot++;
+      }
+    }
+    for(const p of state.parcels)p.nextDistance=Math.min(p.route.length,state.chainTravel-p.pickup);
   }
   function advance(nextTime) {
     const delta = nextTime - time;
@@ -249,14 +311,23 @@ export function createSimulation(projectInput, options = {}) {
     // grant an extra frame of movement to a newly transferred parcel.
     for (const state of states.values()) {
       state.blockedThisTick = false;
-      if (state.blocked) state.faultSeconds += delta;
-      if (!state.parcels.length && state.liftOffset > 0 && !state.blocked &&
-          clearance(state) + EPSILON >= project.simulation.parcelLength / 2)
-        state.liftOffset = state.node.assetId==="studio.lsl" ? 0 :
-          Math.max(0, state.liftOffset - delta * state.node.params.speed);
+      if(state.blocked)state.blockedThisTick=true;
+      if (!state.chain && !state.parcels.length && state.liftOffset > 0 && !state.blocked &&
+          clearance(state) + EPSILON >= project.simulation.parcelLength / 2){
+        const {speed,liftHeight}=state.node.params;
+        state.returnTime+=delta;
+        state.liftOffset=state.node.assetId==="studio.lsw"
+          ?liftHeight-shuttlePosition(liftHeight,speed,state.returnTime)
+          :Math.max(0,state.liftOffset-delta*speed);
+        if(!state.liftOffset)state.returnTime=state.hoistTime=0;
+      }
       if (state.parcels.length) state.occupiedSeconds += delta;
     }
     for (const state of states.values()) {
+      if(state.chain){
+        advanceChain(state,delta);
+        continue;
+      }
       let frontNextDistance = Infinity;
       for (const parcel of state.parcels) {
         const length = parcel.route.length;
@@ -269,7 +340,8 @@ export function createSimulation(projectInput, options = {}) {
           const tail = target.parcels.at(-1);
           if (state.lastExit?.port === parcel.exitPort)
             limit = Math.min(limit, length + clearance(state) - pitch);
-          if (target.node.type === "lift" && (target.liftOffset > EPSILON || tail || target.blocked))
+          if (target.node.type === "lift" && (target.chain ? target.blocked :
+              target.liftOffset > EPSILON || tail || target.blocked))
             limit = Math.min(limit, length - project.simulation.parcelLength / 2);
           // Queue headway extends across an equipment boundary, not just within a belt.
           if (tail && tail.entryPort === targetEdge.to.portId)
@@ -293,6 +365,15 @@ export function createSimulation(projectInput, options = {}) {
             parcel.distance + state.node.params.speed * delta,
           );
           if (!parcel.serviceDone) desired = Math.min(desired, parcel.serviceAt);
+          if(state.node.assetId==="studio.lsw"){
+            const {length:span,liftHeight:stroke,speed}=state.node.params;
+            const low=span/2, high=low+stroke;
+            if(parcel.distance<low-EPSILON)desired=Math.min(desired,low);
+            else if(parcel.distance<high-EPSILON){
+              state.hoistTime+=delta;
+              desired=low+shuttlePosition(stroke,speed,state.hoistTime);
+            }else if(!outletReady(state))limit=Math.min(limit,high);
+          }
         }
         // No reverse motion. New admissions are serialized and cannot create a tail
         // closer than pitch on this same entrance path.
@@ -309,7 +390,7 @@ export function createSimulation(projectInput, options = {}) {
     const candidates = [];
     for (const state of states.values()) {
       for (const parcel of state.parcels) {
-        if (state.node.type === "lift") {
+        if (state.node.type === "lift" && !state.chain) {
           // Only horizontal travel turns the deck rollers. Waiting, hoisting
           // and the empty return must never advance the roller phase.
           const { length, liftHeight } = state.node.params;
@@ -318,7 +399,7 @@ export function createSimulation(projectInput, options = {}) {
         }
         parcel.travelled += parcel.nextDistance - parcel.distance;
         parcel.distance = parcel.nextDistance;
-        if (state.node.type === "lift")
+        if (state.node.type === "lift" && !state.chain)
           state.liftOffset = Math.min(state.node.params.liftHeight,
             Math.max(0, parcel.distance - state.node.params.length / 2));
       }
@@ -415,8 +496,10 @@ export function createSimulation(projectInput, options = {}) {
       emit({ type: "entered", parcelId: parcel.id, nodeId: state.node.id });
     }
     maxQueue = Math.max(maxQueue, offered - entered);
-    for (const state of states.values())
+    for (const state of states.values()){
       if (state.blockedThisTick) state.blockedSeconds += delta;
+      if(!state.blockedThisTick)state.driveSeconds+=delta;
+    }
   }
   function crossLift(state){
     const p=state.parcels[0];
@@ -439,6 +522,7 @@ export function createSimulation(projectInput, options = {}) {
         }
         parcels.push({
           id: parcel.id,
+          ...(state.chain?{carrierId:parcel.carrierId}:{}),
           nodeId: state.node.id,
           distance: round(parcel.distance),
           position: { x: pose.x, y: pose.y, z: pose.z },
@@ -467,10 +551,15 @@ export function createSimulation(projectInput, options = {}) {
         occupancy: state.parcels.length,
         capacity: state.capacity,
         blocked: state.blocked,
-        driveSeconds: round(time - state.faultSeconds),
+        driveSeconds: round(state.driveSeconds),
         ...(state.node.assetId==="studio.dsyz"?{crossLift:round(crossLift(state))}:{}),
         ...(state.node.assetId==="studio.rssa"?{steer:state.parcels[0]?.exitPort==="branch"?state.node.params.branchAngle:0}:{}),
-        ...(state.node.type === "lift" ? { liftOffset: round(state.liftOffset), deckTravel: round(state.deckTravel) } : {}),
+        ...(state.chain ? {
+          chainTravel:state.chainTravel,
+          carrierCount:state.chain.count,
+          chainStopped:state.hold||state.blocked,
+          backPressure:state.hold&&!state.blocked,
+        } : state.node.type === "lift" ? { liftOffset: round(state.liftOffset), deckTravel: round(state.deckTravel) } : {}),
         blockedSeconds: round(state.blockedSeconds),
         utilization: time ? round(state.occupiedSeconds / time) : 0,
       })),
@@ -492,7 +581,7 @@ export function createSimulation(projectInput, options = {}) {
       // Skip only empty grid intervals. Never jump through an arrival,
       // a pending source queue or a returning platform.
       if (offered === completed && requestedTime - time > FIXED_STEP &&
-          !nodes.some((node) => states.get(node.id).liftOffset > EPSILON)) {
+          !nodes.some((node) => states.get(node.id).chain || states.get(node.id).liftOffset > EPSILON)) {
         const arrival = (offered + 1 - EPSILON) * 3600 / project.simulation.arrivalPerHour;
         const beforeArrival = Math.ceil(arrival / FIXED_STEP) - 1;
         const lastTick = Math.floor((requestedTime + EPSILON) / FIXED_STEP);

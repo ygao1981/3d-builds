@@ -1,0 +1,477 @@
+{
+  "date": "2026-12-31",
+  "source": "7f2f18b25e66d47e93ce790cb4249de73336b923259ffd90b19a308614823058",
+  "assets": "0ef842e7f500bcd8acaf29114f51af4ce0b9610942e17335147861c0d4723450",
+  "scenarios": {
+    "continuous": {
+      "simulation": {
+        "arrivalPerHour": 1800,
+        "duration": 180,
+        "parcelLength": 0.5,
+        "parcelWidth": 0.35,
+        "parcelWeight": 8,
+        "gap": 0.2,
+        "seed": 20261230
+      },
+      "metrics": {
+        "offered": 90,
+        "entered": 57,
+        "completed": 49,
+        "wip": 8,
+        "waiting": 33,
+        "throughputPerHour": 980,
+        "meanResidenceSeconds": 25.776530612,
+        "maxQueue": 33
+      }
+    },
+    "shuttle": {
+      "simulation": {
+        "arrivalPerHour": 600,
+        "duration": 180,
+        "parcelLength": 0.5,
+        "parcelWidth": 0.35,
+        "parcelWeight": 8,
+        "gap": 0.2,
+        "seed": 20261230
+      },
+      "metrics": {
+        "offered": 30,
+        "entered": 11,
+        "completed": 7,
+        "wip": 4,
+        "waiting": 19,
+        "throughputPerHour": 140,
+        "meanResidenceSeconds": 62.728571429,
+        "maxQueue": 19
+      }
+    },
+    "duplex": {
+      "simulation": {
+        "arrivalPerHour": 3000,
+        "duration": 180,
+        "parcelLength": 0.5,
+        "parcelWidth": 0.35,
+        "parcelWeight": 8,
+        "gap": 0.2,
+        "seed": 20261230
+      },
+      "metrics": {
+        "offered": 150,
+        "entered": 73,
+        "completed": 59,
+        "wip": 14,
+        "waiting": 77,
+        "throughputPerHour": 1180,
+        "meanResidenceSeconds": 36.05,
+        "maxQueue": 77
+      }
+    }
+  },
+  "layout": {
+    "stroke": 3.6,
+    "half": 0.41,
+    "radius": 0.052,
+    "base": 0.214,
+    "returnRun": 4.966725635973339,
+    "loop": 9.386725635973338,
+    "count": 6,
+    "pitch": 1.564454272662223,
+    "capacity": 4,
+    "slats": 14
+  },
+  "matched": {
+    "peakRising": 3,
+    "peakOnDevice": 4,
+    "samples": [],
+    "metrics": {
+      "offered": 90,
+      "entered": 57,
+      "completed": 49,
+      "wip": 8,
+      "waiting": 33,
+      "throughputPerHour": 980,
+      "meanResidenceSeconds": 25.776530612,
+      "maxQueue": 33
+    },
+    "blockedSeconds": 0
+  },
+  "fault": {
+    "peakRising": 3,
+    "peakOnDevice": 4,
+    "samples": [
+      {
+        "time": 22,
+        "chainTravel": 10.918362817986669,
+        "backPressure": false,
+        "waiting": 4,
+        "completed": 0,
+        "boxes": [
+          [
+            "parcel_2",
+            4,
+            4.660545727
+          ],
+          [
+            "parcel_3",
+            5,
+            3.096091455
+          ],
+          [
+            "parcel_4",
+            0,
+            1.531637182
+          ]
+        ]
+      },
+      {
+        "time": 26,
+        "chainTravel": 10.918362817986669,
+        "backPressure": true,
+        "waiting": 6,
+        "completed": 0,
+        "boxes": [
+          [
+            "parcel_2",
+            4,
+            4.660545727
+          ],
+          [
+            "parcel_3",
+            5,
+            3.096091455
+          ],
+          [
+            "parcel_4",
+            0,
+            1.531637182
+          ]
+        ]
+      },
+      {
+        "time": 31,
+        "chainTravel": 10.918362817986669,
+        "backPressure": true,
+        "waiting": 8,
+        "completed": 0,
+        "boxes": [
+          [
+            "parcel_2",
+            4,
+            4.660545727
+          ],
+          [
+            "parcel_3",
+            5,
+            3.096091455
+          ],
+          [
+            "parcel_4",
+            0,
+            1.531637182
+          ]
+        ]
+      },
+      {
+        "time": 34,
+        "chainTravel": 12.382817090648892,
+        "backPressure": false,
+        "waiting": 9,
+        "completed": 0,
+        "boxes": [
+          [
+            "parcel_3",
+            5,
+            4.560545727
+          ],
+          [
+            "parcel_4",
+            0,
+            2.996091455
+          ],
+          [
+            "parcel_5",
+            1,
+            1.431637182
+          ]
+        ]
+      },
+      {
+        "time": 53,
+        "chainTravel": 21.66954272662223,
+        "backPressure": false,
+        "waiting": 12,
+        "completed": 6,
+        "boxes": [
+          [
+            "parcel_9",
+            5,
+            4.460545727
+          ],
+          [
+            "parcel_10",
+            0,
+            2.896091455
+          ],
+          [
+            "parcel_11",
+            1,
+            1.331637182
+          ]
+        ]
+      }
+    ],
+    "metrics": {
+      "offered": 90,
+      "entered": 54,
+      "completed": 46,
+      "wip": 8,
+      "waiting": 36,
+      "throughputPerHour": 920,
+      "meanResidenceSeconds": 27.141304348,
+      "maxQueue": 36
+    },
+    "blockedSeconds": 9
+  },
+  "slow": {
+    "peakRising": 3,
+    "peakOnDevice": 4,
+    "samples": [],
+    "metrics": {
+      "offered": 90,
+      "entered": 22,
+      "completed": 13,
+      "wip": 9,
+      "waiting": 68,
+      "throughputPerHour": 260,
+      "meanResidenceSeconds": 83.576923077,
+      "maxQueue": 68
+    },
+    "blockedSeconds": 101.05
+  },
+  "browser": {
+    "browser": {
+      "finishedAt": "2026-12-31T15:50:43.904Z",
+      "status": "PASS",
+      "browser": "159.0.4402.78",
+      "checks": 12,
+      "errors": [],
+      "recipes": []
+    },
+    "selection": {
+      "finishedAt": "2026-12-31T15:50:09.350Z",
+      "status": "PASS",
+      "browser": "159.0.4402.78",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "checks": 1,
+      "errors": [],
+      "recipes": [
+        "distribution",
+        "dock",
+        "supply",
+        "shuttle",
+        "continuous",
+        "duplex"
+      ]
+    },
+    "browser-prefix": {
+      "finishedAt": "2026-12-31T15:51:53.501Z",
+      "status": "PASS",
+      "browser": "159.0.4402.78",
+      "checks": 12,
+      "errors": [],
+      "recipes": []
+    },
+    "selection-prefix": {
+      "finishedAt": "2026-12-31T15:51:21.635Z",
+      "status": "PASS",
+      "browser": "159.0.4402.78",
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "checks": 1,
+      "errors": [],
+      "recipes": [
+        "distribution",
+        "dock",
+        "supply",
+        "shuttle",
+        "continuous",
+        "duplex"
+      ]
+    }
+  },
+  "clips": {
+    "continuous.mp4": {
+      "sha256": "8176c3fc3e4e261108734a0caeb699e2304fa6ab6d2e2241cbd4b3e49a68e244",
+      "key": "continuous",
+      "speed": 2,
+      "view": {
+        "width": 1888,
+        "height": 665,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "browser": "159.0.4402.78",
+      "errors": [],
+      "phases": [
+        {
+          "phase": "running",
+          "elapsed": 10.92959999999404,
+          "clock": "00:21",
+          "rows": [
+            "3 / 3",
+            "3 / 4",
+            "1 / 3"
+          ],
+          "completed": 0
+        },
+        {
+          "phase": "blocked",
+          "elapsed": 11.25669999998808,
+          "clock": "00:22",
+          "rows": [
+            "3 / 3",
+            "4 / 4",
+            "1 / 3"
+          ],
+          "completed": 0
+        },
+        {
+          "phase": "held",
+          "elapsed": 15.81430000001192,
+          "clock": "00:31",
+          "rows": [
+            "3 / 3",
+            "4 / 4",
+            "1 / 3"
+          ],
+          "completed": 0
+        },
+        {
+          "phase": "restart",
+          "elapsed": 16.102300000011923,
+          "clock": "00:31",
+          "rows": [
+            "3 / 3",
+            "4 / 4",
+            "1 / 3"
+          ],
+          "completed": 0
+        },
+        {
+          "phase": "end",
+          "elapsed": 26.87580000001192,
+          "clock": "00:53",
+          "rows": [
+            "3 / 3",
+            "3 / 4",
+            "2 / 3"
+          ],
+          "completed": 6
+        }
+      ]
+    },
+    "shuttle.mp4": {
+      "sha256": "c88421457050419cf5d29db8ec7ab72b31aceb42f6de7038d2c4438e3e7d6280",
+      "key": "shuttle",
+      "speed": 5,
+      "view": {
+        "width": 1888,
+        "height": 665,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "browser": "159.0.4402.78",
+      "errors": [],
+      "phases": [
+        {
+          "phase": "running",
+          "elapsed": 2.7075,
+          "clock": "00:13",
+          "rows": [
+            "1 / 3",
+            "1 / 1",
+            "0 / 3"
+          ],
+          "completed": 0
+        },
+        {
+          "phase": "end",
+          "elapsed": 13.531700000017882,
+          "clock": "01:07",
+          "rows": [
+            "3 / 3",
+            "1 / 1",
+            "0 / 3"
+          ],
+          "completed": 2
+        }
+      ]
+    },
+    "duplex.mp4": {
+      "sha256": "6ab8f59da61dd250213c83601a55121dd111409508405e20b422d30cc1126f4a",
+      "key": "duplex",
+      "speed": 5,
+      "view": {
+        "width": 1888,
+        "height": 665,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "browser": "159.0.4402.78",
+      "errors": [],
+      "phases": [
+        {
+          "phase": "running",
+          "elapsed": 6.509599999994039,
+          "clock": "00:31",
+          "rows": [
+            "3 / 3",
+            "0 / 1",
+            "1 / 5",
+            "5 / 5",
+            "3 / 4",
+            "2 / 3"
+          ],
+          "completed": 2
+        },
+        {
+          "phase": "end",
+          "elapsed": 19.12170000001788,
+          "clock": "01:35",
+          "rows": [
+            "3 / 3",
+            "0 / 1",
+            "1 / 5",
+            "5 / 5",
+            "3 / 4",
+            "2 / 3"
+          ],
+          "completed": 26
+        }
+      ]
+    },
+    "LS-lift-studio.mp4": {
+      "sha256": "a99c9f35e94fd29c531f85e51f87924c893a1c72167787514eacdf129b6cdd46"
+    },
+    "LS-L-detail.mp4": {
+      "sha256": "149dbd54dc5fb532c36aad6dd8145f110652e5efe45bfa17d21769942d47323f",
+      "speed": 1,
+      "lower": {
+        "view": {
+          "width": 1888,
+          "height": 665,
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+        },
+        "blocked": 5.0295,
+        "resumed": 9.009299999982119,
+        "errors": []
+      },
+      "upper": {
+        "view": {
+          "width": 1888,
+          "height": 665,
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+        },
+        "blocked": 4.938800000011921,
+        "resumed": 8.93159999999404,
+        "errors": []
+      }
+    }
+  }
+}

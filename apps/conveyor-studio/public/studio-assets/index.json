@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "6c8d5667b268a02e161ea857643c2ae1435cde01f16353f54b9f5e33a4e31d35",
+  "sourceDigest": "0ef842e7f500bcd8acaf29114f51af4ce0b9610942e17335147861c0d4723450",
   "width": 768,
   "height": 480,
   "assets": [
@@ -139,17 +139,17 @@
     },
     {
       "id": "studio.lsw",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "file": "studio.lsw.webp",
-      "recipe": "f383de048b770ddd177a21790833ce5a1a65c20ecd0372a3c89f9882f88e3d33",
-      "sha256": "2d81dc82b9c940e614ebfbeab89aa381bb3956ef906b00947a72fffd95970050"
+      "recipe": "b1bcaa8e10ce9f1d7de606eb2ca5a6d4a05f2a562b04154247efb27bf8a0afbc",
+      "sha256": "e3cdf5b6e7be3029a79d28995d2f5d94dfc6fd9e7c41505129a5e3654052e9b5"
     },
     {
       "id": "studio.lsl",
-      "version": "2.2.1",
+      "version": "2.3.0",
       "file": "studio.lsl.webp",
-      "recipe": "3b69700a085dd3fec1fb20dcac253cc4ad3202555eadebf3661a3cfca59bcaec",
-      "sha256": "0eb5088df30413980b2f244a2400904e3e93fa0c90134638d31c65250739861d"
+      "recipe": "8d1c5b6330c929838244faf3547fa1d4e26fca1fbb42187299ee31aea986a063",
+      "sha256": "b13637a966c856ff3f75d6091f6ee752c75a4380ddaf66668d39a97a132609f6"
     }
   ]
 }

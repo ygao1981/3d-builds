@@ -95,18 +95,29 @@ export const recipes={
   dock:{name:"斜坡输送与伸缩装车",steps:[["belt"],["sbcb"],["lrca"],["telescopic"]]},
   supply:{name:"分离、靠边与直角移载",steps:[["belt"],["singulator"],["srca"],["scanner"],["dsyz"],["lrca"],["lrca",4,"branch"]]},
   shuttle:{name:"往复式跨层接驳",steps:[["lrca"],["lsw"],["lrca"]]},
-  continuous:{name:"连续式托板跨层",steps:[["lrca"],["lsl"],["lrca"]]},
+  continuous:{name:"连续式托板跨层",arrival:1800,steps:[["lrca"],["lsl",0,"out",{liftHeight:3.6,speed:0.5}],["lrca"]]},
+  duplex:{name:"双层辊道与两种提升机",arrival:3000,steps:[
+    ["lrca"],["lsw",0,"out",{length:1.44,liftHeight:3.6,speed:0.65,serviceSeconds:0.45}],
+    ["lrca",1,"out",{length:3.6}],["lrca",null,null,{length:3.6}],
+    ["lsl",3,"out",{liftHeight:3.6,speed:0.5}],["lrca"]]},
 };
 export function createLine(key){
   if(!Object.hasOwn(recipes,key))throw new Error("未知工艺方案。");
   const recipe=recipes[key];
   let p=createProject("empty");
   p.name=recipe.name;
+  if(recipe.arrival)p.simulation.arrivalPerHour=recipe.arrival;
   p.floor={width:36,depth:20};
   for(const [code,index,portId,params] of recipe.steps){
     const assetId="studio."+code;
     const choice=seriesFor({assetId});
-    p=placeEquipment(p,{id:key+"_"+String(p.nodes.length+1).padStart(2,"0"),type:choice?.type??code,...(choice?{assetId}:{}),anchorId:p.nodes[index??p.nodes.length-1]?.id,portId,params}).project;
+    const anchor=index===null?undefined:p.nodes[index??p.nodes.length-1];
+    p=placeEquipment(p,{id:key+"_"+String(p.nodes.length+1).padStart(2,"0"),type:choice?.type??code,...(choice?{assetId}:{}),anchorId:anchor?.id,portId,params}).project;
+    if(key==="duplex" && index===null){
+      // Independent lower feed starts inside the upper outfeed portals.
+      const upper=p.nodes[2],lower=p.nodes[3];
+      lower.position={x:upper.position.x+0.96,y:0,z:upper.position.z};
+    }
   }
   const bounds=p.nodes.flatMap(portsFor);
   for(const axis of ["x","z"]){

@@ -76,7 +76,8 @@ export async function reviewSelection({page,base,basePath,output,download,report
     if(await by("confirm-action").isVisible())await click("confirm-action");
     await page.waitForFunction(([k,name])=>JSON.parse(localStorage.getItem(k)).project.name===name,[draftKey,r.name]);
     const p=await draft(r.steps.length);
-    assert.deepEqual(inspectProject(p).filter(i=>i.severity!=="info"),[]);
+    assert.deepEqual(inspectProject(p).filter(i=>i.severity!=="info").map(i=>i.code),
+      key==="duplex"?["DISCONNECTED_COMPONENTS"]:[]);
     await page.waitForFunction(n=>document.querySelector('canvas[data-scene="conveyor"]')?.dataset.nodeCount===String(n),p.nodes.length);
     await snap(key);
     await writeFile(output+"/"+key+".json",JSON.stringify(p,null,2));

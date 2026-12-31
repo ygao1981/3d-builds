@@ -712,17 +712,8 @@ function allPaths(node) {
   if (node.type === "diverter") paths.push(pathFor(node, "branch"));
   return paths;
 }
-function sweptPaths(node) {
-  const paths=allPaths(node);
-  if(node.assetId==="studio.lsl"){
-    const offset=node.params.width+0.18;
-    paths.push(paths[0].map(p=>({...p,x:p.x-Math.sin(node.rotation)*offset,
-      z:p.z+Math.cos(node.rotation)*offset})));
-  }
-  return paths;
-}
 function footprint(node) {
-  const points = sweptPaths(node).flat();
+  const points = allPaths(node).flat();
   const half = node.params.width / 2;
   return {
     minX: Math.min(...points.map((p) => p.x)) - half,
@@ -734,7 +725,7 @@ function footprint(node) {
   };
 }
 function segments(node) {
-  return sweptPaths(node).flatMap((path) =>
+  return allPaths(node).flatMap((path) =>
     path.slice(1).map((point, index) => [path[index], point]),
   );
 }

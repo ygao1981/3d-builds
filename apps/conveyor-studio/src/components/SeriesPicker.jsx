@@ -61,7 +61,7 @@ export default function SeriesPicker({project,catalog,selectedId,initial,onClose
         const s=choices["studio."+code];
         return <div className="selected-product" key={i}>
           <ProductSketch type={s.type} assetId={"studio."+code} compact/>
-          <div><h3>{i+1}. {s.name}</h3><small>{i===0?"主线进料":port==="branch"?
+          <div><h3>{i+1}. {s.name}</h3><small>{i===0?"主线进料":anchor===null?"下层独立进料":port==="branch"?
             (steps[anchor][0]==="brca"?"送入第 "+(anchor+1)+" 台的支路入口":"接第 "+(anchor+1)+" 台的分流出口"):
             "接第 "+(anchor===undefined?i:anchor+1)+" 台的主出口"}</small></div>
         </div>;

@@ -306,6 +306,7 @@ export function NodeInspector({
                   <NumberField
                     key={key}
                     label={
+                      node.assetId==="studio.lsl" && key==="capacity" ? "单板限件" :
                       key === "length" && node.type === "curve"
                         ? "转弯半径"
                         : PARAM_LABELS[key] || key
