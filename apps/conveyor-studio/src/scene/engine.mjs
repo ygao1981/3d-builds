@@ -66,15 +66,15 @@ function textSprite(text, colorValue = "#8b9da9", scale = 0.6) {
   return sprite;
 }
 
-function createGround(floor) {
+function createGround(floor, dark = false) {
   const group = new THREE.Group();
   const width = floor.width,
     depth = floor.depth;
   const base = new THREE.Mesh(
     new THREE.PlaneGeometry(Math.max(width + 10, 80), Math.max(depth + 10, 80)),
     new THREE.MeshStandardMaterial({
-      color: "#f0f4f7",
-      roughness: 1,
+      color: dark ? "#0d1826" : "#edf2f7",
+      roughness: 0.96,
       metalness: 0,
     }),
   );
@@ -103,8 +103,8 @@ function createGround(floor) {
     vertices.push(-width / 2, -0.008, z, width / 2, -0.008, z);
   }
   for (const [vertices, tint] of [
-    [small, "#e0e7ec"],
-    [major, "#ccd7df"],
+    [small, dark ? "#192b42" : "#dce5ef"],
+    [major, dark ? "#284366" : "#c1d0df"],
   ]) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute(
@@ -157,7 +157,7 @@ function createGround(floor) {
     new THREE.LineSegments(
       boundary,
       new THREE.LineDashedMaterial({
-        color: "#b8c7d1",
+        color: dark ? "#3b6594" : "#9eb4c9",
         dashSize: 0.25,
         gapSize: 0.16,
       }),
@@ -430,6 +430,9 @@ export class ConveyorScene {
     this.selectedId = null;
     this.hoverId = null;
     this.viewMode = "3d";
+    this.showLabels = true;
+    this.sceneTheme = "light";
+    this.cameraPreset = null;
     this.fitToken = undefined;
     this.drag = null;
     this.down = null;
@@ -636,6 +639,24 @@ export class ConveyorScene {
     const oldId = this.project?.id;
     if (changed) this.setProject(options.project);
     this.selectedId = options.selectedId || null;
+    const nextLabels = options.showLabels !== false;
+    if (this.showLabels !== nextLabels) {
+      this.showLabels = nextLabels;
+      this.invalidate();
+    }
+    const nextTheme = options.sceneTheme === "blueprint" ? "blueprint" : "light";
+    if (this.sceneTheme !== nextTheme) {
+      this.sceneTheme = nextTheme;
+      const isDark = nextTheme === "blueprint";
+      this.scene.background = new THREE.Color(isDark ? "#0b1522" : "#edf2f7");
+      this.renderer.toneMappingExposure = isDark ? 1.32 : 1.2;
+      if (this.project) {
+        if (this.ground) disposeTree(this.ground);
+        this.ground = createGround(this.project.floor, isDark);
+        this.scene.add(this.ground);
+      }
+      this.updateHighlights();
+    }
     const showConnections = options.showConnections !== false;
     if (this.showConnections !== showConnections) {
       this.showConnections = showConnections;
@@ -665,10 +686,12 @@ export class ConveyorScene {
     if (
       viewChanged ||
       oldId !== this.project?.id ||
-      this.fitToken !== options.fitToken
+      this.fitToken !== options.fitToken ||
+      (options.cameraPreset && options.cameraPreset !== this.cameraPreset)
     ) {
       this.fitToken = options.fitToken;
-      this.fit();
+      this.cameraPreset = options.cameraPreset || null;
+      this.fit(options.cameraPreset);
     }
     this.invalidate();
   }
@@ -713,11 +736,11 @@ export class ConveyorScene {
       }
       label.textContent = node.label;
     }
-    const floorKey = `${project.floor.width}:${project.floor.depth}`;
+    const floorKey = `${project.floor.width}:${project.floor.depth}:${this.sceneTheme}`;
     if (floorKey !== this.floorKey) {
       if (this.ground) disposeTree(this.ground);
       this.floorKey = floorKey;
-      this.ground = createGround(project.floor);
+      this.ground = createGround(project.floor, this.sceneTheme === "blueprint");
       this.scene.add(this.ground);
     }
     this.rollers.setProject(project);
@@ -860,13 +883,20 @@ export class ConveyorScene {
             : this.materials.hover;
       });
       const label = this.labels.get(id);
-      label.style.color = selected ? "#a65314" : "#546b7b";
-      label.style.borderColor = selected ? "#efb17e" : "rgba(205,216,225,.75)";
+      const isDark = this.sceneTheme === "blueprint";
+      label.style.color = selected ? "#ffffff" : isDark ? "#e2ecf7" : "#1e344b";
+      label.style.borderColor = selected
+        ? "#005bac"
+        : isDark
+          ? "rgba(96,142,190,.42)"
+          : "rgba(182,199,218,.82)";
       label.style.background = selected
-        ? "rgba(255,246,235,.96)"
-        : "rgba(250,252,254,.88)";
-      label.style.fontWeight = selected ? "650" : "500";
-      label.style.zIndex = selected ? "2" : "1";
+        ? "rgba(0,91,172,.94)"
+        : isDark
+          ? "rgba(15,27,44,.86)"
+          : "rgba(255,255,255,.9)";
+      label.style.fontWeight = selected ? "650" : "550";
+      label.style.zIndex = selected ? "3" : "1";
     }
     this.invalidate();
   }
@@ -884,32 +914,48 @@ export class ConveyorScene {
   updateLabels() {
     this.camera.updateMatrixWorld();
     const projected = new THREE.Vector3();
-    const showAll = this.models.size <= 32;
-    for (const [id, label] of this.labels) {
+    const showAll = this.showLabels && this.models.size <= 24;
+    const placed = [];
+    // Prioritize selected & hovered nodes first so collision declutter never hides active equipment.
+    const entries = [...this.labels.entries()].sort(([a], [b]) => {
+      const score = (id) => (id === this.selectedId ? 2 : id === this.hoverId ? 1 : 0);
+      return score(b) - score(a);
+    });
+    for (const [id, label] of entries) {
       const group = this.models.get(id),
         bounds = group.userData.bounds;
       projected.set(
         (bounds.min[0] + bounds.max[0]) / 2,
-        bounds.max[1] + 0.15,
+        bounds.max[1] + 0.16,
         (bounds.min[2] + bounds.max[2]) / 2,
       );
       group.localToWorld(projected);
       projected.project(this.camera);
-      const visible =
-        (showAll || id === this.selectedId || id === this.hoverId) &&
+      const isFocus = id === this.selectedId || id === this.hoverId;
+      let visible =
+        (showAll || isFocus) &&
         projected.z < 1 &&
         projected.z > -1 &&
-        Math.abs(projected.x) < 1.15 &&
-        Math.abs(projected.y) < 1.15;
+        Math.abs(projected.x) < 1.12 &&
+        Math.abs(projected.y) < 1.12;
+      const sx = (projected.x * 0.5 + 0.5) * this.width;
+      const sy = (-projected.y * 0.5 + 0.5) * this.height;
+      if (visible && !isFocus) {
+        const overlaps = placed.some(
+          ([px, py]) => Math.abs(px - sx) < 92 && Math.abs(py - sy) < 26,
+        );
+        if (overlaps) visible = false;
+      }
       label.style.display = visible ? "block" : "none";
       if (visible) {
-        label.style.left = `${(projected.x * 0.5 + 0.5) * this.width}px`;
-        label.style.top = `${(-projected.y * 0.5 + 0.5) * this.height}px`;
+        placed.push([sx, sy]);
+        label.style.left = `${sx}px`;
+        label.style.top = `${sy}px`;
       }
     }
   }
 
-  fit() {
+  fit(preset = null) {
     if (!this.project) return;
     this.equipment.updateMatrixWorld(true);
     const box = this.models.size
@@ -934,7 +980,13 @@ export class ConveyorScene {
     } else {
       // Fit the projected box, rather than a bounding sphere. A long, nearly
       // flat conveyor would otherwise occupy only half the available viewport.
-      const back = new THREE.Vector3(1.1, 1.0, 1.38).normalize();
+      const presetDir =
+        preset === "front"
+          ? new THREE.Vector3(0, 0.36, 1.55)
+          : preset === "side"
+            ? new THREE.Vector3(1.55, 0.42, 0.08)
+            : new THREE.Vector3(1.1, 1.0, 1.38);
+      const back = presetDir.normalize();
       const right = new THREE.Vector3().crossVectors(up, back).normalize();
       const screenUp = new THREE.Vector3()
         .crossVectors(back, right)

@@ -21,6 +21,7 @@ import {
   CloudOff,
   Copy,
   Download,
+  ExternalLink,
   FileJson,
   FolderOpen,
   Grid2X2,
@@ -35,6 +36,7 @@ import {
   Magnet,
   Maximize2,
   Menu,
+  Moon,
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
@@ -47,6 +49,8 @@ import {
   Save,
   Settings2,
   ShieldCheck,
+  Sun,
+  Tag,
   Trash2,
   Undo2,
   Upload,
@@ -130,6 +134,16 @@ const INITIAL_SESSION = {
 };
 
 function getInitialState() {
+  const params = new URLSearchParams(window.location.search);
+  const templateParam = params.get("template");
+  if (templateParam && ["starter", "sorting", "pallet", "empty"].includes(templateParam)) {
+    return {
+      project: createProject(templateParam),
+      savedAt: null,
+      restored: false,
+      fromDeepLink: true,
+    };
+  }
   const draft = readDraft();
   if (draft?.project) {
     try {
@@ -148,6 +162,20 @@ function getInitialState() {
     }
   }
   return { project: createProject("starter"), savedAt: null, restored: false };
+}
+
+function getInitialView() {
+  const viewParam = new URLSearchParams(window.location.search).get("view");
+  if (viewParam && ["catalog", "planner", "simulation", "quote", "projects"].includes(viewParam)) {
+    return viewParam;
+  }
+  return "planner";
+}
+
+function getProductHubBase() {
+  const raw = new URLSearchParams(window.location.search).get("productUrl");
+  if (raw && /^https?:\/\//i.test(raw)) return raw.replace(/\/+$/, "");
+  return "http://127.0.0.1:8096";
 }
 
 function useProjectHistory(initial) {
@@ -318,7 +346,8 @@ export default function App() {
   const [initial] = useState(getInitialState);
   const { project, projectRef, setProject, undo, redo, canUndo, canRedo } =
     useProjectHistory(initial.project);
-  const [view, setView] = useState("planner");
+  const [view, setView] = useState(getInitialView);
+  const [productHubBase] = useState(getProductHubBase);
   const [catalog, setCatalog] = useState(DEFAULT_CATALOG);
   const [session, setSession] = useState(INITIAL_SESSION);
   const [serviceState, setServiceState] = useState("checking");
@@ -326,6 +355,9 @@ export default function App() {
   const [viewMode, setViewMode] = useState("3d");
   const [fitToken, setFitToken] = useState(0);
   const [showConnections, setShowConnections] = useState(true);
+  const [showLabels, setShowLabels] = useState(true);
+  const [sceneTheme, setSceneTheme] = useState("light");
+  const [cameraPreset, setCameraPreset] = useState(null);
   const [showLibrary, setShowLibrary] = useState(
     () => window.innerWidth >= 1100,
   );
@@ -1241,6 +1273,9 @@ export default function App() {
       simulation={editable ? null : snapshot}
       editable={editable}
       showConnections={showConnections}
+      showLabels={editable ? showLabels : false}
+      sceneTheme={sceneTheme}
+      cameraPreset={cameraPreset}
     />
   );
   return (
@@ -1282,13 +1317,12 @@ export default function App() {
           }}
           aria-label="LISEN 输送系统设计台首页"
         >
-          <div className="brand-mark">L</div>
-          <div>
-            <strong>
-              LISEN<span>STUDIO</span>
-            </strong>
-            <small>输送系统设计台</small>
-          </div>
+          <img
+            src="/lisen-logo.svg"
+            alt="力生智能 LISEN"
+            className="brand-logo-svg"
+          />
+          <small className="brand-studio-sub">输送系统设计台 · STUDIO</small>
         </a>
         <div className="nav-workspace">
           <span className="workspace-avatar">设</span>
@@ -1328,6 +1362,15 @@ export default function App() {
           </button>
         </div>
         <div className="nav-bottom">
+          <a
+            className="nav-item nav-hub-link"
+            href={`${productHubBase}/conveying.html`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ExternalLink size={17} />
+            <span>输送产品专区</span>
+          </a>
           <button className="nav-item" onClick={() => setModal("help")}>
             <CircleHelp size={18} />
             <span>使用指南</span>
@@ -1583,19 +1626,49 @@ export default function App() {
                       aria-pressed={showConnections}
                       className={showConnections ? "active" : ""}
                     />
+                    <IconButton
+                      icon={Tag}
+                      label={showLabels ? "隐藏设备标签" : "显示设备标签"}
+                      onClick={() => setShowLabels((value) => !value)}
+                      aria-pressed={showLabels}
+                      className={showLabels ? "active" : ""}
+                      data-testid="toggle-labels"
+                    />
+                    <IconButton
+                      icon={sceneTheme === "blueprint" ? Sun : Moon}
+                      label={
+                        sceneTheme === "blueprint"
+                          ? "切换明亮展厅背景"
+                          : "切换蓝图深景背景"
+                      }
+                      onClick={() =>
+                        setSceneTheme((value) =>
+                          value === "blueprint" ? "light" : "blueprint",
+                        )
+                      }
+                      aria-pressed={sceneTheme === "blueprint"}
+                      className={sceneTheme === "blueprint" ? "active" : ""}
+                      data-testid="toggle-scene-theme"
+                    />
                   </div>
                   <div className="toolbar-actions">
                     <div className="segmented">
                       <button
                         className={viewMode === "3d" ? "active" : ""}
-                        onClick={() => setViewMode("3d")}
+                        onClick={() => {
+                          setCameraPreset(null);
+                          setViewMode("3d");
+                        }}
                         data-testid="view-3d"
                       >
                         三维
                       </button>
                       <button
                         className={viewMode === "2d" ? "active" : ""}
-                        onClick={() => setViewMode("2d")}
+                        onClick={() => {
+                          setCameraPreset(null);
+                          setViewMode("2d");
+                        }}
                         data-testid="view-2d"
                       >
                         俯视
@@ -1604,7 +1677,10 @@ export default function App() {
                     <IconButton
                       icon={Maximize2}
                       label="适应整个方案"
-                      onClick={() => setFitToken((value) => value + 1)}
+                      onClick={() => {
+                        setCameraPreset(null);
+                        setFitToken((value) => value + 1);
+                      }}
                       data-testid="fit-scene"
                     />
                     <IconButton
@@ -1722,6 +1798,7 @@ export default function App() {
               )
             }
             admin={session.user?.role === "admin"}
+            productHubBase={productHubBase}
           />
         )}
         {view === "simulation" && (

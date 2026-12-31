@@ -33,6 +33,9 @@ export default function SceneView({
   simulation = null,
   editable = true,
   showConnections = true,
+  showLabels = true,
+  sceneTheme = "light",
+  cameraPreset = null,
   onReady,
 }) {
   const host = useRef(null);
@@ -50,6 +53,9 @@ export default function SceneView({
     simulation,
     editable,
     showConnections,
+    showLabels,
+    sceneTheme,
+    cameraPreset,
     onReady,
   };
 
@@ -110,6 +116,9 @@ export default function SceneView({
     simulation,
     editable,
     showConnections,
+    showLabels,
+    sceneTheme,
+    cameraPreset,
   ]);
 
   return (
