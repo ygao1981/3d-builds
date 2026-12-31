@@ -291,18 +291,15 @@ class ParcelLayer {
     const height = Math.max(0.16, Math.min(0.45, width * 0.65));
     for (let i = 0; i < parcels.length; i += 1) {
       const parcel = parcels[i];
-      matrixObject.position.set(
-        parcel.position.x,
-        parcel.position.y + height / 2 + 0.012,
-        parcel.position.z,
-      );
-      matrixObject.rotation.set(0, -parcel.yaw, 0);
+      matrixObject.rotation.set(0, -parcel.yaw, parcel.pitch ?? 0);
+      matrixObject.position.copy(parcel.position);
+      matrixObject.translateY(height / 2 + 0.012);
       matrixObject.scale.set(length, height, width);
       matrixObject.updateMatrix();
       this.body.setMatrixAt(i, matrixObject.matrix);
       color.set(["#c29b6d", "#d2ae7e", "#bb9567", "#d0a674"][i % 4]);
       this.body.setColorAt(i, color);
-      matrixObject.position.y = parcel.position.y + height + 0.014;
+      matrixObject.translateY(height / 2 + 0.002);
       matrixObject.scale.set(
         length + 0.002,
         0.006,
@@ -310,12 +307,8 @@ class ParcelLayer {
       );
       matrixObject.updateMatrix();
       this.tape.setMatrixAt(i, matrixObject.matrix);
-      const offset = width * 0.22;
-      matrixObject.position.x =
-        parcel.position.x - Math.sin(parcel.yaw) * offset;
-      matrixObject.position.z =
-        parcel.position.z + Math.cos(parcel.yaw) * offset;
-      matrixObject.position.y += 0.004;
+      matrixObject.translateZ(width * 0.22);
+      matrixObject.translateY(0.004);
       matrixObject.scale.set(length * 0.46, 0.003, width * 0.33);
       matrixObject.updateMatrix();
       this.labels.setMatrixAt(i, matrixObject.matrix);

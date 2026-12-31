@@ -156,7 +156,7 @@ export class GeometryBatch {
   }
 }
 
-export function arrowGeometry(x, y, z, yaw, size = 0.19) {
+export function arrowGeometry(x, y, z, yaw, size = 0.19, pitch = 0) {
   const vertices = [
     -size * 0.65,
     0,
@@ -196,6 +196,7 @@ export function arrowGeometry(x, y, z, yaw, size = 0.19) {
     new THREE.Float32BufferAttribute(Array(18).fill(0), 2),
   );
   geometry.computeVertexNormals();
+  geometry.rotateZ(pitch);
   geometry.rotateY(-yaw);
   geometry.translate(x, y, z);
   return geometry;

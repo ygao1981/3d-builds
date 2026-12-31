@@ -1,3 +1,4 @@
+import { normalizeBasePath } from "../shared/base-path.mjs";
 import http from "node:http";
 import {
   randomBytes,
@@ -82,28 +83,21 @@ function expectedVersion(value) {
     fail(400, "INVALID_VERSION", "请带上有效项目版本后重试。");
   return value;
 }
-function normalizeBasePath(value = "/") {
-  if (
-    !value.startsWith("/") ||
-    value.includes("..") ||
-    value.includes("?") ||
-    value.includes("#") ||
-    value.includes("\\")
-  )
-    throw new Error("STUDIO_BASE_PATH 必须为站内绝对路径。");
-  return value === "/" ? "/" : `${value.replace(/\/+$/, "")}/`;
-}
-
 export function createStudioServer(options = {}) {
   const host = options.host ?? "127.0.0.1";
   const port = options.port ?? 5439;
   const basePath = normalizeBasePath(options.basePath);
+  const cookieName = basePath === "/" ? "studio_session" : "studio_session_" + hash(basePath).slice(0, 16);
+  const cookieScope = `HttpOnly; SameSite=Strict; Path=${basePath}${basePath === "/" ? "" : "api/"}`;
   const publicOrigin = options.publicOrigin
     ? new URL(options.publicOrigin).origin
     : null;
   const secure = publicOrigin?.startsWith("https://") ?? false;
   const distDir = resolve(options.distDir ?? resolve(APP_ROOT, "dist"));
-  const store = openStore(options.dataDir ?? resolve(APP_ROOT, "data"));
+  const dataDir = resolve(options.dataDir ?? resolve(APP_ROOT, "data"));
+  if (dataDir === distDir || dataDir.startsWith(distDir + sep) || distDir.startsWith(dataDir + sep))
+    throw new Error("数据与站点文件必须使用独立目录。");
+  const store = openStore(dataDir);
   const db = store.db;
   const hasAdmin = () => !!db.prepare("SELECT id FROM users LIMIT 1").get();
   if (
@@ -122,8 +116,7 @@ export function createStudioServer(options = {}) {
       `http://127.0.0.1:${currentPort}`,
       `http://localhost:${currentPort}`,
       `http://[::1]:${currentPort}`,
-      "http://127.0.0.1:5438",
-      "http://localhost:5438",
+      ...(!publicOrigin ? ["http://127.0.0.1:5438", "http://localhost:5438"] : []),
       ...(publicOrigin ? [publicOrigin] : []),
     ]);
   }
@@ -140,15 +133,15 @@ export function createStudioServer(options = {}) {
       (req.headers.origin && !allowed.has(req.headers.origin))
     )
       fail(403, "ORIGIN_DENIED", "请从本系统页面执行此操作。");
-    if (!req.headers.origin && !loopback(req.socket.remoteAddress))
+    if (!req.headers.origin && (publicOrigin || !loopback(req.socket.remoteAddress)))
       fail(403, "ORIGIN_REQUIRED", "网络写入必须提供受信任的来源。");
   }
   function session(req) {
     const cookie = req.headers.cookie
       ?.split(";")
       .map((x) => x.trim())
-      .find((x) => x.startsWith("studio_session="))
-      ?.slice(15);
+      .find((x) => x.startsWith(cookieName + "="))
+      ?.slice(cookieName.length + 1);
     if (!cookie || !/^[a-f0-9]{64}$/.test(cookie)) return null;
     return (
       db
@@ -167,6 +160,7 @@ export function createStudioServer(options = {}) {
   function requireSession(req, mutation = false) {
     const active = session(req);
     if (!active) fail(401, "AUTH_REQUIRED", "请先登录，再保存项目或管理报价。");
+    if (active.role !== "admin") fail(403, "ROLE_DENIED", "当前账户没有工作区权限。");
     if (mutation && req.headers["x-csrf-token"] !== active.csrf)
       fail(403, "CSRF_REQUIRED", "会话校验已失效，请刷新页面后重试。");
     return active;
@@ -183,7 +177,7 @@ export function createStudioServer(options = {}) {
     );
     res.setHeader(
       "Set-Cookie",
-      `studio_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_MS / 1000}${secure ? "; Secure" : ""}`,
+      `${cookieName}=${token}; ${cookieScope}; Max-Age=${SESSION_MS / 1000}${secure ? "; Secure" : ""}`,
     );
     return publicSession({ ...user, csrf });
   }
@@ -242,8 +236,15 @@ export function createStudioServer(options = {}) {
       }
       if (pathname.includes("\0") || pathname.includes("\\"))
         fail(400, "INVALID_PATH", "页面地址不正确。");
-      if (basePath !== "/" && pathname.startsWith(basePath))
+      if (basePath !== "/") {
+        if (pathname === basePath.slice(0, -1) && method === "GET") {
+          res.writeHead(308, { Location: basePath });
+          return res.end();
+        }
+        if (!pathname.startsWith(basePath))
+          fail(404, "NOT_FOUND", "当前地址不属于本工作区。");
         pathname = "/" + pathname.slice(basePath.length);
+      }
       if (pathname === "/api/health" && method === "GET")
         return json(res, 200, {
           status: "ok",
@@ -326,7 +327,7 @@ export function createStudioServer(options = {}) {
         );
         res.setHeader(
           "Set-Cookie",
-          `studio_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secure ? "; Secure" : ""}`,
+          `${cookieName}=; ${cookieScope}; Max-Age=0${secure ? "; Secure" : ""}`,
         );
         return json(res, 200, { ok: true });
       }
@@ -460,12 +461,15 @@ export function createStudioServer(options = {}) {
           const catalog = store.catalog();
           if (!project.nodes.length)
             fail(400, "EMPTY_QUOTE", "请先在方案中添加设备，再冻结报价。");
-          const quote = calculateQuote(project, catalog);
+          if (body.expectedCatalogVersion !== undefined && body.expectedCatalogVersion !== catalog.version)
+            fail(409, "CATALOG_CONFLICT", "价格目录已变更，请刷新并核对后再冻结报价。");
+          const quote = checked((p) => calculateQuote(p, catalog), project);
           // Snapshot identifiers are generated by the server; a client cannot overwrite one.
           quote.id = `Q-${Date.now()}-${randomBytes(5).toString("hex")}`;
           quote.issuedAt = new Date().toISOString();
           quote.frozen = true;
           quote.projectVersion = project.version;
+          quote.catalogSnapshotHash = hash(JSON.stringify(catalog));
           quote.projectSnapshotHash = hash(JSON.stringify(project));
           store.transaction(() => {
             db.prepare("INSERT INTO quotes VALUES (?,?,?,?,?,?,?,?)").run(
@@ -556,7 +560,9 @@ export function createStudioServer(options = {}) {
       let info;
       try {
         info = await stat(target);
-      } catch {}
+      } catch (error) {
+        if (!["ENOENT", "ENOTDIR"].includes(error.code)) throw error;
+      }
       if (!info?.isFile()) {
         if (extname(pathname)) fail(404, "NOT_FOUND", "文件不存在。");
         target = resolve(distDir, "index.html");

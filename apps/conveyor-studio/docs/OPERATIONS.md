@@ -50,7 +50,7 @@ npm run backup -- /absolute/path/to/new-backup.sqlite
 
 脚本读取当前 `STUDIO_DATA_DIR`，使用 SQLite Online Backup API 创建一致性副本，再运行 `PRAGMA integrity_check`。目标必须是新文件，不能覆盖已有备份或当前数据库。默认落在实际 `STUDIO_DATA_DIR` 的 `backups/`；未配置数据目录时为应用的 `data/backups/`。
 
-备份包含账户、会话、项目、目录、报价和审计，是敏感业务资料。复制到公司允许的离线或受控存储，按实际保留期轮换；不要上传到公开 GitHub。`npm run backup` 不是定时备份；需要定时任务时由运维在选定主机设置。
+新版备份清空副本中的会话，恢复后必须重新登录。备份包含账户、项目、目录、报价和审计，是敏感业务资料。复制到公司允许的离线或受控存储，按实际保留期轮换；不要上传到公开 GitHub。`npm run backup` 不是定时备份；需要定时任务时由运维在选定主机设置。
 
 ## 4. 恢复演练
 
@@ -72,7 +72,7 @@ npm run backup -- /absolute/path/to/new-backup.sqlite
 
 ## 6. 网络服务（部署说明，未自动部署）
 
-先在本机完成初始化。将 HTTPS 反向代理配置为只服务本应用与 `/api/`，保留服务配置允许的 Host，禁止暴露 `data/` 和源码。设置 `STUDIO_PUBLIC_ORIGIN` 后才使用网络监听。若有子路径，应同时设置构建/启动 `STUDIO_BASE_PATH`，代理还要让根路径 `/api/` 转发到本服务。
+先在本机完成初始化。将 HTTPS 反向代理配置为只服务本应用与 `/api/`，保留服务配置允许的 Host，禁止暴露 `data/` 和源码。设置 `STUDIO_PUBLIC_ORIGIN` 后才使用网络监听。若有子路径，应同时设置构建/启动 `STUDIO_BASE_PATH`，代理完整转发子路径及其下的 `api/`。根路径 `/api/` 留给其他服务。
 
 本次没有安装系统服务、配置域名证书、改防火墙或部署 VPS。部署审批与验证应记录到新的 CHECKPOINT，并包含 HTTPS、cookie、Origin、备份、重启、目标 Windows/浏览器测试。
 

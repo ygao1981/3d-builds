@@ -119,6 +119,37 @@ test("服务：登录、CSRF、版本冲突、不可变报价、价格版本和�
         409,
       );
     });
+    await t.test("子路径拒绝站外路由并隔离会话与数据库", async () => {
+      for (const basePath of ["//", "/../", "/a;Path=/", "/a%2Fb/"])
+        assert.throws(() => createStudioServer({basePath, dataDir,distDir}), /BASE_PATH/);
+      assert.throws(() => createStudioServer({dataDir:join(distDir,"data"),distDir}), /独立目录/);
+      const prefix = "/products/conveyor/";
+      const other = createStudioServer({port:0, dataDir:join(root,"subsite"), distDir, basePath:prefix});
+      try {
+        const address = await other.listen();
+        const origin = "http://127.0.0.1:" + address.port;
+        const url = origin + prefix + "api/";
+        for (const path of ["/api/health","/api/session","/","/products/conveyor-other/api/session"])
+          assert.equal((await fetch(origin + path)).status,404);
+        assert.equal((await fetch(origin + prefix.slice(0,-1), {redirect:"manual"})).status,308);
+        assert.equal((await fetch(url + "health")).status,200);
+        const login = await fetch(url + "setup",{method:"POST",
+          headers:{Origin:origin,"Content-Type":"application/json"},
+          body:JSON.stringify({name:"other",password})});
+        assert.equal(login.status,201);
+        const header = login.headers.get("set-cookie");
+        assert.ok(header.includes("Path=" + prefix + "api/;"));
+        const own = header.split(";")[0];
+        assert.notEqual(own.split("=")[0],cookie.split("=")[0]);
+        assert.equal((await fetch(url+"projects",{headers:{Cookie:cookie}})).status,401);
+        assert.equal((await fetch(url+"projects",{headers:{Cookie:own}})).status,200);
+        assert.equal((await request("/api/projects",{headers:{Cookie:own}})).status,401);
+        other.store.db.prepare("UPDATE users SET role=?").run("revoked");
+        assert.equal((await fetch(url+"projects",{headers:{Cookie:own}})).status,403);
+      } finally {
+        await other.close();
+      }
+    });
     let saved;
     await t.test("项目CRUD拒绝越权和格式错误，保留ID、规范化版本", async () => {
       const project = createProject("starter");
@@ -221,6 +252,15 @@ test("服务：登录、CSRF、版本冲突、不可变报价、价格版本和�
         );
       },
     );
+    await t.test("冻结时显式锁定当前版本，冲突不落库", async () => {
+      const result = await request("/api/quotes", { method:"POST",
+        body:{project:saved,expectedCatalogVersion:"stale"} });
+      assert.equal(result.status,409);
+      assert.equal(result.data.error.code,"CATALOG_CONFLICT");
+      assert.equal((await request("/api/quotes")).data.quotes.length,1);
+      assert.match(frozen.catalogSnapshotHash,/^[a-f0-9]{64}$/);
+      assert.equal(frozen.totalMinor,calculateQuote(frozen.projectSnapshot,DEFAULT_CATALOG).totalMinor);
+    });
     await t.test("价格目录版本隔离，已冻结报价不随新目录变化", async () => {
       const next = structuredClone(DEFAULT_CATALOG);
       next.version += "-test2";
@@ -289,6 +329,7 @@ test("服务：登录、CSRF、版本冲突、不可变报价、价格版本和�
         }
         const backupFile = join(root, "backup.sqlite");
         await app.store.backup(backupFile);
+        await assert.rejects(app.store.backup(backupFile), { code: "EEXIST" });
         const cliBackup = join(root, "cli-backup.sqlite");
         const command = spawnSync(
           process.execPath,
@@ -336,6 +377,8 @@ test("服务：登录、CSRF、版本冲突、不可变报价、价格版本和�
           port: 0,
         });
         try {
+          assert.equal(restored.store.db.prepare("SELECT count(*) AS n FROM sessions").get().n, 0);
+          assert.equal((await request("/api/session")).data.authenticated, true);
           assert.equal(
             restored.store.db.prepare("PRAGMA integrity_check").get()
               .integrity_check,

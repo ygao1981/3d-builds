@@ -44,6 +44,27 @@ function createRandom(seed) {
 }
 const round = (value) => Math.round(value * 1e9) / 1e9;
 
+// A rigid box spans the change of slope. Support its base on the upper
+// envelope of the two end contacts and both break points of the belt.
+function supportPose(node, points, pose, length) {
+  const { landing, rise, length: span } = node.params;
+  if (!rise) return pose;
+  const origin = points[0];
+  const x = Math.hypot(pose.x - origin.x, pose.z - origin.z);
+  const surface = (u) => origin.y + rise * Math.min(1, Math.max(0, (u-landing)/(span-2*landing)));
+  let half = length/2;
+  let gradient = 0;
+  for (let i=0; i<3; i++) {
+    gradient = (surface(x+half)-surface(x-half))/(2*half);
+    half = length / (2*Math.hypot(1,gradient));
+  }
+  let y = pose.y;
+  for (const u of [x-half, x+half, landing, span-landing])
+    if (Math.abs(u-x) <= half + EPSILON)
+      y = Math.max(y,surface(u) - gradient*(u-x));
+  return {...pose, y, pitch: Math.atan(gradient)};
+}
+
 export function createSimulation(projectInput, options = {}) {
   const project = validateProject(projectInput);
   const duration = finite(
@@ -389,13 +410,15 @@ export function createSimulation(projectInput, options = {}) {
     const parcels = [];
     for (const state of states.values())
       for (const parcel of state.parcels) {
-        const pose = samplePath(parcel.route.points, parcel.distance);
+        const pose = supportPose(state.node, parcel.route.points,
+          samplePath(parcel.route.points, parcel.distance), project.simulation.parcelLength);
         parcels.push({
           id: parcel.id,
           nodeId: state.node.id,
           distance: round(parcel.distance),
           position: { x: pose.x, y: pose.y, z: pose.z },
           yaw: pose.yaw,
+          ...(pose.pitch !== undefined ? {pitch:pose.pitch} : {}),
           entryPort: parcel.entryPort,
           exitPort: parcel.exitPort,
           hops: parcel.hops,

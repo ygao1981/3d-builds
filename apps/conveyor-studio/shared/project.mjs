@@ -1,5 +1,5 @@
 import { assetFor, chainOffset } from "./assets.mjs";
-import { DEFAULT_CATALOG, getProduct, validateCatalog } from "./catalog.mjs";
+import { DEFAULT_CATALOG, getProduct, validateCatalog, parameterLimits, checkDimensions } from "./catalog.mjs";
 
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
 const TAU = Math.PI * 2;
@@ -106,27 +106,31 @@ function world(node, x, y, z) {
 }
 function localPorts(node) {
   const { length: l, height: h, width } = node.params;
-  if (node.type === "curve")
+  if (node.type === "curve") {
+    const angle = node.params.turnAngle ?? Math.PI / 2;
+    const dx = l * Math.sin(Math.abs(angle));
+    const dz = Math.sign(angle) * l * (1 - Math.cos(angle));
     return [
       {
         id: "in",
         kind: "input",
-        x: -l / 2,
+        x: -dx / 2,
         y: h,
-        z: -l / 2,
+        z: -dz / 2,
         direction: Math.PI,
         width,
       },
       {
         id: "out",
         kind: "output",
-        x: l / 2,
+        x: dx / 2,
         y: h,
-        z: l / 2,
-        direction: Math.PI / 2,
+        z: dz / 2,
+        direction: angle,
         width,
       },
     ];
+  }
   const ports = [
     {
       id: "in",
@@ -141,7 +145,7 @@ function localPorts(node) {
       id: "out",
       kind: "output",
       x: l / 2,
-      y: h + (node.type === "lift" ? node.params.liftHeight : 0),
+      y: h + (node.type === "lift" ? node.params.liftHeight : (node.params.rise ?? 0)),
       z: 0,
       direction: 0,
       width,
@@ -178,9 +182,10 @@ function validateNode(input, index = 0) {
   );
   const product = getProduct(input.type);
   record(input.position, ["x", "y", "z"], `${label}位置`);
-  record(input.params, Object.keys(product.defaults), `${label}参数`);
+  const limits = parameterLimits(product, input.params);
+  record(input.params, Object.keys(limits), `${label}参数`);
   const params = {};
-  for (const [key, range] of Object.entries(product.bounds)) {
+  for (const [key, range] of Object.entries(limits)) {
     const value =
       input.params[key] === undefined &&
       !["length", "width", "height", "speed"].includes(key)
@@ -194,6 +199,7 @@ function validateNode(input, index = 0) {
       key === "capacity",
     );
   }
+  checkDimensions(params, input.assetId);
   const node = {
     id: identifier(input.id, `${label}ID`),
     type: product.type,
@@ -394,10 +400,16 @@ export function pathFor(node, exitPort = "out", entryPort = "in") {
   const { length: l, height: h } = node.params;
   let points;
   if (node.type === "curve") {
-    points = Array.from({ length: 33 }, (_, index) => {
-      const theta = ((index / 32) * Math.PI) / 2;
-      return [-l / 2 + l * Math.sin(theta), h, l / 2 - l * Math.cos(theta)];
+    const angle = ports[1].direction;
+    const count = Math.ceil(Math.abs(angle) * 64 / Math.PI);
+    points = Array.from({ length: count + 1 }, (_, index) => {
+      const theta = index * Math.abs(angle) / count;
+      return [ports[0].x + l * Math.sin(theta), h,
+        ports[0].z + Math.sign(angle) * l * (1 - Math.cos(theta))];
     });
+  } else if (node.params.rise !== undefined) {
+    const { landing, rise } = node.params;
+    points = [[-l/2,h,0],[-l/2 + landing,h,0],[l/2 - landing,h+rise,0],[l/2,h+rise,0]];
   } else if (node.type === "lift") {
     points = [
       [-l / 2, h, 0],
@@ -466,6 +478,8 @@ export function samplePath(points, requestedDistance) {
         y: a.y + (b.y - a.y) * ratio,
         z: a.z + (b.z - a.z) * ratio,
         yaw: lastYaw,
+        ...(b.y !== a.y && (a.x !== b.x || a.z !== b.z)
+          ? { pitch: Math.atan2(b.y-a.y,Math.hypot(b.x-a.x,b.z-a.z)) } : {}),
       };
     }
     remaining -= length;
@@ -875,7 +889,7 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
         [node.id],
       );
     for (const [key, bound] of Object.entries(product.bounds))
-      if (node.params[key] < bound.min || node.params[key] > bound.max)
+      if (node.params[key] === undefined || node.params[key] < bound.min || node.params[key] > bound.max)
         add(
           "CATALOG_PARAMETER_RANGE",
           "error",
@@ -892,6 +906,8 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
         `“${node.label}”中心线半径不足，转弯内缘需要大于0.05米。请增大半径或减小带宽。`,
         [node.id],
       );
+    if (node.params.landing !== undefined && node.params.landing < project.simulation.parcelLength / 2)
+      add("SHORT_LANDING", "error", "坡道两端水平段过短，请至少预留半件货物长度。", [node.id]);
     if (node.type === "curve" && Math.hypot(
       node.params.length + project.simulation.parcelWidth / 2,
       project.simulation.parcelLength / 2,

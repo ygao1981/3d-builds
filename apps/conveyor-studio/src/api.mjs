@@ -19,7 +19,7 @@ export async function request(path, { method = "GET", body, signal } = {}) {
   if (csrfToken && method !== "GET") headers["X-CSRF-Token"] = csrfToken;
   let response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${import.meta.env.BASE_URL}api${path}`, {
       method,
       headers,
       credentials: "same-origin",
@@ -74,8 +74,8 @@ export const api = {
     }),
   quotes: () => request("/quotes"),
   quote: (id) => request(`/quotes/${encodeURIComponent(id)}`),
-  freezeQuote: (project) =>
-    request("/quotes", { method: "POST", body: { project } }),
+  freezeQuote: (project, expectedCatalogVersion) =>
+    request("/quotes", { method: "POST", body: { project, expectedCatalogVersion } }),
   saveCatalog: (catalog, expectedVersion) =>
     request("/catalog", { method: "PUT", body: { catalog, expectedVersion } }),
 };

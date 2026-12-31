@@ -71,3 +71,38 @@ test("吸附不覆盖第三台设备，弯道检查箱体外角", async () => {
   Object.assign(p.simulation,{parcelWidth:0.55,parcelLength:1.3});
   assert.ok(inspectProject(p).some(i=>i.code==="CURVE_CLEARANCE"));
 });
+
+test("双向弯道世界端口、坡段高差及箱体跨折点支撑", async () => {
+  const {portsFor} = await import("../shared/project.mjs");
+  for (const deg of [-90,-60,-45,-30,30,45,60,90]) {
+    const turnAngle=deg*Math.PI/180;
+    const node=createNode("curve",{rotation:0.2, params:{turnAngle}});
+    const path=pathFor(node), exit=portsFor(node)[1];
+    assert.ok(Math.abs(exit.direction-turnAngle-0.2)<1e-8);
+    for(const key of ["x","y","z"]) assert.ok(Math.abs(path.at(-1)[key]-exit.position[key])<1e-8);
+  }
+  for (const rise of [0.6,-0.4]) {
+    const p=createProject("empty");
+    const belt=createNode("belt",{params:{rise,landing:0.5,length:4,speed:1}});
+    p.nodes=[belt];
+    p.simulation.arrivalPerHour=360;
+    assert.ok(Math.abs(portsFor(belt)[1].position.y-0.8-rise)<1e-8);
+    const sim=createSimulation(p);
+    sim.step(10);
+    let inclined=false;
+    for(let i=0;i<90;i++) {
+      const parcel=sim.step(0.05).parcels[0];
+      if(!parcel) break;
+      if(Math.abs(parcel.pitch)>0.05) inclined=true;
+      for(let k=-10;k<=10;k++) {
+        const x=parcel.position.x+k*0.025*Math.cos(parcel.pitch);
+        const y=parcel.position.y+k*0.025*Math.sin(parcel.pitch);
+        const surface=0.8+rise*Math.min(1,Math.max(0,(x+1.5)/3));
+        assert.ok(y>=surface-1e-7,"穿入输送面");
+      }
+    }
+    assert.ok(inclined);
+  }
+  assert.throws(()=>createNode("belt",{params:{rise:2,landing:1}}));
+  assert.throws(()=>createNode("curve",{params:{turnAngle:0}}));
+});

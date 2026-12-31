@@ -1,4 +1,5 @@
-const DRAFT_KEY = "lisen-conveyor-studio:draft:v1";
+const DRAFT_KEY = "lisen-conveyor-studio:draft:v1" +
+  (import.meta.env.BASE_URL === "/" ? "" : ":" + import.meta.env.BASE_URL);
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 export function readDraft() {

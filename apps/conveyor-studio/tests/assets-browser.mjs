@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import { createServer } from "vite";
-import { mkdir, writeFile } from "node:fs/promises";
+import { basename, resolve } from "node:path";
+import { mkdir, writeFile, readFile } from "node:fs/promises";
 
 const vite = await createServer({
   configFile: false, server: { host:"127.0.0.1", port:0, hmr:false, open:false },
@@ -20,6 +21,35 @@ try {
     contentType:"text/html", body:"<!doctype html><body></body>",
   }));
   await page.goto("http://127.0.0.1:" + vite.httpServer.address().port + "/test-scene");
+  let displays = [];
+  if (process.env.SIMREADY_ROOT) {
+    const manifest = JSON.parse(await readFile("../../works/2026-10-21-airport-baggage/src/src/simready-assets.json","utf8"));
+    const index = {schemaVersion:1, source:manifest.source, models:[]};
+    for (const model of manifest.models) {
+      const file = basename(model.file);
+      index.models.push({...model,file,attribution:manifest.source.creator+" / "+manifest.source.converter});
+      await page.route("**/simready/"+file, route => route.fulfill({
+        contentType:"model/gltf-binary",path:resolve(process.env.SIMREADY_ROOT,model.file),
+      }));
+    }
+    displays = await page.evaluate(async (index) => {
+      const {loadDisplayGlb} = await import("/src/scene/display-glb.mjs");
+      const ids = [];
+      for (const item of index.models) {
+        const result = await loadDisplayGlb(index,item.id);
+        ids.push(result.descriptor.id);
+        result.dispose();
+      }
+      index.models[0].sha256 = "0".repeat(64);
+      try {
+        await loadDisplayGlb(index,ids[0]);
+        throw new Error("invalid fingerprint accepted");
+      } catch (e) {
+        if (!e.message.includes("指纹")) throw e;
+      }
+      return ids;
+    },index);
+  }
   const result = await page.evaluate(async () => {
     const { loadAsset } = await import("/src/scene/assets.mjs");
     const { createMaterials, disposeMaterials, ModelCache } = await import("/src/scene/models.mjs");
@@ -135,6 +165,7 @@ try {
   });
   if (errors.length) throw new Error(errors.join("\n"));
   result.browser = browser.version();
+  result.displays = displays;
   console.log(result);
   await mkdir("test-results",{recursive:true});
   await writeFile("test-results/assets-webgl.json", JSON.stringify(result,null,2));

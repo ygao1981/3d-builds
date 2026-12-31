@@ -44,3 +44,14 @@ disposeMaterials(materials);
 [READ] 只读总览可用 geometry.mjs 的 instanceOverview(groups)，加入返回的 layer；原组保留在场景外持有几何，先 dispose() 总览再归还 ModelCache。批处理只用于静止姿态，不用于逐台编辑或动态平台。三维组件、产品卡片和相机未变。
 
 [RUN] 复测入口 node tests/assets-browser.mjs。检查 20 个精度版本的实际尺寸和端口、升降暂停与随动、滚筒启停、200 台 10 原型混合场景。输出 test-results/assets-webgl.json 及截图。
+
+## 批次 C · 参数和展示资产
+
+新增可选参数（共享域模型、几何、报价和文件）。旧项目省略字段时保持原默认值，含扩展字段的文件要求新版读取。调用 loadAsset 的 params 示例均为合成数据。
+
+- studio.roller 支持 { length: 2.4, rollerPitch: 0.1, rollerDiameter: 0.064 }。辊径和辊距必须同时给出，总长为辊距整数倍，规划最小净隙 0.002 米。显式辊径同时驱动几何、转速和运动标记。
+- studio.curve 支持 { length: 2, turnAngle: -Math.PI/4 }，弧度符号决定左右，支持绝对值 15 至 90 度。长度为中心线半径，原点对准两个端口的中点。为带面弯道，非锥形辊道。
+- studio.belt 支持 { length: 4, rise: 0.6, landing: 0.5 }，长度为水平投影，两端各留 landing 米，rise 为有符号出口高差。货物俯仰依前后接触点计算，折点检查箱底支撑。平带仍使用原长度口径。
+- 对新增配置，目录的 defaults 和 bounds 需同时声明相应可选字段才能匹配价格。前端需给可选字段配中文名、单位和成组编辑，原八项默认目录不变。升降为单轿厢直进直出；连续式、斜口、视觉分离、摆轮转向及完整工程型号仍待型号映射和机械确认。
+- src/scene/display-glb.mjs 的 loadDisplayGlb(index, id, signal) 仅接收部署方信任的 assets:prepare 索引。核验来源、文件字节数及 SHA-256，返回 group、descriptor 和 dispose。第三方静态展示不生成运动和端口，沿用源坐标。需安全上下文及允许 Meshopt 解码的浏览器环境；主站默认未加载，未放宽主站 CSP。
+- [RUN] 设置 SIMREADY_ROOT 后运行 node tests/assets-browser.mjs，在本机 Vite 浏览器测试中按固定版本读取 10 项 GLB、验证错误指纹。未将 GLB 放入公开分支。

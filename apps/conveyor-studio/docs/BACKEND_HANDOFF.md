@@ -1,0 +1,18 @@
+# 输送设计台后端交接 · 2026-12-31
+
+起点 118e522b2cc930ecd770c21837442af782d9e232。后端 feature/conveyor-studio-backend-v2。联调对象为设计台 feature/conveyor-studio-frontend-v2 与独立产品站 feat/conveyor-studio-integration。集成阶段须核对两方提交和 [当前检查点](CHECKPOINT.md)。模型调用见 [资产交接](ASSET_HANDOFF.md)。
+
+## 接口与所有权
+
+- 前端保留所有视觉和交互文件。本分支仅在 engine.mjs 迁出运动层、同步坡段箱体和标签姿态，未改相机、灯光、标签布局和主题。src/api.mjs、storage.mjs 仅处理路径和数据契约。
+- SQLite 结构仍为 v1，每工作区独占一个 STUDIO_DATA_DIR、端口和实例。只开放 admin 的工作区读取与写入。匿名仍可读销售目录、会话状态及健康检查。不得将成本或客户数据放入销售目录。同源前缀仅分开命名，互不信任的应用应使用独立来源。
+- STUDIO_BASE_PATH 在构建和运行时相同，例如 /products/conveyor/。代理完整转发该前缀，API 位于其下的 api/，根 API 不再映射到子路径实例。子路径 Cookie 使用独立名称和 API 路径，草稿键含前缀。旧根目录草稿仍从原根入口读取。迁移前导出项目文件，再从新入口导入。恢复原前缀需重建静态文件并恢复配套服务设置。
+- POST api/quotes 可选传 expectedCatalogVersion。旧调用默认以最新销售目录重算。显式锁定时冲突返回 409 CATALOG_CONFLICT，刷新后核对再提交。快照含项目和目录摘要，价格版本保留在 catalogs。未知价、模型映射或选型范围不符时总价为空。
+- shared/quote.mjs 的 reconcileCpqRequest(request, trustedCatalog) 重算 studio-cpq-request/1。要求原版本目录与新增的 terms、floor；缺字段请重新导出。此校验只判断匹配，不证明发件人身份。现有 CPQ 仍需接收端接入及商业审批，未发往生产。
+- 备份使用独占创建，拒绝覆盖。拷贝通过完整性、外键、版本检查后清空副本会话，恢复时须重新登录。源会话保留。失败产物不用于恢复。流程见 [运行维护](OPERATIONS.md)。
+
+## 核验与限制
+
+[RUN] Windows Node 24.22.3，后端批次 C 的 npm test 61 项通过，构建、20 个模型版本校验与浏览器资产回归通过。根路径与子路径在开发阶段分别执行过原 11 组浏览器流程。联合版本以 TEST_RESULTS.md 为准。未做客户现场、商业、制造、生产 CPQ、真实 GPU 或云 CI 验收。
+
+未自动采用任何未确认的真实价格与设备型号。前端可用独立预览入口消费 instanceOverview；编辑态保留 ModelCache 和逐台命中。新增配置在前端接入前通过接口或新版项目文件使用。

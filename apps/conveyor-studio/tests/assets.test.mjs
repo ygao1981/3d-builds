@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildDirectory, verifyDirectory } from "../scripts/assets.mjs";
+import { disposeGroupGeometry } from "../src/scene/geometry.mjs";
 import { loadAsset } from "../src/scene/assets.mjs";
 import { createMaterials, disposeMaterials, ModelCache } from "../src/scene/models.mjs";
 import { createNode, createProject, inspectProject } from "../shared/project.mjs";
@@ -63,4 +64,50 @@ test("同参数异构设备不共用网格或报价，核准目录按资产匹�
   catalog.products[0].bounds.length.min = 3;
   p.nodes[0].params.length = 2;
   assert.equal(calculateQuote(p,catalog).lines[0].unitMinor, null);
+});
+
+test("CPQ 文件往返按受信目录独立重算，拒绝金额、单位、SKU 和版本漂移", async () => {
+  const { projectToCpqRequest, reconcileCpqRequest } = await import("../shared/quote.mjs");
+  const p = createProject("sorting");
+  Object.assign(p.quote, {freight:1925, installation:293, discountRate:0.031});
+  const quote = calculateQuote(p);
+  const request = JSON.parse(JSON.stringify(projectToCpqRequest(p,quote)));
+  const result = reconcileCpqRequest(request,DEFAULT_CATALOG);
+  assert.deepEqual(result.lines,quote.lines);
+  assert.equal(result.sentToProduction,false);
+  for (const change of [
+    r=>r.budget.totalMinor++, r=>r.terms.freight++, r=>r.project.units.length="mm",
+    r=>r.devices[0].requestedSku="other", r=>r.catalog.version="other",
+    r=>r.devices[0].id=r.devices[1].id, r=>delete r.terms,
+  ]) {
+    const copy=structuredClone(request);
+    change(copy);
+    assert.throws(()=>reconcileCpqRequest(copy,DEFAULT_CATALOG));
+  }
+});
+
+test("定距辊道参数驱动辊数、半径及报价，拒绝缺项和不整除的长度", () => {
+  const m = createMaterials();
+  const params = { length: 2.4, rollerPitch: 0.1, rollerDiameter: 0.064 };
+  const {group,node,descriptor} = loadAsset("studio.roller",m,{params});
+  disposeGroupGeometry(group);
+  assert.equal(descriptor.motion[0].count,24);
+  assert.equal(descriptor.motion[0].radius,0.032);
+  for(const bad of [{rollerPitch:0.1},{rollerDiameter:0.064},
+    {...params,length:2.41},{...params,rollerDiameter:0.1}])
+    assert.throws(()=>createNode("roller",{params:bad}));
+  assert.throws(()=>createNode("belt",{params}));
+  const p = createProject("empty");
+  p.nodes=[node];
+  assert.equal(calculateQuote(p).totalMinor,null);
+  const book = structuredClone(DEFAULT_CATALOG);
+  const line=book.products.find(l=>l.type==="roller");
+  Object.assign(line.defaults,params);
+  for(const key of ["rollerPitch","rollerDiameter"])
+    line.bounds[key]={min:params[key],max:params[key],step:0.001};
+  assert.ok(calculateQuote(p,book).totalMinor>0);
+  p.nodes=[createNode("roller")];
+  assert.equal(calculateQuote(p,book).totalMinor,null);
+  assert.ok(inspectProject(p,book).some(d=>d.code==="CATALOG_PARAMETER_RANGE"));
+  disposeMaterials(m);
 });

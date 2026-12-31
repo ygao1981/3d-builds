@@ -8,7 +8,7 @@ export const variants = Object.freeze({
 });
 export function assetFor(node) {
   const variant = Object.hasOwn(variants, node.assetId) && variants[node.assetId];
-  if (variant && node.type !== variant.type) throw new Error("资产与输送类型不匹配");
+  if ((variant && node.type !== variant.type) || (!variant && node.assetId?.startsWith("studio.") && node.assetId !== "studio." + node.type)) throw new Error("资产与输送类型不匹配");
   return variant || { type: node.type, family: node.type };
 }
 
@@ -17,6 +17,8 @@ export const assetDefinitions = [
   ...Object.entries(variants).map(([id, variant]) => ({ id, ...variant })),
 ];
 
-export const rollerRadius = 0.038;
-export const rollerCount = (length) => Math.max(2, Math.ceil(length / 0.16));
+export function rollerLayout({length, rollerPitch, rollerDiameter}) {
+  const count = rollerPitch ? Math.round(length / rollerPitch) : Math.max(2, Math.ceil(length / 0.16));
+  return { count, radius: (rollerDiameter ?? 0.076) / 2, pitch: length / count };
+}
 export const chainOffset = (width) => width * 0.29;

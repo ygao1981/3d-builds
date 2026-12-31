@@ -74,8 +74,9 @@ export function buildBOM(projectInput, catalogInput = DEFAULT_CATALOG) {
       const { basis, baseMinor, perMeterMinor } = product.pricing;
       const pending =
         mismatch ||
+        Object.keys(node.params).some((key) => !product.bounds[key]) ||
         Object.entries(product.bounds).some(([key, range]) =>
-          node.params[key] < range.min || node.params[key] > range.max) ||
+          node.params[key] === undefined || node.params[key] < range.min || node.params[key] > range.max) ||
         baseMinor === null || (basis === "meter" && perMeterMinor === null);
       const unitMinor = pending
         ? null
@@ -327,6 +328,9 @@ export function projectToCpqRequest(projectInput, quote) {
       to: { ...edge.to },
     })),
     materialFlow: { ...project.simulation },
+    // Additive v1 fields allow the receiver to recompute the budget offline.
+    floor: { ...project.floor },
+    terms: { ...project.quote },
     catalog: {
       version: quote.catalogVersion,
       status: quote.catalogStatus,
@@ -355,4 +359,43 @@ export function projectToCpqRequest(projectInput, quote) {
       "接收端须核对型号映射、工程尺寸、商业价格及审批记录。",
     ],
   };
+}
+
+/** Receiver-side reconciliation. A file never grants order or pricing authority. */
+export function reconcileCpqRequest(request, catalogInput) {
+  const catalog = validateCatalog(catalogInput);
+  const source = request?.project;
+  if (request?.schemaVersion !== "studio-cpq-request/1" ||
+      request.kind !== "requirements-request" ||
+      request.integration?.mode !== "file-exchange" ||
+      request.integration.sentToProduction !== false ||
+      request.requiresCommercialApproval !== true ||
+      source?.units?.length !== "m" || source.units.angle !== "rad" ||
+      source.units.weight !== "kg" || request.budget?.amountUnit !== "minor" ||
+      request.budget.currency !== "CNY" || !Array.isArray(request.devices) ||
+      !request.devices.length || request.devices.length > 200)
+    fail("CPQ 需求类型、单位或设备数量无效");
+  if (!request.terms || !request.floor)
+    fail("旧需求缺少费用或场地信息，请从设计台重新导出后再核价");
+  if (request.catalog?.version !== catalog.version || request.catalog.status !== catalog.status)
+    fail("请使用与需求匹配的目录版本和核准状态");
+  const project = validateProject({
+    schemaVersion: 1, id: source.id, name: source.name, version: source.version,
+    description: source.description, customer: source.customer,
+    createdAt: request.exportedAt, updatedAt: request.exportedAt,
+    nodes: request.devices.map(({ requestedSku, ...node }) => node),
+    connections: request.connections, simulation: request.materialFlow,
+    quote: request.terms, floor: request.floor,
+  });
+  const quoted = calculateQuote(project, catalog, {
+    id: request.budget.quoteId, issuedAt: request.exportedAt,
+  });
+  const expected = projectToCpqRequest(project, quoted);
+  if (request.requestId !== expected.requestId ||
+      expected.devices.some((d,i) => d.requestedSku !== request.devices[i].requestedSku) ||
+      ["catalog","budget"].some((section) => Object.keys(expected[section])
+        .some((key) => expected[section][key] !== request[section][key])))
+    fail("需求型号、目录来源或预算与重算结果不一致，请重新导出");
+  return { requestId: request.requestId, lines: quoted.lines, budget: expected.budget,
+    requiresCommercialApproval: true, sentToProduction: false };
 }

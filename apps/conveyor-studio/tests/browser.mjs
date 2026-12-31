@@ -11,12 +11,13 @@ import { runSimulation } from "../shared/simulation.mjs";
 import { calculateQuote, money } from "../shared/quote.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const output = resolve(root, "test-results/browser");
+const basePath = process.env.STUDIO_BASE_PATH || "/";
+const output = resolve(root, basePath === "/" ? "test-results/browser" : "test-results/browser-prefix");
 await mkdir(output, { recursive: true });
 const temporary = await mkdtemp(join(tmpdir(), "conveyor-browser-"));
-const app = createStudioServer({ dataDir: join(temporary, "data"), port: 0 });
+const app = createStudioServer({ dataDir: join(temporary, "data"), port: 0, basePath });
 const address = await app.listen();
-const base = `http://127.0.0.1:${address.port}`;
+const base = `http://127.0.0.1:${address.port}${basePath}`;
 const report = {
   startedAt: new Date().toISOString(),
   platform: process.platform,
@@ -93,9 +94,8 @@ async function screenshot(name, target = page) {
 }
 async function readDraft() {
   return page.evaluate(
-    () =>
-      JSON.parse(localStorage.getItem("lisen-conveyor-studio:draft:v1"))
-        ?.project,
+    (key) => JSON.parse(localStorage.getItem(key))?.project,
+    "lisen-conveyor-studio:draft:v1" + (basePath === "/" ? "" : ":" + basePath),
   );
 }
 async function draftWhere(predicate, expected) {

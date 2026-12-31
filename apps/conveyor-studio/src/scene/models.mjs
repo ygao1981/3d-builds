@@ -1,4 +1,4 @@
-import { assetFor, chainOffset, rollerCount, rollerRadius } from "../../shared/assets.mjs";
+import { assetFor, chainOffset, rollerLayout } from "../../shared/assets.mjs";
 import * as THREE from "three";
 import {
   pathFor,
@@ -104,6 +104,7 @@ export function modelKey(node, quality = "full") {
     p.width,
     p.height,
     p.liftHeight ?? 0,
+    p.rollerPitch, p.rollerDiameter, p.turnAngle, p.rise, p.landing,
     quality,
   ]);
 }
@@ -279,7 +280,7 @@ function addRun(
     if (chain) batch.box("frame", at.x, at.y - 0.185, 0, 0.08, 0.04, width);
   }
   if (rollers) {
-    const count = rollerCount(distance);
+    const { count, radius: rollerRadius } = rollers;
     for (let i = 0; i < count; i += 1) {
       const at = pointAt(path, (distance * (i + 0.5)) / count);
       batch.cylinder(
@@ -298,9 +299,9 @@ function addRun(
           batch.cylinder(
             "rubber",
             at.x - Math.sin(at.yaw) * offset,
-            at.y - 0.038,
+            at.y - rollerRadius,
             at.z + Math.cos(at.yaw) * offset,
-            0.039,
+            rollerRadius,
             0.025,
             at.yaw,
             8,
@@ -336,7 +337,7 @@ function addRun(
           at.y + 0.012,
           at.z,
           at.yaw,
-          Math.min(width * 0.35, 0.27),
+          Math.min(width * 0.35, 0.27), at.pitch,
         ),
       );
     }
@@ -493,7 +494,7 @@ export function createModel(node, materials, quality = "full") {
   const deckPath = lift ? [path[0], { ...path.at(-1), y: path[0].y }] : path;
   if (!lift) addRun(batch, path, width, {
     family, arrows: family !== "chain",
-    rollers: ["roller", "buffer"].includes(node.type),
+    rollers: ["roller", "buffer"].includes(node.type) && rollerLayout(node.params),
     compact,
     openSide: node.type === "merge" ? -1 : node.type === "diverter" ? 1 : 0,
   });
@@ -583,7 +584,7 @@ export function createModel(node, materials, quality = "full") {
   group.userData.motion = lift
     ? [{ part: "carriage", axis: "+Y", stroke: node.params.liftHeight }]
     : ["roller", "buffer"].includes(family)
-    ? [{ part: "rollers", axis: "Z", radius: rollerRadius, count: rollerCount(length) }]
+    ? [{ part: "rollers", axis: "Z", ...rollerLayout(node.params) }]
     : [{ part: family === "chain" ? "chains" : "belt", axis: "path" }];
   return group;
 }

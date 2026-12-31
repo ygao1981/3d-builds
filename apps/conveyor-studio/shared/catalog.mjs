@@ -189,7 +189,46 @@ const TYPES = Object.freeze([
   "scanner",
   "buffer",
 ]);
+export const rollerBounds = deepFreeze({
+  rollerPitch: { min:0.05, max:0.25, step:0.001 },
+  rollerDiameter: { min:0.03, max:0.1, step:0.001 },
+});
+
+export const optionalBounds = deepFreeze({
+  roller: rollerBounds,
+  belt: {
+    rise: { min:-2, max:6, step:0.01 },
+    landing: { min:0.15, max:5, step:0.01 },
+  },
+  curve: { turnAngle: { min:-Math.PI/2, max:Math.PI/2, step:Math.PI/180 } },
+});
+
+export function parameterLimits(product, params) {
+  const extra = optionalBounds[product.type];
+  return extra && Object.keys(extra).some((key) => Object.hasOwn(params ?? {}, key))
+    ? { ...product.bounds, ...extra } : product.bounds;
+}
+
+export function checkDimensions(params, assetId) {
+  if (params.turnAngle !== undefined && Math.abs(params.turnAngle) < Math.PI / 12)
+    fail("弯道角度绝对值不得低于 15 度");
+  if (params.rise !== undefined) {
+    if (assetId && assetId !== "studio.belt") fail("坡段仅支持通用皮带模型");
+    const span = params.length - 2 * params.landing;
+    if (span <= 0 || Math.abs(params.rise) > span * Math.tan(Math.PI / 6) ||
+        params.height + params.rise < 0.3)
+      fail("请检查水平段长度、出口高度和坡度，规划坡度上限为 30 度");
+  }
+  if (params.rollerPitch === undefined) return;
+  if (params.rollerDiameter + 0.002 > params.rollerPitch + 1e-9)
+    fail("辊距需至少比辊筒直径大 2 毫米");
+  const count = params.length / params.rollerPitch;
+  if (Math.abs(count - Math.round(count)) > 1e-7)
+    fail("定距辊道总长应为辊距的整数倍");
+}
+
 const PARAMS = new Set([
+  ...Object.values(optionalBounds).flatMap(Object.keys),
   "length",
   "width",
   "height",
@@ -343,7 +382,8 @@ export function validateCatalog(input) {
     const engineProduct = catalog.products.find(
       (entry) => entry.type === item.type,
     );
-    const supportedKeys = Object.keys(engineProduct.defaults).sort();
+    const limits = parameterLimits(engineProduct, item.defaults);
+    const supportedKeys = Object.keys(limits).sort();
     if (
       JSON.stringify(Object.keys(item.defaults).sort()) !==
         JSON.stringify(supportedKeys) ||
@@ -374,7 +414,7 @@ export function validateCatalog(input) {
         `${label}.${key}`,
       );
       const integer = key === "capacity";
-      const lower = ["height", "serviceSeconds"].includes(key) ? 0 : 0.001;
+      const lower = limits[key].min;
       const min = number(
         range.min,
         `${label}.${key}.min`,
@@ -390,7 +430,7 @@ export function validateCatalog(input) {
         Math.max(max, 1),
         integer,
       );
-      const hardRange = engineProduct.bounds[key];
+      const hardRange = limits[key];
       if (min < hardRange.min || max > hardRange.max)
         fail(
           `${label}.${key}超出引擎支持范围${hardRange.min}至${hardRange.max}；业务目录只能收紧范围`,
@@ -404,6 +444,7 @@ export function validateCatalog(input) {
         integer,
       );
     }
+    checkDimensions(defaults, item.assetId);
     record(
       item.pricing,
       ["basis", "baseMinor", "perMeterMinor"],

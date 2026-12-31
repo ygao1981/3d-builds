@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { pathFor, pathLength, samplePath } from "../../shared/project.mjs";
-import { assetFor, chainOffset, rollerRadius, rollerCount } from "../../shared/assets.mjs";
+import { assetFor, chainOffset, rollerLayout } from "../../shared/assets.mjs";
 
 const matrixObject = new THREE.Object3D();
 // A single instanced draw call represents roller index marks. Their angular
@@ -40,10 +40,11 @@ export class EquipmentMotion {
           this.entries.push({ id: node.id, path, length, speed, z, width: z ? 0.058 : width * 0.93 });
         continue;
       }
-      const count = rollerCount(length);
+      const { count, radius } = rollerLayout(node.params);
       for (let i = 0; i < count; i += 1) {
         this.entries.push({
           id: node.id,
+          radius,
           ...samplePath(path, (length * (i + 0.5)) / count),
           width: node.params.width,
           speed: node.params.speed,
@@ -73,17 +74,17 @@ export class EquipmentMotion {
       if (entry.path) {
         const at = samplePath(entry.path, (entry.speed * time) % entry.length);
         matrixObject.position.set(at.x, at.y + 0.001, at.z + entry.z);
-        matrixObject.rotation.set(0, -at.yaw, 0);
+        matrixObject.rotation.set(0, -at.yaw, at.pitch ?? 0);
         matrixObject.scale.set(0.014, 0.001, entry.width);
         matrixObject.updateMatrix();
         this.mesh.setMatrixAt(i, matrixObject.matrix);
         continue;
       }
-      const angle = (time * entry.speed) / rollerRadius;
-      const forward = Math.sin(angle) * 0.0385;
+      const angle = (time * entry.speed) / entry.radius;
+      const forward = Math.sin(angle) * (entry.radius + 0.0005);
       matrixObject.position.set(
         entry.x + Math.cos(entry.yaw) * forward,
-        entry.y - rollerRadius + Math.cos(angle) * 0.0385,
+        entry.y - entry.radius + Math.cos(angle) * (entry.radius + 0.0005),
         entry.z + Math.sin(entry.yaw) * forward,
       );
       matrixObject.rotation.set(0, -entry.yaw, -angle);

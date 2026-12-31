@@ -1,12 +1,15 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { normalizeBasePath } from "./shared/base-path.mjs";
+const base = normalizeBasePath(process.env.STUDIO_BASE_PATH);
+
 export default defineConfig({
   plugins: [react()],
-  base: process.env.STUDIO_BASE_PATH || "/",
+  base,
   server: {
     port: 5438,
     strictPort: true,
-    proxy: { "/api": "http://127.0.0.1:5439" },
+    proxy: { [base + "api/"]: `http://127.0.0.1:${process.env.STUDIO_PORT || 5439}` },
   },
   preview: { port: 5438, strictPort: true },
   build: {

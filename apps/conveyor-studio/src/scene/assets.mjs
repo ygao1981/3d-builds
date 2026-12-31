@@ -1,5 +1,5 @@
 import { assetDefinitions } from "../../shared/assets.mjs";
-import { getProduct } from "../../shared/catalog.mjs";
+import { getProduct, optionalBounds } from "../../shared/catalog.mjs";
 import { createNode, portsFor } from "../../shared/project.mjs";
 import { createModel } from "./models.mjs";
 
@@ -18,7 +18,7 @@ export function loadAsset(id, materials, { params = {}, quality = "full" } = {})
   const descriptor = {
     ...spec, version: "2.0.0", quality,
     unit: "m", up: "+Y", forward: "+X", origin: "base-center",
-    bounds: group.userData.machineBounds, editorBounds: group.userData.bounds, parameters: node.params, ranges: product.bounds,
+    bounds: group.userData.machineBounds, editorBounds: group.userData.bounds, parameters: node.params, ranges: { ...product.bounds, ...optionalBounds[spec.type] },
     ports: portsFor(node), motion: group.userData.motion,
     source: "src/scene/models.mjs", license: "MIT", approval: "planning-only",
     uses: ["display", "planning", "simulation"],

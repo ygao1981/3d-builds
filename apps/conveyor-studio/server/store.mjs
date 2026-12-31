@@ -1,4 +1,5 @@
-import { DatabaseSync, backup } from "node:sqlite";
+import { DatabaseSync } from "node:sqlite";
+import { backupStudio } from "./backup.mjs";
 import { mkdirSync, existsSync, chmodSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DEFAULT_CATALOG } from "../shared/catalog.mjs";
@@ -120,12 +121,7 @@ export function openStore(dataDir) {
       }
     },
     async backup(destination) {
-      mkdirSync(dirname(resolve(destination)), {
-        recursive: true,
-        mode: 0o700,
-      });
-      await backup(db, resolve(destination));
-      chmodSync(resolve(destination), 0o600);
+      await backupStudio(db, destination);
     },
     close() {
       db.close();
