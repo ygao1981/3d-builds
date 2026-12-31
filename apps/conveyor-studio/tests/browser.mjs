@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { resolve, join } from "node:path";
+import { resolve, join, sep, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createStudioServer } from "../server/app.mjs";
 import { DEFAULT_CATALOG } from "../shared/catalog.mjs";
 import { validateProject } from "../shared/project.mjs";
 import { runSimulation } from "../shared/simulation.mjs";
-import { calculateQuote, money } from "../shared/quote.mjs";
+import { calculateQuote, money, reconcileCpqRequest } from "../shared/quote.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const basePath = process.env.STUDIO_BASE_PATH || "/";
@@ -168,6 +168,11 @@ try {
       await page.getByTestId("engineering-check").innerText(),
       /通过/,
     );
+    assert.ok(await page.locator('img[src$="lisen-logo.svg"]').first().evaluate(el => el.complete && el.naturalWidth > 0));
+    await page.getByTestId("toggle-labels").click();
+    await page.getByTestId("toggle-scene-theme").click();
+    await page.getByTestId("toggle-scene-theme").click();
+    await page.getByTestId("toggle-labels").click();
     await screenshot("01-planner-desktop");
   });
   await check("八类产品检索、真实加入方案和参数联动", async () => {
@@ -316,6 +321,7 @@ try {
     assert.equal(cpq.integration.sentToProduction, false);
     assert.equal(cpq.devices.length, project.nodes.length);
     assert.equal(cpq.budget.totalMinor, expected.totalMinor);
+    assert.equal(reconcileCpqRequest(cpq, DEFAULT_CATALOG).budget.totalMinor, expected.totalMinor);
     await screenshot("05-quote-desktop");
     await nav("projects");
     exportedProject = JSON.parse(
@@ -478,6 +484,36 @@ try {
     await fallback.getByTestId("quote-page").waitFor();
     await screenshot("09-webgl-fallback", fallback);
     await fallbackContext.close();
+  });
+  if (process.env.LISEN_SITE_ROOT) await check("产品站实页跳转、工作区草稿保护与返回链接", async () => {
+    const directory = resolve(process.env.LISEN_SITE_ROOT);
+    const hub = "http://127.0.0.1:8096";
+    const original = await readDraft();
+    const site = await context.newPage();
+    const errors = [];
+    site.on("pageerror", error => errors.push(error.message));
+    // Serve only static page resources in this test context, without opening a site port.
+    await site.route("**/*", async route => {
+      const url = new URL(route.request().url());
+      const file = resolve(directory, "." + decodeURIComponent(url.pathname));
+      if (url.origin !== hub || !file.startsWith(directory+sep) ||
+          !/^[.](html|css|js|svg|webp|png|jpg|woff2?|ico)$/.test(extname(file)))
+        return route.abort();
+      await route.fulfill({path:file});
+    });
+    await site.goto(hub+"/conveying.html?studio="+encodeURIComponent(base));
+    const link = site.locator('[data-studio-link="view=simulation&template=sorting"]').first();
+    assert.ok((await link.getAttribute("href")).startsWith(base+"?"));
+    const [child] = await Promise.all([context.waitForEvent("page"),link.click()]);
+    child.on("pageerror", error => errors.push(error.message));
+    await child.getByTestId("simulation-page").waitFor();
+    await child.waitForFunction((key) => JSON.parse(localStorage.getItem(key))?.project.nodes.length === 8,
+      "lisen-conveyor-studio:draft:v1" + (basePath === "/" ? "" : ":"+basePath) + ":template:sorting");
+    assert.deepEqual(await readDraft(), original);
+    assert.equal(await child.locator(".nav-hub-link").getAttribute("href"),hub+"/conveying.html");
+    assert.deepEqual(errors,[]);
+    await child.close();
+    await site.close();
   });
   await check("浏览器无未处理异常或控制台错误", async () =>
     assert.deepEqual(report.errors, []),

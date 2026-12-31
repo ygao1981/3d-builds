@@ -1,0 +1,248 @@
+{
+  "sourceDigest": "bade53fb009e41b4e3782b47409e798ef13f77d36f94db37942796843b91ceab",
+  "merge": "f59efa524e62712e7252d4f4a5ea6ed4858cd901",
+  "site": "07727b108925a19adaba8f27ff1b9df549cab0e9",
+  "program": {
+    "tests": 61,
+    "pass": 61,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "root": {
+    "startedAt": "2026-12-31T02:17:38.578Z",
+    "finishedAt": "2026-12-31T02:18:52.908Z",
+    "platform": "win32",
+    "node": "v24.22.3",
+    "browser": "159.0.8154.6",
+    "checks": [
+      {
+        "name": "首屏真实WebGL场景和四设备模板",
+        "status": "PASS",
+        "durationMs": 3369
+      },
+      {
+        "name": "八类产品检索、真实加入方案和参数联动",
+        "status": "PASS",
+        "durationMs": 13190
+      },
+      {
+        "name": "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
+        "status": "PASS",
+        "durationMs": 17301
+      },
+      {
+        "name": "交互仿真、停机恢复、真实货物、完整工况与守恒",
+        "status": "PASS",
+        "durationMs": 4477
+      },
+      {
+        "name": "BOM金额、税费设置、CSV及CPQ文件导出",
+        "status": "PASS",
+        "durationMs": 1719
+      },
+      {
+        "name": "首次管理员、保存项目、刷新恢复和版本递增",
+        "status": "PASS",
+        "durationMs": 12546
+      },
+      {
+        "name": "冻结报价、导入缺价目录、历史快照保持原值",
+        "status": "PASS",
+        "durationMs": 9768
+      },
+      {
+        "name": "项目JSON重新导入并保留完整布局",
+        "status": "PASS",
+        "durationMs": 848
+      },
+      {
+        "name": "390与320窄屏无整页横向溢出，导航可用",
+        "status": "PASS",
+        "durationMs": 6512
+      },
+      {
+        "name": "无WebGL降级提示与项目界面可用",
+        "status": "PASS",
+        "durationMs": 1226
+      },
+      {
+        "name": "产品站实页跳转、工作区草稿保护与返回链接",
+        "status": "PASS",
+        "durationMs": 2845
+      },
+      {
+        "name": "浏览器无未处理异常或控制台错误",
+        "status": "PASS",
+        "durationMs": 0
+      }
+    ],
+    "status": "PASS",
+    "errors": [],
+    "readPixelsWarnings": 4
+  },
+  "prefix": {
+    "startedAt": "2026-12-31T02:16:19.497Z",
+    "finishedAt": "2026-12-31T02:17:35.871Z",
+    "platform": "win32",
+    "node": "v24.22.3",
+    "browser": "159.0.8154.6",
+    "checks": [
+      {
+        "name": "首屏真实WebGL场景和四设备模板",
+        "status": "PASS",
+        "durationMs": 3439
+      },
+      {
+        "name": "八类产品检索、真实加入方案和参数联动",
+        "status": "PASS",
+        "durationMs": 13223
+      },
+      {
+        "name": "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
+        "status": "PASS",
+        "durationMs": 16642
+      },
+      {
+        "name": "交互仿真、停机恢复、真实货物、完整工况与守恒",
+        "status": "PASS",
+        "durationMs": 4118
+      },
+      {
+        "name": "BOM金额、税费设置、CSV及CPQ文件导出",
+        "status": "PASS",
+        "durationMs": 1652
+      },
+      {
+        "name": "首次管理员、保存项目、刷新恢复和版本递增",
+        "status": "PASS",
+        "durationMs": 12437
+      },
+      {
+        "name": "冻结报价、导入缺价目录、历史快照保持原值",
+        "status": "PASS",
+        "durationMs": 12559
+      },
+      {
+        "name": "项目JSON重新导入并保留完整布局",
+        "status": "PASS",
+        "durationMs": 832
+      },
+      {
+        "name": "390与320窄屏无整页横向溢出，导航可用",
+        "status": "PASS",
+        "durationMs": 6777
+      },
+      {
+        "name": "无WebGL降级提示与项目界面可用",
+        "status": "PASS",
+        "durationMs": 1236
+      },
+      {
+        "name": "产品站实页跳转、工作区草稿保护与返回链接",
+        "status": "PASS",
+        "durationMs": 2935
+      },
+      {
+        "name": "浏览器无未处理异常或控制台错误",
+        "status": "PASS",
+        "durationMs": 0
+      }
+    ],
+    "status": "PASS",
+    "errors": [],
+    "readPixelsWarnings": 4
+  },
+  "catalogSha256": "56eb4c4bc9bf0ea410a8f9968ab2eed50265c9ce63d0e252ddaeba5ed0d15655",
+  "webgl": {
+    "dimensions": 20,
+    "parameterChecks": [
+      "roller pitch",
+      "slope decks",
+      "signed arc exits"
+    ],
+    "prototypes": 10,
+    "calls": [
+      2020,
+      101
+    ],
+    "triangles": 182000,
+    "changed": 0,
+    "timings": [
+      [
+        34.3,
+        34.6,
+        33.8,
+        34,
+        34.4
+      ],
+      [
+        29,
+        27.9,
+        26.3,
+        27.1,
+        30.6
+      ]
+    ],
+    "browser": "159.0.8154.6",
+    "displays": [
+      "conveyor_belt_a05",
+      "conveyor_belt_a02",
+      "cart_luggage_platform_a01",
+      "computer_scanner_barcode_b01",
+      "barrier_fence_metal_a02",
+      "pallet_a01",
+      "box_cardboard_a01",
+      "box_cardboard_c02",
+      "box_cardboard_d03",
+      "vehicle_forklift_red_c01"
+    ]
+  },
+  "overviewSha256": "50c59ee04791ce01ccbb4585831e22ce84571d1c8854e62a1254ebc3c96b2871",
+  "domainMs": [
+    {
+      "task": "inspect",
+      "baseline": "8e8199a7a95dc4b24a3a864db9808e8f79e78447",
+      "before": [
+        291.28,
+        341.16,
+        302.03,
+        296.78,
+        299.26,
+        295.76
+      ],
+      "after": [
+        14.68,
+        14.13,
+        15.54,
+        24.76,
+        12.76,
+        13.23
+      ]
+    },
+    {
+      "task": "sparse",
+      "baseline": "8e8199a7a95dc4b24a3a864db9808e8f79e78447",
+      "before": [
+        381.53,
+        383.36,
+        372.12,
+        413.96,
+        361.88,
+        387.27
+      ],
+      "after": [
+        21.17,
+        15.03,
+        18.65,
+        39.64,
+        23.17,
+        15.74
+      ]
+    }
+  ],
+  "singleBeltSeconds": {
+    "analytic": 11.428571428571429,
+    "actual": 11.45
+  }
+}

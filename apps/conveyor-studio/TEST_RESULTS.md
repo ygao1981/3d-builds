@@ -1,5 +1,29 @@
 # 测试与验证结果
 
+## 2026-12-31 集成版
+
+[RUN] 本地 Windows，Node 24.22.3，Chromium 159.0.8154.6，SwiftShader。提交链见 [检查点](docs/CHECKPOINT.md)。[汇总及原始测量](docs/evidence-v2/integration.json) 内 sourceDigest 对应 [源码清单](docs/evidence/source-manifest.json)。下方历史 v1 清单以 118e522 为准。
+
+| 检查 | 实测结果 |
+|---|---|
+| npm test | 61 通过，含原 50 项。涉及端口与资产、堵塞和升降、报价与 CPQ、隔离、备份恢复 |
+| npm run build 及 npm run test:browser | 根路径和 /products/conveyor/ 各 12 组通过。原 11 组及产品站入口。无页面错误，有截图读回性能警告 |
+| node scripts/assets.mjs 后加 --check 复核 | 10 个规划模型各两档，20 张 PNG 逐字一致 |
+| node scripts/prepare-assets.mjs --check | 默认未装可选 GLB。另指定本地资产库核验 10 个固定文件 |
+| node tests/assets-browser.mjs | 实测尺寸、端口、辊顶与间隙、上下坡面、双向出口、升降随动、停机恢复、资源释放。加载 10 个 GLB，拒绝错误指纹 |
+| node scripts/verify-source.mjs | 在源码清单生成后复核 |
+
+从应用目录按锁文件安装。上述命令使用本地兼容 Chromium，可设 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH。浏览器套件自动创建临时数据库和回环端口。LISEN_SITE_ROOT 指向配套产品站根目录，浏览器拦截静态请求加载该版本页面，真实点击进入设计台、验证原草稿和返回链接地址。未设置则仅执行 11 组。STUDIO_BASE_PATH 必须在每次构建和测试中相同。SIMREADY_ROOT 指向固定清单所需本地库，仅用于可选文件检查和 Vite 资产测试。
+
+### 实验及反例
+
+- 使用 node scripts/benchmark-domain.mjs 从 Git 读取 8e8199a。200 台互不连接的弯道，预热后交替六轮。检查中位数 298.02 → 14.405 毫秒。每小时 4 件、900 秒，首件仅在终点到达，含检查的整次求解中位数 382.445 → 19.91 毫秒。不能据此推算满载提升。单段解析出料 11.428571 秒，实测 11.45 秒。
+- 旧曲线改用有符号角后，首轮严格对照检出约 1.5×10⁻¹⁵ 弧度误差。跨版本仅允许位置和偏航角绝对差不超过 10⁻¹² 米或弧度，剔除新增驱动时钟后逐项精确比较。相同新版逐步与跳时测试保留严格相等。
+- [200 台静态总览](docs/evidence-v2/overview.png) 在 800×480、10 个原型、182000 个三角形下，绘制调用从 2020 降至 101。五轮交替绘制含像素读回，中位数 34.3 和 27.9 毫秒。最后一轮差值大于 8 的颜色通道数为 0。未测真实 GPU、持续编辑帧率或现场设备。
+- 只执行本地验证，未执行云 CI、生产部署、真实 CPQ 交易或第三方审计。
+
+## 首版记录（以下保留原有描述，差异以上述更新为准）
+
 - 日期：2026-12-30，Asia/Singapore
 - 证据类型：RUN，本机执行；源码审阅事项另标READ
 - 分支：`feature/conveyor-studio-v1`

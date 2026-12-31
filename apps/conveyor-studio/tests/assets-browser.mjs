@@ -95,6 +95,32 @@ try {
         disposeGroupGeometry(group);
       }
     }
+    const probe = (group,name,x,z=0) => {
+      group.updateMatrixWorld(true);
+      const ray = new THREE.Raycaster(new THREE.Vector3(x,5,z),new THREE.Vector3(0,-1,0));
+      return ray.intersectObject(group.getObjectByName(name))[0]?.point.y;
+    };
+    const roller=loadAsset("studio.roller",materials,{params:{length:2.4,rollerPitch:0.1,rollerDiameter:0.064}});
+    for(let i=0;i<24;i++) {
+      const x=-1.15+i*0.1;
+      assert(Math.abs(probe(roller.group,"steel",x)-0.8)<1e-5,"roller crown "+i);
+      if(i<23) assert(!(probe(roller.group,"steel",x+0.05)>0.76),"roller gap");
+    }
+    disposeGroupGeometry(roller.group);
+    for(const rise of [-0.4,0.6]) {
+      const {group}=loadAsset("studio.belt",materials,{params:{length:4,landing:0.5,rise}});
+      for(const [x,t] of [[-1.8,0],[0,0.5],[1.8,1]])
+        assert(Math.abs(probe(group,"belt",x,0.1)-0.8-rise*t)<1e-5,"belt surface");
+      disposeGroupGeometry(group);
+    }
+    for(const turnAngle of [-Math.PI/4,Math.PI/4]) {
+      const {group,descriptor}=loadAsset("studio.curve",materials,{params:{length:2,turnAngle}});
+      const exit = descriptor.ports[1];
+      const v = group.getObjectByName("port-"+exit.id).getWorldPosition(new THREE.Vector3());
+      assert(Math.abs(v.x-Math.sin(Math.abs(turnAngle)))<1e-6 &&
+        Math.abs(v.z-Math.sign(turnAngle)*(1-Math.cos(turnAngle)))<1e-6,"signed arc exit");
+      disposeGroupGeometry(group);
+    }
     const p = createProject("pallet");
     const cache = new ModelCache(materials);
     const models = new Map(p.nodes.map(n=>[n.id,cache.acquire(n,"full")]));
@@ -161,7 +187,7 @@ try {
     assert(cache.entries.size===0,"release");
     disposeMaterials(materials);
     renderer.dispose();
-    return {dimensions,prototypes,calls:[original.calls,batched.calls],triangles:original.triangles,changed,timings};
+    return {dimensions,parameterChecks:["roller pitch","slope decks","signed arc exits"],prototypes,calls:[original.calls,batched.calls],triangles:original.triangles,changed,timings};
   });
   if (errors.length) throw new Error(errors.join("\n"));
   result.browser = browser.version();

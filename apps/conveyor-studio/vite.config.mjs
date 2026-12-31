@@ -4,7 +4,19 @@ import { normalizeBasePath } from "./shared/base-path.mjs";
 const base = normalizeBasePath(process.env.STUDIO_BASE_PATH);
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Keep the public brand image within this mount on nested deployments.
+    // The two existing JSX callers use root-absolute public asset paths.
+    {
+      name: "studio-public-base",
+      enforce: "pre",
+      transform(code, id) {
+        if (base === "/" || !id.endsWith(".jsx") || !code.includes('src="/lisen-logo.svg"')) return;
+        return code.replaceAll('src="/lisen-logo.svg"', 'src="' + base + 'lisen-logo.svg"');
+      },
+    },
+  ],
   base,
   server: {
     port: 5438,

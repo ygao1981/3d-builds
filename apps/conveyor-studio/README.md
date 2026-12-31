@@ -2,18 +2,20 @@
 
 **产品介绍 → 设备选型 → 三维布局 → 物流仿真 → 清单报价 → 保存与交接。**
 
-这是 `3d-builds` 仓库中的独立业务应用。开发分支为 `feature/conveyor-studio-v1`，起点为机场项目分支的提交 `c4600b0519689b2306749142e7c5560f3303872e`。机场页面及原有作品保持原路径。
+这是 `3d-builds` 仓库中的独立业务应用。当前集成分支为 `integration/conveyor-studio-v2`，起点为机场项目分支的提交 `c4600b0519689b2306749142e7c5560f3303872e`。机场页面及原有作品保持原路径。
 
-![三维设计工作台实测截图](docs/evidence/planner-desktop.png)
+[三维资产](docs/ASSET_HANDOFF.md) · [后端与 CPQ](docs/BACKEND_HANDOFF.md) · [检查点](docs/CHECKPOINT.md) · [集成验证](TEST_RESULTS.md)
 
-[产品目录](docs/evidence/catalog-desktop.png) · [仿真结果](docs/evidence/simulation-result.png) · [报价界面](docs/evidence/quote-desktop.png) · [320像素设计界面](docs/evidence/planner-mobile-320.png)
+![三维设计工作台实测截图](docs/evidence-v2/planner-desktop.png)
+
+[产品目录](docs/evidence-v2/catalog-desktop.png) · [仿真结果](docs/evidence-v2/simulation-result.png) · [报价界面](docs/evidence-v2/quote-desktop.png) · [320像素设计界面](docs/evidence-v2/planner-mobile-320.png)
 
 ## 启动
 
 需要 **Node.js 24 LTS** 与 npm。依赖版本已固定在 `package-lock.json`。首次安装需要访问 npm；构建后的日常运行不依赖外部模型、字体、接口或 CDN。
 
 ```bash
-git clone --branch feature/conveyor-studio-v1 --single-branch https://github.com/ygao1981/3d-builds.git
+git clone --branch integration/conveyor-studio-v2 --single-branch https://github.com/ygao1981/3d-builds.git
 cd 3d-builds/apps/conveyor-studio
 npm ci
 npm run build

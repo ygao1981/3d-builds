@@ -1,5 +1,13 @@
 # 资产、代码来源与许可
 
+## 2026-12-31 集成版
+
+[READ] 自建规划原型清单及适用范围见 [资产交接](ASSET_HANDOFF.md)。以 scripts/assets.mjs 生成的目录和当前提交共同标识模型。主站不随包提供私有资料或可选 GLB。第三方展示加载保留原始属性，不能直接参与规划、报价或物流求解。
+
+[RUN] 通过机场项目固定清单复用 10 项展示资产，核实字节数、SHA-256 和浏览器解码。其余本地模型尚未作同等验证。当前采用 Three.js 参数化生成和两档几何，避免每种尺寸单独维护文件。对有来源和单位的制造模型，可再评估 [Blender glTF 导出](https://docs.blender.org/manual/en/5.1/addons/import_export/scene_gltf2.html) 或 [CadQuery](https://cadquery.readthedocs.io/en/stable/classreference.html)。本阶段未将二者加入运行依赖。
+
+## 首版记录（以下保留原有描述，差异以上述更新为准）
+
 - 类型：来源台账 / 许可说明
 - 日期：2026-12-30，Asia/Singapore
 - 证据级别：本仓库代码 READ；测试见 `../TEST_RESULTS.md`

@@ -1,5 +1,10 @@
-const DRAFT_KEY = "lisen-conveyor-studio:draft:v1" +
+const ROOT_KEY = "lisen-conveyor-studio:draft:v1" +
   (import.meta.env.BASE_URL === "/" ? "" : ":" + import.meta.env.BASE_URL);
+// Product-site templates must not replace the user's ordinary workspace draft.
+const query = new URLSearchParams(location.search);
+const template = query.get("template") || query.get("draftTemplate");
+const DRAFT_KEY = ["starter", "sorting", "pallet", "empty"].includes(template)
+  ? ROOT_KEY + ":template:" + template : ROOT_KEY;
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 export function readDraft() {

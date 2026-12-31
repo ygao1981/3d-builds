@@ -55,3 +55,9 @@ disposeMaterials(materials);
 - 对新增配置，目录的 defaults 和 bounds 需同时声明相应可选字段才能匹配价格。前端需给可选字段配中文名、单位和成组编辑，原八项默认目录不变。升降为单轿厢直进直出；连续式、斜口、视觉分离、摆轮转向及完整工程型号仍待型号映射和机械确认。
 - src/scene/display-glb.mjs 的 loadDisplayGlb(index, id, signal) 仅接收部署方信任的 assets:prepare 索引。核验来源、文件字节数及 SHA-256，返回 group、descriptor 和 dispose。第三方静态展示不生成运动和端口，沿用源坐标。需安全上下文及允许 Meshopt 解码的浏览器环境；主站默认未加载，未放宽主站 CSP。
 - [RUN] 设置 SIMREADY_ROOT 后运行 node tests/assets-browser.mjs，在本机 Vite 浏览器测试中按固定版本读取 10 项 GLB、验证错误指纹。未将 GLB 放入公开分支。
+
+## 联合交接
+
+[RUN] 后端交付 6bc4759，前端 10d06a0，合并点 f59efa5。批次 A 至 C 同属 2.0.0 的开发过程，复现最终配方须同时固定提交和 [源码清单](evidence/source-manifest.json)。集成版目录 SHA-256 为 56eb4c4bc9bf0ea410a8f9968ab2eed50265c9ce63d0e252ddaeba5ed0d15655。浏览器增加辊面间隙、上下坡面、左右出口网格复核。[实测明细](evidence-v2/integration.json) 记录对照数据。
+
+[READ] 现有模板和菜单仍使用八种基础输送行为。采用新增机型时保留 loadAsset 返回的 assetId，不可只复制 type。端口箭头高于输送面 0.018 米，业务连接使用 descriptor.ports。第三方展示文件不继承机械参数。

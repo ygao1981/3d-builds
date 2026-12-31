@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "baseRevision": "118e522b2cc930ecd770c21837442af782d9e232",
-  "generatedAt": "2026-12-31T02:14:26.322Z",
+  "generatedAt": "2026-12-31T02:22:14.849Z",
   "digestAlgorithm": "SHA-256",
-  "sourceDigest": "9c42b35f08e6f69bb35f591ee2b0728cead3e8cb94b2285ccaaf98a0fa16bed9",
+  "sourceDigest": "bade53fb009e41b4e3782b47409e798ef13f77d36f94db37942796843b91ceab",
   "files": [
     {
       "path": "../../.github/workflows/conveyor-studio.yml",
@@ -41,6 +41,11 @@
       "sha256": "21dc01e54836a3c701e373722d7545f46700e6c7dc1fbfbce5854507c0b47879"
     },
     {
+      "path": "public/lisen-logo.svg",
+      "bytes": 7806,
+      "sha256": "ba85b5b786d487bd063d23592036d3b2d6ebab452d2d5c8d5a2e93cbe7542673"
+    },
+    {
       "path": "public/simready/index.json",
       "bytes": 351,
       "sha256": "5a23f4da548b78656f432d8598a7ae738c3ef238984a6dd42c523cf9162bd58b"
@@ -57,8 +62,8 @@
     },
     {
       "path": "scripts/benchmark-domain.mjs",
-      "bytes": 2278,
-      "sha256": "f6201c7296499efed5428b4fb8e91e1be0c993fb7e085937023653510c129f4d"
+      "bytes": 2956,
+      "sha256": "9e49eb2467a616afdbfb9bc79e2f93b68cfe89603ea172a136be9945a42a7ccc"
     },
     {
       "path": "scripts/prepare-assets.mjs",
@@ -127,13 +132,13 @@
     },
     {
       "path": "src/App.jsx",
-      "bytes": 75616,
-      "sha256": "a16964bbb63f84962586adb01608fa21fc2da15e95f1d0342b2df38e5d34cdbf"
+      "bytes": 78611,
+      "sha256": "33ff8a3cae5e4a1721b83850e3cc62174f1364e413a149d2afe5e1d2e6eff8bd"
     },
     {
       "path": "src/components/CatalogView.jsx",
-      "bytes": 10878,
-      "sha256": "c58f4ad70d61802317f1fd126b035452e7614f28e613db872e2086f3307275a1"
+      "bytes": 12166,
+      "sha256": "9f16f42fd523d6bbc850950c777cdc1b7e7dda8e59df1f9bfd6a527ad4af1f6d"
     },
     {
       "path": "src/components/PlannerPanels.jsx",
@@ -152,8 +157,8 @@
     },
     {
       "path": "src/components/QuoteView.jsx",
-      "bytes": 12442,
-      "sha256": "a073c639b8fc6e1b7cbd31ddccc0432cd9a52bb958854c1f53fd6da88be032d9"
+      "bytes": 12559,
+      "sha256": "548d3b992994aa2da4588f20e10e075c1d9e2d1d33ba2f90cd2b1d369ecea4da"
     },
     {
       "path": "src/components/SimulationView.jsx",
@@ -182,8 +187,8 @@
     },
     {
       "path": "src/scene/engine.mjs",
-      "bytes": 34864,
-      "sha256": "15aef3b70f75f84dea2760f1f0288a612f6c61064851b6d25b1964403392b4ae"
+      "bytes": 37035,
+      "sha256": "8b6eab7f07eede294237faf996b48a5831c7da2ff4d1c85a145c04368cd7432f"
     },
     {
       "path": "src/scene/geometry.mjs",
@@ -202,23 +207,23 @@
     },
     {
       "path": "src/SceneView.jsx",
-      "bytes": 4570,
-      "sha256": "6704ca348724455eab5cb8a03e658a58b70493284f523109ed9dacd7c7eb9645"
+      "bytes": 4738,
+      "sha256": "e0df249de5506cc2f00718b00fd3be00e48c618f9d4a983db5ee91c3bd5348f3"
     },
     {
       "path": "src/storage.mjs",
-      "bytes": 1835,
-      "sha256": "1d162cf51975f9bbd0dc007db64c04558d5b62a8c395812a1455e01b28e5b94a"
+      "bytes": 2166,
+      "sha256": "fa795d3b9bc3ec5c317fd2b37537fd88681bd1c3e84a0e9cde36cab89cd0e068"
     },
     {
       "path": "src/styles.css",
-      "bytes": 111130,
-      "sha256": "6e5a6a7d3a3d858b8c27192e0a0c51273871a7cfe00a4b3cccc37b294653915d"
+      "bytes": 117280,
+      "sha256": "fdb9b71e770ba3e1373de539c8b014fb6cd5c076d3aed585347a0ecd7b119a60"
     },
     {
       "path": "tests/assets-browser.mjs",
-      "bytes": 8309,
-      "sha256": "222845ff8f2d0edeceee6d6026d08c7dbf24b4e438e671b3fdfcac0208adee73"
+      "bytes": 9794,
+      "sha256": "8d638ae4ffb22ff57904b94ebd9ff58c7c90499d42f4fb5ee9bb7be2f0b7a760"
     },
     {
       "path": "tests/assets.test.mjs",
@@ -227,8 +232,8 @@
     },
     {
       "path": "tests/browser.mjs",
-      "bytes": 18641,
-      "sha256": "2a6941db80e095a3a2681b9fead383af9f402cbc83a8d2135e77c2c4ef75890f"
+      "bytes": 20908,
+      "sha256": "27017ebbd094467acf9fe3ff731916de4c8179e4d94553192af1516b6f2ea3b5"
     },
     {
       "path": "tests/domain.test.mjs",
@@ -252,8 +257,8 @@
     },
     {
       "path": "vite.config.mjs",
-      "bytes": 760,
-      "sha256": "dd01751ece4a2e1e20dcfc5ca7d40e57a40f674b2448130f78d73a7cbddbf784"
+      "bytes": 1219,
+      "sha256": "eb7e4184fb03cb4fb7c7e2624fbf2d6860b285b6a54a8393b9162e915a0607bc"
     }
   ]
 }

@@ -24,19 +24,34 @@ const run = (api) => {
   for (const node of snapshot.nodes) delete node.driveSeconds;
   return snapshot;
 };
+// Signed arc evaluation changes floating point pose at the last few bits.
+// Compare only world pose within 1e-12 m/rad. All other fields stay exact.
+function compare(actual, expected) {
+  if (!actual.parcels) return assert.deepEqual(actual, expected);
+  const copy = structuredClone(actual);
+  assert.equal(copy.parcels.length, expected.parcels.length);
+  copy.parcels.forEach((parcel,i) => {
+    const ref = expected.parcels[i];
+    for (const [a,b,key] of [[parcel,ref,"yaw"], ...["x","y","z"].map(k=>[parcel.position,ref.position,k])]) {
+      assert.ok(Math.abs(a[key]-b[key]) <= 1e-12, "pose " + key);
+      a[key]=b[key];
+    }
+  });
+  assert.deepEqual(copy, expected);
+}
 for (const [task, before, after] of [
   ["inspect",()=>old.inspectProject(p),()=>project.inspectProject(p)],
   ["sparse",()=>run(previous),()=>run(simulation)],
 ]) {
   const results = { task, baseline, before:[], after:[] };
   const reference = before();
-  assert.deepEqual(after(),reference);
+  compare(after(),reference);
   for(let i=0;i<6;i++)
     for (const [key,fn] of (i%2 ? [["after",after],["before",before]] : [["before",before],["after",after]])) {
       const start = performance.now();
       const result = fn();
       results[key].push(Number((performance.now()-start).toFixed(2)));
-      assert.deepEqual(result,reference);
+      compare(result,reference);
     }
   console.log(JSON.stringify(results));
 }
@@ -46,4 +61,4 @@ single.simulation.arrivalPerHour=360;
 const actual = simulation.runSimulation(single,{duration:12}).events.at(-1).time;
 const analytic = 10 + 1 / 0.7;
 assert.ok(actual >= analytic && actual - analytic < simulation.FIXED_STEP);
-console.log({analytic,actual});
+console.log(JSON.stringify({analytic,actual}));

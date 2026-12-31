@@ -1,5 +1,13 @@
 # 架构与接口
 
+## 2026-12-31 集成版
+
+[READ] shared/assets.mjs 定义输送行为与几何族的映射。src/scene/assets.mjs 构建设备并返回同源参数、包围盒、端口和运动定义。共享仿真发布快照，motion.mjs 驱动模型。报价与 CPQ 复算使用同一受信目录。server/backup.mjs 在备份副本上作完整性校验并清空会话。
+
+下表 API 路径均相对 STUDIO_BASE_PATH。工作区使用独占数据目录和端口。子路径按名称、路径分开 Cookie，跨信任域需独立来源。参阅 [运行维护](OPERATIONS.md) 和 [接口更新](BACKEND_HANDOFF.md)。
+
+## 首版记录（以下保留原有描述，差异以上述更新为准）
+
 - 文档类型：实现说明 / 技术参考
 - 日期：2026-12-30，Asia/Singapore
 - 状态：READ；运行证据以 `../TEST_RESULTS.md` 为准

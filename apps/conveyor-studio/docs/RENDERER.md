@@ -1,5 +1,11 @@
 # 三维渲染与编辑器交接
 
+## 2026-12-31 集成版
+
+[READ] engine.mjs 保留前端相机、光照、交互和标签样式。EquipmentMotion 同步驱动时钟与升降行程。多台静态预览可用 [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) 按共享网格和材质合批。编辑器仍独立命中各节点，动态部件不使用静态快照替代。释放顺序、模型参数和实际测量范围见 [资产交接](ASSET_HANDOFF.md)。
+
+## 首版记录（以下保留原有描述，差异以上述更新为准）
+
 - 状态：已实现；几何单元检查及独立 Chromium WebGL 检查已通过。整应用验收以 `../TEST_RESULTS.md` 为准。
 - 日期：2026-12-30，Asia/Singapore。
 - 基线：`c4600b0519689b2306749142e7c5560f3303872e`。
