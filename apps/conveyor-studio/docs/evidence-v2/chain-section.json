@@ -1,0 +1,82 @@
+[
+  {
+    "type": "C",
+    "samples": 20887,
+    "unsupported": 0,
+    "penetrationMm": 0,
+    "linksPerChain": 552,
+    "mm": {
+      "wheelTipEnvelopes": 2.417,
+      "rollerToTeeth": 0.364,
+      "crosspinToInnerChain": 11.5,
+      "crosspinToWheelEnvelope": 16,
+      "outerChainToInnerStub": 22.133,
+      "crosspinToAPin": 110.353,
+      "straightPinControl": -1.964,
+      "crosspinToShoe": 9.522,
+      "solidWheelControl": -24,
+      "crosspinToTeeth": 16.164
+    },
+    "phaseMm": {
+      "wheelTipEnvelopes": 0,
+      "rollerToTeeth": 3429.754,
+      "crosspinToInnerChain": 0,
+      "crosspinToWheelEnvelope": 6029.319,
+      "outerChainToInnerStub": 4374.368,
+      "crosspinToAPin": 7086.787,
+      "straightPinControl": 4999.85,
+      "crosspinToShoe": 2466.426,
+      "solidWheelControl": 2448.926,
+      "crosspinToTeeth": 9167.724
+    },
+    "calls": {
+      "wheelTipEnvelopes": 56,
+      "rollerToTeeth": 7884,
+      "crosspinToInnerChain": 20887,
+      "crosspinToWheelEnvelope": 167096,
+      "outerChainToInnerStub": 167096,
+      "crosspinToAPin": 83548,
+      "straightPinControl": 409032,
+      "crosspinToShoe": 621,
+      "solidWheelControl": 621,
+      "crosspinToTeeth": 1941
+    }
+  },
+  {
+    "type": "Z",
+    "samples": 13974,
+    "unsupported": 0,
+    "penetrationMm": 0,
+    "linksPerChain": 370,
+    "mm": {
+      "wheelTipEnvelopes": 1.448,
+      "rollerToTeeth": 0.327,
+      "crosspinToInnerChain": 11.5,
+      "crosspinToWheelEnvelope": 16,
+      "outerChainToInnerStub": 16.053,
+      "crosspinToTeeth": 16.098,
+      "crosspinToAPin": 74.107,
+      "straightPinControl": -0.445
+    },
+    "phaseMm": {
+      "wheelTipEnvelopes": 0,
+      "rollerToTeeth": 2492.218,
+      "crosspinToInnerChain": 5958.766,
+      "crosspinToWheelEnvelope": 3261.372,
+      "outerChainToInnerStub": 3261.372,
+      "crosspinToTeeth": 6951.727,
+      "crosspinToAPin": 4940.306,
+      "straightPinControl": 6799.733
+    },
+    "calls": {
+      "wheelTipEnvelopes": 25,
+      "rollerToTeeth": 3929,
+      "crosspinToInnerChain": 13974,
+      "crosspinToWheelEnvelope": 69870,
+      "outerChainToInnerStub": 69870,
+      "crosspinToTeeth": 1004,
+      "crosspinToAPin": 69870,
+      "straightPinControl": 25900
+    }
+  }
+]

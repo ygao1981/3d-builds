@@ -1,5 +1,9 @@
 # 三维资产交接 · 2026-12-31
 
+## 2027-01-01 双链三维剖面
+
+[READ] 新增独立 LS-L 三维剖面 1.0。createChainSection 提供 A 内链、B 外链、槽形件、两侧链轮和可剖切组件。使用 lslUp1、lslUp2，保留默认 2.6.1 和产品站。 详见[绕链与干涉验证](CHAIN_SECTION.md)。
+
 ## 2027-01-01 连续式提升机透明侧剖
 
 [READ] studio.lsl 2.6.1。C 型上下两端绕错位轮折返，回升与下卷间距 72 mm。Z 型回程未变。loadAsset、slatPose 和项目格式兼容。规划尺寸未获制造核准。 详见[动作、来源与复测](LIFT_SECTIONS.md)。
