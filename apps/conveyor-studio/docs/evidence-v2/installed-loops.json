@@ -1,0 +1,297 @@
+{
+  "browser": "159.0.4402.78",
+  "lines": {
+    "duplexC": {
+      "events": [
+        {
+          "action": "downstream stop",
+          "wall": 13.36,
+          "simTime": "13.2",
+          "status": [
+            "上升 · 连续输送 · 1 件"
+          ],
+          "parcelCount": "6",
+          "liftView": "section"
+        },
+        {
+          "action": "held",
+          "wall": 19.12,
+          "simTime": "19",
+          "status": [
+            "上升 · 整链等待 · 2 件"
+          ],
+          "parcelCount": "8",
+          "liftView": "section"
+        },
+        {
+          "action": "resume",
+          "wall": 22.44,
+          "simTime": "22.3",
+          "status": [
+            "上升 · 连续输送 · 2 件"
+          ],
+          "parcelCount": "8",
+          "liftView": "section"
+        },
+        {
+          "action": "lap 1",
+          "wall": 40.72,
+          "simTime": "40.6",
+          "status": [
+            "下降 · 连续输送 · 1 件"
+          ],
+          "parcelCount": "8",
+          "liftView": "section"
+        },
+        {
+          "action": "finish",
+          "wall": 46.04,
+          "simTime": "45.85",
+          "status": [],
+          "parcelCount": "8",
+          "liftView": "exterior"
+        }
+      ],
+      "speed": "1",
+      "frames": 1171,
+      "received": 3931,
+      "maxGap": 0.49683690071105957,
+      "duration": 46.84,
+      "sha256": "2d444e5b4bbbd33d392d22ec1ad60233819592f9105354a7c4c9b95564449f92",
+      "performance": {
+        "normal": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 19.896933882347128,
+          "p95": 56.19999998807907,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "exterior",
+          "parcelCount": "8",
+          "simTime": "22.45",
+          "drawCalls": "1090",
+          "triangles": "2265888"
+        },
+        "section": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 19.90723229768265,
+          "p95": 55.69999998807907,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "27.9",
+          "drawCalls": "1024",
+          "triangles": "2230872"
+        },
+        "handoff": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 19.895350456551107,
+          "p95": 56.09999996423721,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "33.3",
+          "drawCalls": "471",
+          "triangles": "2445468"
+        }
+      }
+    },
+    "duplexZ": {
+      "events": [
+        {
+          "action": "downstream stop",
+          "wall": 25.36,
+          "simTime": "25.35",
+          "status": [
+            "上升 · 连续输送 · 2 件"
+          ],
+          "parcelCount": "8",
+          "liftView": "section"
+        },
+        {
+          "action": "held",
+          "wall": 31.04,
+          "simTime": "31",
+          "status": [
+            "上升 · 整链等待 · 3 件"
+          ],
+          "parcelCount": "8",
+          "liftView": "section"
+        },
+        {
+          "action": "resume",
+          "wall": 35.36,
+          "simTime": "35.35",
+          "status": [
+            "上升 · 连续输送 · 3 件"
+          ],
+          "parcelCount": "8",
+          "liftView": "section"
+        },
+        {
+          "action": "lap 1",
+          "wall": 68.16,
+          "simTime": "68.15",
+          "status": [
+            "下降 · 连续输送 · 3 件"
+          ],
+          "parcelCount": "8",
+          "liftView": "section"
+        },
+        {
+          "action": "finish",
+          "wall": 73.44,
+          "simTime": "73.35",
+          "status": [],
+          "parcelCount": "8",
+          "liftView": "exterior"
+        }
+      ],
+      "speed": "1",
+      "frames": 1857,
+      "received": 6264,
+      "maxGap": 0.5029609203338623,
+      "duration": 74.28,
+      "sha256": "af33115d94221cab39b2aa8e3217c1e37ff091e1d001c906d92d9934a7fcd412",
+      "performance": {
+        "normal": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 20.115915473417036,
+          "p95": 56.30000001192093,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "exterior",
+          "parcelCount": "8",
+          "simTime": "22.4",
+          "drawCalls": "853",
+          "triangles": "1307342"
+        },
+        "section": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 19.91040318566451,
+          "p95": 54.799999952316284,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "27.8",
+          "drawCalls": "809",
+          "triangles": "1284350"
+        },
+        "handoff": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 19.919128338896588,
+          "p95": 55.89999997615814,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "33.2",
+          "drawCalls": "509",
+          "triangles": "1909518"
+        }
+      }
+    }
+  },
+  "playback": {
+    "browser": "159.0.4402.78",
+    "results": [
+      {
+        "file": "studioC.mp4",
+        "ended": true,
+        "duration": 46.84,
+        "totalVideoFrames": 1171,
+        "droppedVideoFrames": 1
+      },
+      {
+        "file": "studioZ.mp4",
+        "ended": true,
+        "duration": 74.28,
+        "totalVideoFrames": 1857,
+        "droppedVideoFrames": 0
+      }
+    ]
+  },
+  "contact": [
+    {
+      "key": "duplexC",
+      "frames": 807,
+      "poses": 767,
+      "balanced": 767,
+      "completed": 1,
+      "failures": {}
+    },
+    {
+      "key": "duplexZ",
+      "frames": 1409,
+      "poses": 1369,
+      "balanced": 1369,
+      "completed": 1,
+      "failures": {}
+    }
+  ],
+  "cartons": [
+    {
+      "key": "duplexC",
+      "heldSeconds": 15.65,
+      "blockedAfter": "duplexC_03",
+      "pairs": 94108,
+      "min": 0.19999999999999973,
+      "when": 10.8,
+      "overlap": 0,
+      "maxJump": 0.032500000000007745,
+      "laps": 25,
+      "boxes": 8
+    },
+    {
+      "key": "duplexC",
+      "heldSeconds": 15.9,
+      "blockedAfter": "duplexC_06",
+      "pairs": 94108,
+      "min": 0.19999999999999973,
+      "when": 10.8,
+      "overlap": 0,
+      "maxJump": 0.032500000000007745,
+      "laps": 25,
+      "boxes": 8
+    },
+    {
+      "key": "duplexZ",
+      "heldSeconds": 15.75,
+      "blockedAfter": "duplexZ_03",
+      "pairs": 94108,
+      "min": 0.1999999999999999,
+      "when": 28.05,
+      "overlap": 0,
+      "maxJump": 0.032500000000007745,
+      "laps": 16,
+      "boxes": 8
+    },
+    {
+      "key": "duplexZ",
+      "heldSeconds": 15.75,
+      "blockedAfter": "duplexZ_10",
+      "pairs": 94108,
+      "min": 0.1899402002742996,
+      "when": 58.65,
+      "overlap": 0,
+      "maxJump": 0.032500000000007745,
+      "laps": 16,
+      "boxes": 8
+    }
+  ],
+  "source": "987243430588a08bb7ebaef2f3bca7120171ad59afe365607384f3da8566dc6e"
+}

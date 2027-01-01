@@ -63,7 +63,7 @@ function crownedProfile(a,span,r,strip=false){
   if(!strip)bore(s,0,0,.0035);
   return new T.ExtrudeGeometry(s,{depth:span,bevelEnabled:false,curveSegments:6}).translate(0,0,-span/2);
 }
-export function createChainSection(params){
+export function createChainSection(params,{installed=false}={}){
   const drive=sectionDrive(params),{A,B,inner,outer,reach,p,links,count,half:d,r,q,b,roof,stroke:h,same}=drive;
   const W=params.width/2,n=links*count,L=drive.slats.length;
   const root=new T.Group();root.name="LS-L-section";
@@ -74,9 +74,30 @@ export function createChainSection(params){
     frame:metal(0x70a3bc),tire:metal(0x354452,.12)};
   m.frame.transparent=true;m.frame.opacity=.21;m.frame.depthWrite=false;
   const objects=[];
+  // At line scale the holes are covered by the pin heads. Keep each moving
+  // plate, but omit the bore and bevel passes until the user zooms in.
+  const platesLOD=[];
+  if(installed){
+    const profile=new T.Shape();
+    const w=p/2;
+    profile.moveTo(-w-.0055,0);
+    for(const [x,y] of [[-w,.0059],[w,.0059],[w+.0055,0],[w,-.0059],[-w,-.0059]])profile.lineTo(x,y);
+    profile.closePath();
+    const simple=new T.ExtrudeGeometry(profile,{depth:.0018,bevelEnabled:false}).translate(0,0,-.0009);
+    platesLOD.push({simple});
+  }
   function instances(name,geometry,material,amount){
     const part=new T.InstancedMesh(geometry,m[material],amount);
-    part.name=name;part.frustumCulled=false;part.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    part.name=name;
+    // Individual poses move outside their initial bounds. Cull only if the
+    // entire transfer and return envelope is outside the active camera.
+    if(installed){
+      const low=-b-.16,high=h+roof+.22;
+      const halfX=Math.max(params.length/2,drive.rear+2*q+.12);
+      part.boundingSphere=new T.Sphere(new T.Vector3(0,(low+high)/2,0),
+        Math.hypot(halfX,(high-low)/2,outer+.1));
+    }else part.frustumCulled=false;
+    part.instanceMatrix.setUsage(T.DynamicDrawUsage);
     root.add(part);objects.push(part);return part;
   }
   const mat=new T.Matrix4(),scale=new T.Vector3();
@@ -91,6 +112,7 @@ export function createChainSection(params){
   const centres=new Set();
   for(const [key,path,z] of [["A",A,inner],["B",B,outer]]){
     const plates=instances(key+"-plates",strap(p,.0059,.00295,.0018),key,4*n);
+    if(installed)platesLOD.push({plates,full:plates.geometry});
     const rollers=instances(key+"-bushes",rod(.00445,.008), "gun",2*n);
     const studs=instances(key+"-studs",rod(.00265,.018,8),"bright",2*n);
     for(const w of path.hardware){
@@ -141,16 +163,22 @@ export function createChainSection(params){
   const stub=instances("retainers",rod(.006,.003,6),"bright",4*count);
   const drums=[];
   const head=same?h+roof+r+.09:h+.39,low=-b-.13;
+  const boundary=params.length/2+(installed?0:1.62);
   for(const [y,sign,x0] of [[0,-1,drive.rear+drive.run+.043],
       [h,same?-1:1,(same?-drive.front:drive.rear)+.043]]){
-    for(let j=0;x0+j*.069<params.length/2+1.62;j++)drums.push([sign*(x0+j*.069),y-.026,y?sign:1]);
-    const span=params.length/2+1.62-x0;
+    const span=boundary-x0;
+    const rows=installed?Math.max(1,1+Math.floor((span-.031)/.069)):0;
+    if(installed&&span<.027)throw RangeError("交接辊道长度不足");
+    for(let j=0;installed?j<=rows-1:x0+j*.069<boundary;j++){
+      const step=installed&&rows>1?(span-.031)/(rows-1):.069;
+      drums.push([sign*(x0+j*step),y-.026,y?sign:1]);
+    }
     for(const side of sides){
       const z=side*(W+.011),x=sign*(x0+span/2);
       fixed.box("dark",x,y-.059,z,span,.087,.018);
       fixed.box("steel",x,y-.018,z,span,.005,.019);
       for(const [u,v] of drums)if(v===y-.026)fixed.cylinder("steel",u,v,z,.007,.026,0,6);
-      for(const foot of [x,sign*(params.length/2+1.46)]){
+      for(const foot of installed?[]:[x,sign*(params.length/2+1.46)]){
         fixed.box("frame",foot,(y-.09+low)/2,z,.052,y-.09-low,.052);
         fixed.box("gun",foot,low,z,.092,.025,.084);
       }
@@ -225,10 +253,15 @@ export function createChainSection(params){
   for(const child of root.children)if(![slats,axles,treads,rolls].includes(child))child.position.y-=.01;
   update(0,0);
   const outerLayer=root.children.filter(part=>/^B-(plates|studs|bushes|exit|nose|reverse|lift|feed|base|crown|rear)/.test(part.name));
-  return {root,drive,update,cut(inside){
+  function detail(close){
+    if(installed)for(const {plates,full} of platesLOD.slice(1))plates.geometry=close?full:platesLOD[0].simple;
+  }
+  return {root,drive,update,detail,cut(inside){
     for(const part of outerLayer)part.visible=!inside;
     bearingGroup.visible=!inside;
   },dispose(){
+    detail(true);
+    platesLOD[0]?.simple.dispose();
     disposeGroupGeometry(root);
     for(const material of Object.values(m))material.dispose();
   }};

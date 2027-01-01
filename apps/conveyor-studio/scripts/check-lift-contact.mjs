@@ -67,12 +67,22 @@ function check(key,asset){
   if(sections)for(const node of p.nodes)node.params.speed=.32;
   const sim=createSimulation(p,{eventLimit:0});
   const materials=createMaterials(),cache=new ModelCache(materials),motion=new EquipmentMotion(new T.Scene());
-  const models=new Map(p.nodes.map(n=>[n.id,cache.acquire(n,"full")]));
-  const meshes=[];
+  const models=new Map(p.nodes.map(n=>[n.id,cache.acquire(n,installed&&n.assetId==="studio.lsl"?"working":"full")]));
+  const meshes=[],bounds=new Map(),owners=new Map();
   for(const n of p.nodes){
     const g=models.get(n.id);
     g.position.copy(n.position);g.rotation.y=-n.rotation;
-    g.traverseVisible(m=>{if(m.isMesh&&!m.userData.portId&&m.name!=="flow")meshes.push(m);});
+    g.updateMatrixWorld(true);
+    g.traverseVisible(m=>{
+      if(!m.isMesh||m.userData.portId||m.name==="flow")return;
+      meshes.push(m);
+      if(installed){
+        // Bound fixed equipment by module. A moving lift always retains
+        // the entire stroke and all carrier positions in this broad phase.
+        if(!bounds.has(g))bounds.set(g,new T.Box3().setFromObject(g).expandByScalar(.1));
+        bounds.set(m,bounds.get(g));owners.set(m,n.id);
+      }
+    });
   }
   motion.setProject(p,models);
   const {parcelLength:l,parcelWidth:w}=p.simulation;
@@ -83,29 +93,36 @@ function check(key,asset){
     failures[type].count++;
   }
   try{
-    for(let i=0;i<(sections?940:asset?1200:520);i++){
+    for(let i=0;i<(installed?2000:sections?940:asset?1200:520);i++){
+      if(installed&&i===250)sim.setBlocked(p.nodes[3].id,true);
+      if(installed&&i===(key==="duplexC"?440:790))sim.setBlocked(p.nodes[3].id,false);
       const t=sim.step(0.05);
       frames++;
       motion.update(t);
       for(const g of models.values())g.updateMatrixWorld(true);
+      if(installed&&t.metrics.laps>0)break;
       for(const box of t.parcels){
+        if(installed&&box.id!=="parcel_1")continue;
+        const drive=models.get(box.nodeId).driveUnit;
+        const pos=drive?drive.cargo(box.distance,new T.Vector3()):box.position;
+        const candidates=installed?meshes.filter(m=>bounds.get(m).distanceToPoint(pos)<.6):meshes;
         if(asset){
           const n=p.nodes.find(n=>n.id===box.nodeId);
           if(n.id==="unit")paths.add(box.entryPort+"-"+box.exitPort);
         }
         poses++;
         relative.makeRotationFromEuler(new T.Euler(0,-box.yaw,box.pitch??0))
-          .setPosition(box.position.x,box.position.y,box.position.z).invert();
+          .setPosition(pos.x,pos.y,pos.z).invert();
         const volume=new T.Box3(new T.Vector3(-l/2+0.001,0.001,-w/2+0.001),
           new T.Vector3(l/2-0.001,Math.min(0.45,Math.max(0.16,w*0.65))-0.001,w/2-0.001));
-        for(const m of meshes)if(hits(m,volume))report("intrusion:"+m.name,t,box);
+        for(const m of candidates)if(hits(m,volume))report("intrusion:"+m.name+(installed?"@"+owners.get(m):""),t,box);
         let supported=true;
         for(const axis of ["x","z"])for(const sign of [-1,1]){
           const pad=volume.clone();
           pad.min.y=-0.0015;pad.max.y=0.0005;
           if(sign<0)pad.max[axis]=-0.012;
           else pad.min[axis]=0.012;
-          if(meshes.some(m=>hits(m,pad)))continue;
+          if(candidates.some(m=>hits(m,pad)))continue;
           supported=false;
           const unit=p.nodes[0];
           const {rise,length,landing}=unit.params;
@@ -123,7 +140,7 @@ function check(key,asset){
       }
     }
     if(asset&&paths.size!==portsFor(p.nodes[0]).length-1)throw Error("Incomplete routes: "+key);
-    return {key,...(asset?{paths:[...paths],pivots}:{}),frames,poses,balanced,completed:sim.snapshot().metrics.completed,failures};
+    return {key,...(asset?{paths:[...paths],pivots}:{}),frames,poses,balanced,completed:sim.snapshot().metrics.laps??sim.snapshot().metrics.completed,failures};
   }finally{
     motion.dispose();
     for(const g of models.values())cache.release(g);
@@ -132,9 +149,10 @@ function check(key,asset){
 }
 const keys=process.argv.slice(2);
 const results=[];
+const installed=keys[0]==="--installed";
 const catalog=keys[0]==="--catalog",sections=keys[0]==="--sections";
 const selected=keys.slice(1);
-for(const key of sections?["lslUp2","lslUp1"]:catalog?(selected.length?selected:assetDefinitions.map(a=>a.family)):keys.length?keys:Object.keys(liftLines)){
+for(const key of installed?(selected.length?selected:["duplexC","duplexZ"]):sections?["lslUp2","lslUp1"]:catalog?(selected.length?selected:assetDefinitions.map(a=>a.family)):keys.length?keys:Object.keys(liftLines)){
   const item=check(key,catalog?assetDefinitions.find(a=>a.family===key):null);
   results.push(item);
   console.log(JSON.stringify(item));

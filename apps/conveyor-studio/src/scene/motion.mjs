@@ -32,6 +32,10 @@ export class EquipmentMotion {
     this.entries = [];
     for (const node of project.nodes) {
       const group=models.get(node.id);
+      if(group?.driveUnit){
+        this.special.push({node,group});
+        continue;
+      }
       if(group?.userData.cycle){
         this.special.push({node,cycle:group.userData.cycle,group});
         continue;
@@ -111,6 +115,10 @@ export class EquipmentMotion {
     const rotation=new THREE.Matrix4(),steer=new THREE.Matrix4();
     for(const {node,parts,poses,pop,radius,cycle,group} of this.special){
       const state=states.get(node.id);
+      if(group?.driveUnit){
+        group.driveUnit.move(state?.chainTravel??0,state?.trackedCarrier);
+        continue;
+      }
       if(cycle){
         positionTrays(group,state?.chainTravel??0,state?.trackedCarrier);
         continue;

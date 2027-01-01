@@ -40,6 +40,15 @@ export function chainLayout({length, liftHeight:stroke,liftMode=1}) {
     capacity:Math.ceil((stroke+length)/pitch),slats:Math.ceil(2*half/0.048)};
 }
 
+// Short C machines need space outside the second pair of reversing wheels.
+// Keep invalid drafts editable with the planning model and flag the shortfall.
+export function hasSectionSpace(params) {
+  const c=chainLayout(params);
+  if(!c.same)return true;
+  const pitch=c.pitch/(2*Math.round(c.pitch/.038));
+  return params.length/2 >= c.half+28*pitch/Math.PI+.043+.027;
+}
+
 // Transfer rollers stop before the empty curtain. Use the actual first
 // roller centre for the box support check, including the rounded row count.
 export function transferApron({length},{half,radius,turnRadius},upper){

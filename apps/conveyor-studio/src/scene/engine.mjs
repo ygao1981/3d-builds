@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { hasSectionSpace } from "../../shared/lift.mjs";
 import { portsFor } from "../../shared/project.mjs";
 import { applyRenderMode } from "./render-mode.mjs";
 import { floorReflection } from "./floor-reflection.mjs";
@@ -253,7 +254,7 @@ export class ParcelLayer {
     scene.add(this.group);
     this.boxGeometry = new THREE.BoxGeometry(1, 1, 1);
     this.bodyMaterial = new THREE.MeshStandardMaterial({
-      color: "#c59a63",
+      color: "#ffffff",
       roughness: 0.9,
       metalness: 0,
     });
@@ -295,7 +296,7 @@ export class ParcelLayer {
       this.group.add(mesh);
     }
   }
-  update(snapshot, project) {
+  update(snapshot, project, models) {
     const parcels = (snapshot?.parcels || []).filter(
       (parcel) => finitePoint(parcel.position) && Number.isFinite(parcel.yaw),
     );
@@ -309,7 +310,9 @@ export class ParcelLayer {
     for (let i = 0; i < parcels.length; i += 1) {
       const parcel = parcels[i];
       matrixObject.rotation.set(0, -parcel.yaw, parcel.pitch ?? 0);
-      matrixObject.position.copy(parcel.position);
+      const drive=models?.get(parcel.nodeId)?.driveUnit;
+      if(drive)drive.cargo(parcel.distance,matrixObject.position);
+      else matrixObject.position.copy(parcel.position);
       matrixObject.translateY(height / 2);
       matrixObject.scale.set(length, height, width);
       matrixObject.updateMatrix();
@@ -520,11 +523,14 @@ export class ConveyorScene {
         this.height > 0
       ) {
         try {
+          for(const model of this.models.values())if(model.driveUnit)
+            model.driveUnit.unit.detail(this.viewMode==="3d"&&this.camera.position.distanceTo(model.position)<5);
           this.updateLabels();
           // Count shadow, mirror and main passes together.
           this.renderer.info.reset();
           this.renderer.render(this.scene, this.camera);
           this.dirty = false;
+          this.canvas.dataset.simTime = String(this.snapshot?.time??0);
           this.canvas.dataset.drawCalls = String(
             this.renderer.info.render.calls,
           );
@@ -578,6 +584,12 @@ export class ConveyorScene {
     const oldId = this.project?.id;
     if (changed) this.setProject(options.project);
     this.selectedId = options.selectedId || null;
+    if(changed||this.liftSection!==!!options.liftSection){
+      this.liftSection=!!options.liftSection;
+      for(const {driveUnit} of this.models.values())if(driveUnit)driveUnit.housing.visible=!this.liftSection;
+      this.canvas.dataset.liftView=this.liftSection?"section":"exterior";
+      this.renderer.shadowMap.needsUpdate=true;
+    }
     const nextLabels = options.showLabels !== false;
     if (this.showLabels !== nextLabels) {
       this.showLabels = nextLabels;
@@ -604,7 +616,7 @@ export class ConveyorScene {
     this.updateHighlights();
     if (this.snapshot !== options.simulation || changed) {
       this.snapshot = options.simulation;
-      this.parcels.update(this.snapshot, this.project);
+      this.parcels.update(this.snapshot, this.project, this.models);
       this.motion.update(this.snapshot);
       // Cached maps otherwise leave a ghost at the lower stop. Invalidate
       // only on new poses, including empty returns and clearing the last load.
@@ -654,13 +666,36 @@ export class ConveyorScene {
       this.cameraPreset = options.cameraPreset || null;
       this.fit(options.cameraPreset);
     }
+    if (options.focus !== this.focus) {
+      this.focus=options.focus;
+      if(this.focus&&nextView==="3d"){
+        const model=this.models.get(this.focus.id);
+        const lift=model?.driveUnit;
+        if(lift){
+          const g=lift.unit.drive;
+          const {landing}=this.focus;
+          const upper=landing==="upper";
+          const x=landing?(upper&&!g.same?.37:-.37):0;
+          const y=landing?(upper?g.stroke:.16):g.stroke/2;
+          const p=lift.body.localToWorld(new THREE.Vector3(x,y,0));
+          const distance=landing?2.32:Math.max(3.6,(g.stroke+1.4)*1.46);
+          const offset=new THREE.Vector3(landing?-.32:-.46,landing?.39:.29,g.same?1:-1).normalize()
+            .multiplyScalar(Math.max(distance,2.7/Math.max(.4,this.width/this.height)))
+            .applyQuaternion(model.quaternion);
+          this.controls.target.copy(p);
+          this.camera.position.copy(p).add(offset);
+          this.camera.lookAt(p);
+          this.controls.update();
+        }else this.fit(this.project.nodes.some(n=>Math.abs(n.params.liftMode)===1)?null:"front");
+      }
+    }
     this.invalidate();
   }
 
   setProject(project) {
     if (!project) return;
     this.project = project;
-    const quality = project.nodes.length > 80 ? "compact" : "full";
+    const compact = project.nodes.length > 80;
     const live = new Set(project.nodes.map((node) => node.id));
     for (const [id, group] of this.models) {
       if (!live.has(id)) {
@@ -671,6 +706,7 @@ export class ConveyorScene {
       }
     }
     for (const node of project.nodes) {
+      const quality = node.assetId==="studio.lsl"&&!compact&&hasSectionSpace(node.params)?"working":compact?"compact":"full";
       let group = this.models.get(node.id);
       if (group && group.userData.cacheKey !== modelKey(node, quality)) {
         this.cache.release(group);
@@ -834,6 +870,7 @@ export class ConveyorScene {
 
   updateHighlights() {
     for (const [id, group] of this.models) {
+      group.getObjectByName("ports").visible=this.editable||!!this.renderMode;
       const selected = id === this.selectedId;
       const highlight = group.getObjectByName("highlight");
       highlight.visible = (!this.renderMode || this.renderMode === "engineering") &&

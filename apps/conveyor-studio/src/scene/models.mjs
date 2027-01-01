@@ -1,3 +1,4 @@
+import { installedLift } from "./installed-lift.mjs";
 import { carriers } from "./carriers.mjs";
 import { junction } from "./junction.mjs";
 import { beltDeck,specialtyRollers } from "./line-parts.mjs";
@@ -500,6 +501,7 @@ export function createModel(node, materials, quality = "full", drop = 0) {
   if(fork)visiblePaths.push(node.type==="merge"?pathFor(normalized,"out","branch"):pathFor(normalized,"branch"));
   const group = fork ? junction(normalized,path,materials,drop,compact,family)
     : skew ? specialtyRollers(normalized,path,materials,drop,compact,family)
+    : family==="lsl"&&quality==="working" ? installedLift(node.params,materials,drop)
     : family==="lsl" ? carriers(node.params,materials,compact,drop)
     : lift ? createLiftAssembly(node.params, materials, compact,family==="lsw",drop)
     : isRoller ? createRollerAssembly(node.params, materials, compact, drop) : batch.finish(materials);
@@ -554,7 +556,8 @@ export function createModel(node, materials, quality = "full", drop = 0) {
     max: bounds.max.toArray(),
   };
   group.userData.path = path;
-  group.userData.motion = family==="lsl" ? [{part:"traySlats",axis:"XY",...group.userData.cycle},
+  group.userData.motion = group.driveUnit ? [{part:"deck",axis:"XY"},{part:"drums",axis:"Z",radius:.026}]
+    : family==="lsl" ? [{part:"traySlats",axis:"XY",...group.userData.cycle},
       {part:"transferRollers",axis:"Z",radius:0.026}]
     : family==="rssa" ? [{part:"tyres",axis:"Y",angle:node.params.branchAngle}]
     : family==="dsyz" ? [{part:"crossBelts",axis:"+Y",stroke:0.018}]
@@ -579,6 +582,12 @@ export class ModelCache {
   }
   acquire(node, quality) {
     const key = modelKey(node, quality);
+    // Live drives own mutable per-chain buffers and cannot be cloned with Object3D.
+    if(quality==="working"&&assetFor(node).family==="lsl"){
+      const group=createModel(node,this.materials,quality,floorDrop(node));
+      group.userData.cacheKey=key;
+      return group;
+    }
     let entry = this.entries.get(key);
     if (!entry) {
       entry = {
@@ -593,6 +602,13 @@ export class ModelCache {
     return group;
   }
   release(group) {
+    if(group.driveUnit){
+      const {unit}=group.driveUnit;
+      unit.root.removeFromParent();
+      unit.dispose();disposeGroupGeometry(group);
+      group.removeFromParent();
+      return;
+    }
     const key = group.userData.cacheKey;
     const entry = this.entries.get(key);
     group.traverse((part) => { if (part.isInstancedMesh) part.dispose(); });

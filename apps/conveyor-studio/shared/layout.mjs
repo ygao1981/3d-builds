@@ -144,7 +144,19 @@ export function resizeConnected(input,nodeId,params){
   return validateProject(p);
 }
 
+// One half is repeated with opposite elevation and heading. Z outlets
+// turn around beyond each tower. Offset the lanes so upper supports clear the lower return.
+function continuousHalf(mode){
+  const roller=length=>["lrca",undefined,undefined,{length,speed:.65,rollerPitch:.09}];
+  const bend=sign=>["trcb",undefined,undefined,{turnAngle:sign*Math.PI/2}];
+  const straight=Math.abs(mode)===1;
+  return [roller(straight?1.62:2.16),roller(straight?1.62:2.16),
+    ["lsl",undefined,undefined,{liftHeight:2.4,liftMode:mode,speed:.5}],
+    ...(straight?[roller(1.26),bend(1),bend(1),roller(3.6)]:[])];
+}
 export const recipes={
+  duplexC:{name:"双层循环 · C 型同侧一升一降",arrival:1800,steps:[...continuousHalf(2),...continuousHalf(-2)]},
+  duplexZ:{name:"双层循环 · Z 型贯通一升一降",arrival:1800,steps:[...continuousHalf(1),...continuousHalf(-1)]},
   distribution:{name:"双路供件与摆轮分拣",steps:[
     ["lrca"],["brca"],["lrca",1,"branch"],["mrca",1],["scanner"],["rssa"],["buffer"],["trcb",5,"branch",{turnAngle:-Math.PI/4}],["lrca"]]},
   dock:{name:"斜坡输送与伸缩装车",steps:[["belt"],["sbcb"],["lrca"],["telescopic"]]},
@@ -203,7 +215,7 @@ export function createLine(key,options={}){
       lower.position={x:upper.position.x+0.96,y:0,z:upper.position.z};
     }
   }
-  if(key==="duplex"||key==="duplexReverse"){
+  if(key.startsWith("duplex")){
     if(p.connections.length!==p.nodes.length)throw new Error("双层循环接口未对齐。");
     p.simulation.loopSize=8;
   }

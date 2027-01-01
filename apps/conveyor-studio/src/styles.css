@@ -6656,3 +6656,43 @@ tbody tr:last-child td {
     transition: none;
   }
 }
+
+.lift-views {
+  position:absolute; right:14px; bottom:14px; z-index:4;
+  display:flex; align-items:center; gap:6px; max-width:calc(100% - 24px);
+  padding:5px; border:1px solid #d5e0ec; border-radius:10px;
+  background:rgba(255,255,255,.96); box-shadow:0 3px 12px #152d4514;
+}
+.lift-views select {width:96px; min-width:0; font:inherit; font-size:12px; padding:5px; color:#294158; border:0; background:transparent;}
+.lift-views button {white-space:nowrap;}
+.scene-viewport:has(.lift-views) {container-type:inline-size;}
+@container (width < 660px) {
+  .lift-views {right:7px;bottom:7px;gap:2px;}
+  .scene-guide {display:none;}
+  .lift-views .segmented button {padding:5px 7px;font-size:12px;}
+}
+
+.lift-receiver {
+  position:absolute; top:12px; right:14px; z-index:4; display:flex; align-items:center;
+  gap:10px; background:#fffffff5; font-size:12px; color:#244059; padding:5px 5px 5px 12px;
+  border:1px solid #d5e0ec; border-radius:9px;
+}
+.lift-receiver button {background:#eef4fb;color:#245782;padding:5px 9px;border:none;border-radius:6px;}
+.lift-receiver button[aria-pressed="true"] {background:#ffe9cb;color:#844200;}
+@container (width < 660px) {
+  .simulation-viewport:has(.lift-receiver) .scene-corner-label {display:none;}
+  .lift-receiver {right:7px;top:7px;gap:6px;}
+}
+@media (min-width: 1100px) {
+  .simulation-viewport:has(.lift-views) {height:clamp(380px,50vh,640px);}
+}
+
+.sim-scene.is-expanded {
+  position:fixed; inset:0; z-index:70; border-radius:0;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+}
+.sim-scene.is-expanded .simulation-viewport {height:100%;}
+.sim-scene .lift-trace {color:#006f92;font-size:13px;margin-left:12px;}
+@media (max-width: 760px) {
+  .sim-scene .lift-trace {display:none;}
+}

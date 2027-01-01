@@ -126,6 +126,8 @@ export default function SeriesPicker({project,catalog,selectedId,initial,onClose
   const ends=p?portsFor(result.node):[];
   const chain=p&&asset==="studio.lsl"?chainLayout(p):null;
   const steps=recipes[recipe]?.steps;
+  const descent=steps?.findIndex(step=>step[3]?.liftMode<0)??-1;
+  const feedIndex=recipe.startsWith("duplex")?(descent+1)%steps.length:0;
   return <Modal title="设备选型与接驳" subtitle="先选工艺样线，或为当前方案加一台设备。" onClose={onClose}
     footer={<>
       <button className="button" onClick={onClose}>取消</button>
@@ -147,14 +149,14 @@ export default function SeriesPicker({project,catalog,selectedId,initial,onClose
     {steps?<section className="inspector-section">
       <h3>布置顺序</h3>
       {liftLines[recipe]&&<p>入口高 {metres(0.8+liftLines[recipe].feedLevel)} · 出口高 {metres(0.8+(liftLines[recipe].feedLevel?0:steps[1][3].liftHeight))} · 有效宽度 0.8 米</p>}
-      {recipe.startsWith("duplex")&&<p>下层正送，远端上升，上层回送，近端下降接回第 1 台。默认循环 8 箱。</p>}
+      {recipe.startsWith("duplex")&&<p>{recipe==="duplexZ"?"从下降机出口送入，绕过下层弯道后上升，经上层弯道返回下降机。":"下层正送，远端上升，上层回送，近端下降接回第 1 台。"}默认循环 8 箱。</p>}
       {steps.map(([code,anchor,port],i)=>{
         const s=choices["studio."+code];
         return <div className="selected-product" key={i}>
           <ProductSketch type={s.type} assetId={"studio."+code} compact/>
-          <div><h3>{i+1}. {s.name}</h3><small>{i===0?"主线进料":anchor===null?"下层独立进料":port==="branch"?
+          <div><h3>{i+1}. {s.name}</h3><small>{i===feedIndex?"主线进料":anchor===null?"下层独立进料":port==="branch"?
             (steps[anchor][0]==="brca"?"送入第 "+(anchor+1)+" 台的支路入口":"接第 "+(anchor+1)+" 台的分流出口"):
-            "接第 "+(anchor===undefined?i:anchor+1)+" 台的主出口"}</small></div>
+            "接第 "+(anchor===undefined?(i||steps.length):anchor+1)+" 台的主出口"}</small></div>
         </div>;
       })}
       <p className="muted">将整线作为新方案打开。请根据现场复核尺寸、载荷和节拍。</p>

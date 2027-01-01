@@ -1,6 +1,6 @@
 // Planning presets, SI units. No supplier SKU, price or release approval.
 // Asset identity is separate from the eight transport behaviours.
-import {chainLayout,transferApron} from "./lift.mjs";
+import {chainLayout,transferApron,hasSectionSpace} from "./lift.mjs";
 
 const fixedPitch={length:2.4,rollerPitch:0.12,rollerDiameter:0.05};
 function series(code,type,name,guide,params={},limit=50){
@@ -50,6 +50,7 @@ export function seriesProblems(node,load){
   if(key==="studio.lsw"&&Math.abs(p.liftMode)>2&&(p.length<p.width+0.75||p.width<load.parcelLength+0.06))
     warn("SIDE_PORT","直角出料需预留侧方通道，请将机长加至有效宽度加 0.75 米，且有效宽度至少比箱长多 0.06 米。");
   if(key==="studio.lsl"){
+    if(!hasSectionSpace(p))warn("APRON_CLEARANCE","折返链轮外侧没有足够的交接辊道空间，请增加设备长度。");
     const layout=chainLayout(p);
     const {half,radius,capacity,count,same,lead,turnRadius}=layout;
     if(same&&p.liftHeight<2*half+radius+lead+turnRadius+0.12)

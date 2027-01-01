@@ -358,6 +358,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState("3d");
   const [fitToken, setFitToken] = useState(0);
   const [showConnections, setShowConnections] = useState(true);
+  const [liftSection,setLiftSection]=useState(false);
   const [showLabels, setShowLabels] = useState(true);
   const [sceneTheme, setSceneTheme] = useState("light");
   const [cameraPreset, setCameraPreset] = useState(null);
@@ -521,7 +522,7 @@ export default function App() {
     if (!running) return;
     let frame;
     let last = null;
-    let lastPaint = 0;
+    let lastPaint = -1;
     const tick = (time) => {
       const dt =
         last === null
@@ -534,11 +535,10 @@ export default function App() {
           setRunning(false);
           return;
         }
-        engine.step(dt);
-        if (time - lastPaint > 70) {
-          const current = engine.snapshot();
+        const current = engine.step(dt);
+        if (current.time !== lastPaint) {
           setSnapshot(current);
-          lastPaint = time;
+          lastPaint = current.time;
           setSamples((items) =>
             items.length === 0 || current.time - items.at(-1).time >= 1
               ? [
@@ -1313,6 +1313,10 @@ export default function App() {
       editable={editable}
       showConnections={showConnections}
       showLabels={editable ? showLabels : false}
+      liftSection={liftSection}
+      onLiftSection={setLiftSection}
+      onToggleReceiver={editable ? undefined : toggleBlocked}
+      onLiftView={()=>setViewMode("3d")}
       sceneTheme={sceneTheme}
       cameraPreset={cameraPreset}
     />

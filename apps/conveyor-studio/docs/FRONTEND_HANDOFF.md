@@ -1,5 +1,9 @@
 # Conveyor Studio Frontend v2 → Codex 集成与资产交接文档
 
+## 2027-01-01 双层循环与提升机剖面
+
+本轮获授权在 App、SceneView、SeriesPicker、SimulationView、局部 CSS 和渲染引擎中接入视图与工况。未修改产品网站。liftSection 为当前会话的视图状态，近景按钮指向当前提升机的直接下游。详见[操作和集成](INSTALLED_LOOPS.md)。
+
 ## 2027-01-01 进出料与空返近景
 
 [READ] 集成基线 f88a56f，已核对前端 10d06a0。保留 SeriesPicker 中分组后的 12 条新增样线，以及 SimulationView 的整箱装卸和侧移阶段。仅录制脚本使用跟随机位。未改产品站、主相机和 CSS。 详见 [升降方向样线](LIFT_PORTS.md)。

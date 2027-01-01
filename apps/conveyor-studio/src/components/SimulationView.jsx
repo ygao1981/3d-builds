@@ -8,6 +8,8 @@ import {
   Clock3,
   Gauge,
   Maximize2,
+  Expand,
+  Shrink,
   PackageCheck,
   Pause,
   Play,
@@ -146,6 +148,14 @@ export default function SimulationView({
     : 0;
   const loop=!!project.simulation.loopSize;
   const tracked=snapshot?.parcels.find(p=>p.id==="parcel_1");
+  const trace=tracked?"蓝箱 1 号 · 第 "+(tracked.laps+1)+" 圈 · "+project.nodes.find(n=>n.id===tracked.nodeId)?.label:"等待首箱入线";
+  const [expanded,setExpanded]=React.useState(false);
+  React.useEffect(()=>{
+    if(!expanded)return;
+    const close=e=>{if(e.key==="Escape")setExpanded(false);};
+    window.addEventListener("keydown",close);
+    return ()=>window.removeEventListener("keydown",close);
+  },[expanded]);
   const KPIs = [
     {
       label: loop?"累计回圈":"累计完成",
@@ -237,11 +247,12 @@ export default function SimulationView({
       </div>
       <div className="simulation-content">
         <section className="simulation-main">
-          <div className="sim-scene">
+          <div className={expanded?"sim-scene is-expanded":"sim-scene"}>
             <div className="scene-toolbar">
               <div className="toolbar-title">
                 <span className={`status-dot ${running ? "is-running" : ""}`} />
                 物流运行视图
+                {loop&&expanded&&<span className="lift-trace">{trace}</span>}
               </div>
               <div className="toolbar-actions">
                 <div className="segmented compact">
@@ -263,6 +274,9 @@ export default function SimulationView({
                   label="适应整个方案"
                   onClick={onFit}
                 />
+                <IconButton icon={expanded?Shrink:Expand} data-testid="expand-simulation"
+                  label={expanded?"收起运行视图":"展开运行视图"} aria-expanded={expanded}
+                  onClick={()=>setExpanded(value=>!value)} />
               </div>
             </div>
             <div className="scene-viewport simulation-viewport">
@@ -445,7 +459,7 @@ export default function SimulationView({
                   onChange={e=>onUpdateSettings({loadOnRollers:Number(e.target.checked)})}/> 首尾直线辊道整箱装卸
               </label>}
               {loop&&<p className="field-help" data-testid="loop-trace">
-                回圈不计出库。{tracked?"蓝箱 1 号 · 第 "+(tracked.laps+1)+" 圈 · "+project.nodes.find(n=>n.id===tracked.nodeId)?.label:"等待首箱入线"}
+                回圈不计出库。{trace}
               </p>}
               <NumberField
                 label={loop?"初始装载速率":"需求到达率"}

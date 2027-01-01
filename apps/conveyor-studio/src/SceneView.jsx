@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { hasSectionSpace } from "../shared/lift.mjs";
 import { ConveyorScene } from "./scene/engine.mjs";
 
 const hostStyle = {
@@ -34,6 +35,10 @@ export default function SceneView({
   editable = true,
   showConnections = true,
   showLabels = true,
+  liftSection=false,
+  onLiftSection,
+  onLiftView,
+  onToggleReceiver,
   sceneTheme = "light",
   cameraPreset = null,
   onReady,
@@ -42,6 +47,12 @@ export default function SceneView({
   const engine = useRef(null);
   const latest = useRef(null);
   const [status, setStatus] = useState({ ready: false, loading: true });
+  const [focus, setFocus]=useState(null);
+  const lifts=project.nodes.filter(n=>n.assetId==="studio.lsl"&&hasSectionSpace(n.params));
+  const active=lifts.find(n=>n.id===focus?.id);
+  const receiverId=active&&project.connections.find(c=>c.from.nodeId===active.id)?.to.nodeId;
+  const receiver=receiverId&&simulation?.nodes.find(n=>n.id===receiverId);
+  const state=active&&simulation?.nodes.find(n=>n.id===active.id);
   const [attempt, setAttempt] = useState(0);
   latest.current = {
     project,
@@ -54,6 +65,7 @@ export default function SceneView({
     editable,
     showConnections,
     showLabels,
+    liftSection, focus,
     sceneTheme,
     cameraPreset,
     onReady,
@@ -117,6 +129,7 @@ export default function SceneView({
     editable,
     showConnections,
     showLabels,
+    liftSection, focus,
     sceneTheme,
     cameraPreset,
   ]);
@@ -132,6 +145,36 @@ export default function SceneView({
       data-testid="scene-view"
     >
       <div ref={host} style={hostStyle} />
+      {status.ready&&lifts.length>0&&onLiftSection&&project.nodes.length<=80&&
+        <div className="lift-views" role="group" aria-label="连续式提升机视图">
+          <div className="segmented compact">
+            {[false,true].map(cut=><button key={String(cut)} type="button"
+              data-testid={cut?"lift-section":"lift-exterior"}
+              aria-pressed={liftSection===cut} className={liftSection===cut?"active":""}
+              onClick={()=>onLiftSection(cut)}>{cut?"透明剖面":"外观"}</button>)}
+          </div>
+          <select aria-label="提升机近景" data-testid="lift-focus" value=""
+            onChange={e=>{
+              const {id,landing}=e.target.selectedOptions[0].dataset;
+              onLiftView?.();
+              setFocus({id,landing});
+            }}>
+            <option value="" disabled>查看近景</option>
+            <option value="all">整线总览</option>
+            {lifts.map(n=><optgroup key={n.id} label={(n.params.liftMode<0?"下降":"上升")+" · "+n.label}>
+              <option value={n.id} data-id={n.id}>整机与回程</option>
+              <option value={"upper:"+n.id} data-id={n.id} data-landing="upper">上层交接</option>
+              <option value={"lower:"+n.id} data-id={n.id} data-landing="lower">下层交接</option>
+            </optgroup>)}
+          </select>
+        </div>}
+      {status.ready&&state&&receiver&&onToggleReceiver&&<div className="lift-receiver">
+        <span data-testid="drive-status">{active.params.liftMode<0?"下降":"上升"} · {
+          state.blocked?"本机停机":state.chainStopped?"整链等待":state.occupancy?"连续输送":"空板循环"
+        } · {state.occupancy} 件</span>
+        <button type="button" data-testid="receiver-toggle" aria-pressed={receiver.blocked}
+          onClick={()=>onToggleReceiver(receiverId)}>{receiver.blocked?"恢复下游":"模拟下游停机"}</button>
+      </div>}
       {!status.ready && (
         <div
           style={overlayStyle}

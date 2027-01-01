@@ -174,13 +174,29 @@ export async function reviewSelection({page,base,basePath,output,download,report
     await by("simulation-speed").selectOption("5");
     if(p.simulation.loopSize){
       const select=id=>page.locator("#blocked-device").selectOption(id);
+      const detailed=key==="duplexC"||key==="duplexZ";
+      if(detailed){
+        const canvas=page.locator('canvas[data-scene="conveyor"]');
+        await click("expand-simulation");
+        for(const mode of ["section","exterior","section"]){
+          await click("lift-"+mode);
+          await page.waitForFunction(m=>document.querySelector('canvas[data-scene="conveyor"]')?.dataset.liftView===m,mode);
+        }
+        await by("lift-focus").selectOption("upper:"+p.nodes[2].id);
+        assert.equal(await canvas.count(),1);
+        await page.keyboard.press("Escape");
+      }
       await click("simulation-play");
       await select(p.nodes[3].id);await click("simulation-block");
       await select(p.nodes[2].id);
       await by("lift-status").filter({hasText:"等待出料"}).waitFor();
+      if(detailed){
+        assert.match(await by("drive-status").innerText(),/整链等待/);
+        assert.equal(await by("receiver-toggle").getAttribute("aria-pressed"),"true");
+      }
       await snap(key+"-held");
       await select(p.nodes[3].id);await click("simulation-block");
-      await select(p.nodes[5].id);
+      await select(p.nodes.find(n=>n.params.liftMode<0).id);
       await by("loop-trace").filter({hasText:"第 2 圈"}).waitFor({timeout:22000});
       await snap(key+"-restart");
       await click("simulation-reset");
