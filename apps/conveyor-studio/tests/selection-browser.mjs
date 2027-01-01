@@ -100,6 +100,19 @@ export async function reviewSelection({page,base,basePath,output,download,report
   await by("series-choice").selectOption("studio.lsl");
   await by("series-port").selectOption("-1");
   await by("place-height").fill("0.65");
+  for(const [asset,modes] of [["studio.lsw",[1,-1,2,-2,3,-3,4,-4]],["studio.lsl",[1,-1,2,-2]]]){
+    await by("series-choice").selectOption(asset);
+    assert.equal(await by("place-liftMode").locator("option").count(),modes.length);
+    for(const mode of modes){
+      await by("place-liftMode").selectOption(String(mode));
+      await preview.waitFor();
+      assert(await by("place-series").isEnabled());
+      const values=(await by("placement-summary").innerText()).match(/[0-9.]+/g).slice(-2).map(Number);
+      assert.equal(values[0]>values[1],mode<0);
+    }
+  }
+  await by("place-liftMode").selectOption("1");
+  await by("place-height").fill("0.65");
   const defaultLift=await pixels();
   await by("place-liftHeight").fill("6.5");
   assert(await by("place-series").isDisabled());
@@ -125,8 +138,32 @@ export async function reviewSelection({page,base,basePath,output,download,report
     await page.waitForFunction(([k,name])=>JSON.parse(localStorage.getItem(k)).project.name===name,[draftKey,r.name]);
     const p=await draft(r.steps.length);
     assert.deepEqual(inspectProject(p).filter(i=>i.severity!=="info").map(i=>i.code),
-      key==="duplex"?["DISCONNECTED_COMPONENTS"]:[]);
+      key==="parallel"?["DISCONNECTED_COMPONENTS"]:[]);
     await page.waitForFunction(n=>document.querySelector('canvas[data-scene="conveyor"]')?.dataset.nodeCount===String(n),p.nodes.length);
+    if(key==="duplex"){
+      await page.getByRole("button",{name:/方案设备/}).click();
+      await click("select-node-1");
+      await click("delete-selected");
+      const gap=await draft(5);
+      assert.deepEqual(gap.nodes,p.nodes.filter((_,i)=>i!==1));
+      assert.equal(gap.connections.length,4);
+      assert(inspectProject(gap).some(i=>i.code==="LOOP_OPEN"));
+      await snap("gap");
+      await click("undo");
+      assert.deepEqual((await draft(6)).connections,p.connections);
+      await click("redo");
+      await draft(5);
+      await click("select-node-0");
+      await page.getByRole("button",{name:"标准设备"}).click();
+      await click("open-series");
+      await click("place-series");
+      const fixed=await draft(6);
+      assert.equal(fixed.connections.length,6);
+      assert(!inspectProject(fixed).some(i=>i.severity==="error"));
+      await click("undo");await draft(5);
+      await click("undo");await draft(6);
+      report.deleteAndRepair=true;
+    }
     await snap(key);
     await writeFile(output+"/"+key+".json",JSON.stringify(p,null,2));
     report.gpu??=await page.locator('canvas[data-scene="conveyor"]').first().evaluate(c=>{
@@ -135,6 +172,19 @@ export async function reviewSelection({page,base,basePath,output,download,report
     });
     await click("open-simulation");
     await by("simulation-speed").selectOption("5");
+    if(p.simulation.loopSize){
+      const select=id=>page.locator("#blocked-device").selectOption(id);
+      await click("simulation-play");
+      await select(p.nodes[3].id);await click("simulation-block");
+      await select(p.nodes[2].id);
+      await by("lift-status").filter({hasText:"等待出料"}).waitFor();
+      await snap(key+"-held");
+      await select(p.nodes[3].id);await click("simulation-block");
+      await select(p.nodes[5].id);
+      await by("loop-trace").filter({hasText:"第 2 圈"}).waitFor({timeout:22000});
+      await snap(key+"-restart");
+      await click("simulation-reset");
+    }
     if(key==="continuous"){
       const select=id=>page.locator("#blocked-device").selectOption(id);
       await click("simulation-play");
@@ -157,14 +207,14 @@ export async function reviewSelection({page,base,basePath,output,download,report
     if(key==="distribution"&&process.argv.includes("--video"))await record(page,report,output);
     await click("simulation-finish");
     const {metrics:m}=runSimulation(p);
-    await page.waitForFunction(n=>Number(document.querySelector('[data-testid="metric-completed"]')?.textContent.replace(/[^\d]/g,""))===n,m.completed);
+    await page.waitForFunction(n=>Number(document.querySelector('[data-testid="metric-completed"]')?.textContent.replace(/[^\d]/g,""))===n,m.laps??m.completed);
     await click("nav-quote");
     const request=JSON.parse(await download(()=>click("export-cpq"),key+".json"));
     const checked=reconcileCpqRequest(request,DEFAULT_CATALOG);
     assert.equal(checked.budget.totalMinor,null);
     assert.deepEqual(request.devices.map(d=>d.assetId),p.nodes.map(n=>n.assetId));
     report.cases[key]={nodes:p.nodes.length,links:p.connections.length,metrics:m,pending:checked.budget.pendingCount};
-    console.log(key,m.completed);
+    console.log(key,m.laps??m.completed);
     await click("nav-planner");
   }
   await click("open-series");

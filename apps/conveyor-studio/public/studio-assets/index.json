@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "0ef842e7f500bcd8acaf29114f51af4ce0b9610942e17335147861c0d4723450",
+  "sourceDigest": "502c5cd3fe3fd0988310df3c51c70a71089f607b9a8ca60af5cb3106e93b5b71",
   "width": 768,
   "height": 480,
   "assets": [
@@ -139,14 +139,14 @@
     },
     {
       "id": "studio.lsw",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "file": "studio.lsw.webp",
       "recipe": "b1bcaa8e10ce9f1d7de606eb2ca5a6d4a05f2a562b04154247efb27bf8a0afbc",
       "sha256": "e3cdf5b6e7be3029a79d28995d2f5d94dfc6fd9e7c41505129a5e3654052e9b5"
     },
     {
       "id": "studio.lsl",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "file": "studio.lsl.webp",
       "recipe": "8d1c5b6330c929838244faf3547fa1d4e26fca1fbb42187299ee31aea986a063",
       "sha256": "b13637a966c856ff3f75d6091f6ee752c75a4380ddaf66668d39a97a132609f6"

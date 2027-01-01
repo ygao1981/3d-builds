@@ -9,7 +9,7 @@ const radius = 0.078;
 const axial = (r, depth, n) =>
   new THREE.CylinderGeometry(r,r,depth,n).rotateX(Math.PI/2);
 
-function platform(group, materials, { length, width, height:h }, compact) {
+function platform(group, materials, { length, width, height:h }, compact, shift, side) {
   const b = new GeometryBatch();
   const edge = width/2, r = 0.032;
   const count = Math.ceil(length/0.105), pitch = length/count;
@@ -17,21 +17,29 @@ function platform(group, materials, { length, width, height:h }, compact) {
   const pins = [];
   for (const s of sides) {
     b.add("enamel",section(chamfer(0.036,0.128,0.006),length,"x"),[0,h-0.068,s*(edge+0.018)]);
-    b.add("anodized",section(chamfer(0.016,0.052,0.003),length-0.01,"x"),[0,h+0.022,s*(edge+0.01)]);
-    b.box("groove",0,h+0.021,s*(edge+0.018),length-0.012,0.007,0.002);
+    if(s!==side)b.add("anodized",section(chamfer(0.016,0.052,0.003),length-0.01,"x"),[0,h+0.022,s*(edge+0.01)]);
+    if(s!==side)b.box("groove",0,h+0.021,s*(edge+0.018),length-0.012,0.007,0.002);
     b.box("amber",0,h-0.107,s*(edge+0.036),length-0.01,0.009,0.002);
     for(const [x,y] of centers) pins.push([x,y,s*(edge+0.011)]);
     // Load-spreading saddle with a pair of linear shoes and belt clamp.
     const saddle=[[-0.215,0.022],[-0.192,0.048],[0.192,0.048],[0.215,0.022],
       [0.215,-0.089],[0.172,-0.155],[-0.172,-0.155],[-0.215,-0.089]];
-    b.add("servo",section(saddle,0.049,"z"),[0,h,s*(edge+0.061)]);
+    b.add("servo",section(saddle,0.049,"z"),[shift,h,s*(edge+0.061)]);
     for(const t of sides){
-      b.add("clamp",section(chamfer(0.073,0.138,0.009),0.044,"z"),[t*0.19,h-0.045,s*(edge+0.105)]);
+      b.add("clamp",section(chamfer(0.073,0.138,0.009),0.044,"z"),[shift+t*0.19,h-0.045,s*(edge+0.105)]);
     }
-    b.add("amber",section(chamfer(0.029,0.103,0.004),0.098,"z"),[radius,h-0.048,s*(edge+0.134)]);
+    b.add("amber",section(chamfer(0.029,0.103,0.004),0.098,"z"),[shift+radius,h-0.048,s*(edge+0.134)]);
   }
   for(const t of sides)
     b.add("anodized",section(chamfer(0.065,0.041,0.004),width,"z"),[t*length*0.32,h-0.102,0]);
+  // L discharge uses transverse strips in the gaps between deck rollers.
+  if(side)for(const [x] of centers){
+    const mid=x+pitch/2;
+    if(Math.abs(mid)<0.21){
+      b.box("rubber",mid,h-0.018,0,0.024,0.036,width-0.01);
+      b.box("amber",mid,h,0,0.018,0.002,width-0.01);
+    }
+  }
   const deck=b.finish(materials);
   deck.name="carriage";
   const span=edge-0.012;
@@ -69,6 +77,8 @@ export function motor(b,edge,y,offset=0) {
 
 export function createLiftAssembly(params,materials,compact,shuttle=false,drop=0) {
   const {height:h,width,length,liftHeight:stroke}=params;
+  const side=Math.abs(params.liftMode)===3?1:Math.abs(params.liftMode)===4?-1:0;
+  const shift=side?length/2-0.29:0;
   const edge=width/2, high=h+stroke, top=high+0.78, head=top-0.145, tail=0.113;
   const frame=new GeometryBatch(), weights=new GeometryBatch();
   const bolts=[],vents=[];
@@ -132,7 +142,7 @@ export function createLiftAssembly(params,materials,compact,shuttle=false,drop=0
           for(const dx of sides)frame.cylinder("steel",x+0.053*dx,y-0.027,s*(face+0.04),0.009,0.013,0,6);
         }
       }
-      for(const x of [-length/2+0.096,length/2-0.096]){
+      for(const x of [-length/2+0.096-shift,length/2-0.096-shift]){
         frame.add("servo",section(chamfer(0.151,0.127,0.016),0.066,"y"),[x,0.033-drop,s*(edge-0.067)]);
         frame.add("steel",new THREE.CylinderGeometry(0.026,0.03,h+drop-0.214,12),[x,(h-0.08-drop)/2,s*(edge-0.067)]);
         frame.add("rubber",new THREE.CylinderGeometry(0.037,0.04,0.024,16),[x,h-0.138,s*(edge-0.067)]);
@@ -147,7 +157,7 @@ export function createLiftAssembly(params,materials,compact,shuttle=false,drop=0
         marker.cylinder("light",t*0.199,y-0.027,s*(face+0.041),0.021,0.015,0,16);
       const indicator=marker.finish(materials);
       indicator.name=name;
-      indicator.visible=name==="lowStop";
+      indicator.visible=name===(params.liftMode<0?"highStop":"lowStop");
       group.add(indicator);
     }
   }
@@ -173,7 +183,12 @@ export function createLiftAssembly(params,materials,compact,shuttle=false,drop=0
   const counter=weights.finish(materials);
   counter.name="counterweight";
   group.add(counter);
-  platform(group,materials,params,compact);
+  for(const part of group.children)part.position.x+=shift;
+  platform(group,materials,params,compact,shift,side);
+  if(params.liftMode<0){
+    group.getObjectByName("carriage").position.y=stroke;
+    counter.position.y=-stroke;
+  }
   if(shuttle){
     const flag=new GeometryBatch();
     for(const s of sides){
@@ -182,7 +197,9 @@ export function createLiftAssembly(params,materials,compact,shuttle=false,drop=0
       flag.box("clamp",0,h-0.05,s*(edge+0.176),0.034,0.021,0.246);
       flag.cylinder("steel",0,h-0.05,z+s*0.014,0.024,0.013,0,12);
     }
-    group.getObjectByName("carriage").add(flag.finish(materials));
+    const marker=flag.finish(materials);
+    marker.position.x=shift;
+    group.getObjectByName("carriage").add(marker);
   }
   return group;
 }

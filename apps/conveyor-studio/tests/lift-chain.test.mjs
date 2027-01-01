@@ -131,17 +131,17 @@ test("LS-W holds on arrival, waits for trailing edge, pauses empty return and re
 });
 
 test("independent upper and lower feeds are isolated during fault and recovery",()=>{
-  const p=createLine("duplex"),sim=createSimulation(p,{eventLimit:2000});
-  sim.setBlocked("duplex_06",true);
+  const p=createLine("parallel"),sim=createSimulation(p,{eventLimit:2000});
+  sim.setBlocked("parallel_06",true);
   const s=sim.step(70);
   check(s);
-  assert(state(s,"duplex_05").backPressure);
+  assert(state(s,"parallel_05").backPressure);
   const exits=s=>s.events.filter(e=>e.type==="completed").map(e=>e.nodeId);
-  assert(exits(s).length>=2 && exits(s).every(id=>id==="duplex_03"));
-  sim.setBlocked("duplex_06",false);
+  assert(exits(s).length>=2 && exits(s).every(id=>id==="parallel_03"));
+  sim.setBlocked("parallel_06",false);
   const t=sim.step(55);
   check(t);
-  assert(exits(t).filter(id=>id==="duplex_06").length>=6);
+  assert(exits(t).filter(id=>id==="parallel_06").length>=6);
 });
 
 test("articulated returns have no pose jumps at sprockets or wraparound",()=>{

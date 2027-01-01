@@ -14,7 +14,7 @@ import {EquipmentMotion} from "../src/scene/motion.mjs";
 function checkLine(p,sources=1){
   assert.deepEqual(inspectProject(p).filter(i=>i.severity!=="info").map(i=>i.code),
     sources===2?["DISCONNECTED_COMPONENTS"]:[]);
-  assert.equal(p.connections.length,p.nodes.length-sources);
+  assert.equal(p.connections.length,p.nodes.length-(p.simulation.loopSize?0:sources));
   const port=end=>portsFor(p.nodes.find(n=>n.id===end.nodeId)).find(o=>o.id===end.portId);
   for(const e of p.connections){
     const a=port(e.from),b=port(e.to);
@@ -25,14 +25,14 @@ function checkLine(p,sources=1){
 }
 for(const key of Object.keys(recipes))test(key+" preserves connections, loads and pending prices",()=>{
   const p=validateProject(JSON.parse(JSON.stringify(createLine(key))));
-  checkLine(p,key==="duplex"?2:1);
+  checkLine(p,key==="parallel"?2:1);
   const sim=createSimulation(p,{duration:180});
   const id=p.nodes[1].id;
   sim.setBlocked(id,true);
   assert.equal(sim.step(25).nodes.find(n=>n.id===id).occupancy,0);
   sim.setBlocked(id,false);
   const {metrics:m}=sim.step(155);
-  assert.ok(m.completed>0);
+  assert.ok((m.laps??m.completed)>0);
   assert.equal(m.offered,m.completed+m.wip+m.waiting);
   const q=calculateQuote(p);
   assert.ok(q.pendingCount>0);
@@ -90,7 +90,7 @@ test("all series load, motion follows a real snapshot, cross transfers retain bo
             lifted=true;
           }
           if(state.steer)steered=true;
-          if(g.userData.cycle && state.chainTravel>0){
+          if(g.userData.cycle && !g.userData.cycle.same && state.chainTravel>0){
             const bars=g.getObjectByName("traySlats"),pose=new T.Matrix4();
             for(let j=0;j<bars.count;j++){
               bars.getMatrixAt(j,pose);
@@ -111,11 +111,11 @@ test("all series load, motion follows a real snapshot, cross transfers retain bo
 });
 
 test("one width change covers branches without touching an independent level or the original",()=>{
-  for(const key of ["distribution","duplex","supply"]){
+  for(const key of ["distribution","parallel","supply"]){
     const p=createLine(key),baseline=structuredClone(p),id=p.nodes[1].id;
     const line=lineMembers(p,id),updated=resizeLineWidth(p,id,0.7);
-    assert.equal(line.size,key==="duplex"?3:p.nodes.length);
-    checkLine(updated,key==="duplex"?2:1);
+    assert.equal(line.size,key==="parallel"?3:p.nodes.length);
+    checkLine(updated,key==="parallel"?2:1);
     assert.deepEqual(p,baseline);
     assert.deepEqual(updated.connections,p.connections);
     for(const [i,n] of updated.nodes.entries()){

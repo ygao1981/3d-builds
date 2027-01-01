@@ -1,0 +1,512 @@
+{
+  "baseline": "f18306bf761a9de3dc44da5c366c351a4984502b",
+  "frontend": "10d06a02af993fd7bfedfbd5fbfc0481303af2eb",
+  "sourceDigest": "33b37ac14221310f12999fbd3e328104ae550b2559d9dd9074addb91f4d6cedd",
+  "modelDigest": "502c5cd3fe3fd0988310df3c51c70a71089f607b9a8ca60af5cb3106e93b5b71",
+  "programTests": 103,
+  "loopTests": 17,
+  "modelVariants": 42,
+  "thumbnails": 21,
+  "checks": {
+    "browser": {
+      "browser": "159.0.4402.78",
+      "startedAt": "2027-01-01T06:37:53.698Z",
+      "finishedAt": "2027-01-01T06:38:24.674Z",
+      "checks": [
+        {
+          "name": "首屏真实WebGL场景和四设备模板",
+          "status": "PASS",
+          "durationMs": 5110
+        },
+        {
+          "name": "八类产品检索、真实加入方案和参数联动",
+          "status": "PASS",
+          "durationMs": 7259
+        },
+        {
+          "name": "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
+          "status": "PASS",
+          "durationMs": 4079
+        },
+        {
+          "name": "交互仿真、停机恢复、真实货物、完整工况与守恒",
+          "status": "PASS",
+          "durationMs": 1546
+        },
+        {
+          "name": "BOM金额、税费设置、CSV及CPQ文件导出",
+          "status": "PASS",
+          "durationMs": 1134
+        },
+        {
+          "name": "首次管理员、保存项目、刷新恢复和版本递增",
+          "status": "PASS",
+          "durationMs": 2661
+        },
+        {
+          "name": "冻结报价、导入缺价目录、历史快照保持原值",
+          "status": "PASS",
+          "durationMs": 988
+        },
+        {
+          "name": "项目JSON重新导入并保留完整布局",
+          "status": "PASS",
+          "durationMs": 814
+        },
+        {
+          "name": "390与320窄屏无整页横向溢出，导航可用",
+          "status": "PASS",
+          "durationMs": 3455
+        },
+        {
+          "name": "无WebGL降级提示与项目界面可用",
+          "status": "PASS",
+          "durationMs": 1378
+        },
+        {
+          "name": "产品站实页跳转、工作区草稿保护与返回链接",
+          "status": "PASS",
+          "durationMs": 1456
+        },
+        {
+          "name": "浏览器无未处理异常或控制台错误",
+          "status": "PASS",
+          "durationMs": 0
+        }
+      ],
+      "status": "PASS",
+      "errors": []
+    },
+    "browser-prefix": {
+      "browser": "159.0.4402.78",
+      "startedAt": "2027-01-01T06:36:41.416Z",
+      "finishedAt": "2027-01-01T06:37:12.073Z",
+      "checks": [
+        {
+          "name": "首屏真实WebGL场景和四设备模板",
+          "status": "PASS",
+          "durationMs": 4789
+        },
+        {
+          "name": "八类产品检索、真实加入方案和参数联动",
+          "status": "PASS",
+          "durationMs": 7221
+        },
+        {
+          "name": "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
+          "status": "PASS",
+          "durationMs": 4061
+        },
+        {
+          "name": "交互仿真、停机恢复、真实货物、完整工况与守恒",
+          "status": "PASS",
+          "durationMs": 1223
+        },
+        {
+          "name": "BOM金额、税费设置、CSV及CPQ文件导出",
+          "status": "PASS",
+          "durationMs": 1104
+        },
+        {
+          "name": "首次管理员、保存项目、刷新恢复和版本递增",
+          "status": "PASS",
+          "durationMs": 2741
+        },
+        {
+          "name": "冻结报价、导入缺价目录、历史快照保持原值",
+          "status": "PASS",
+          "durationMs": 1040
+        },
+        {
+          "name": "项目JSON重新导入并保留完整布局",
+          "status": "PASS",
+          "durationMs": 832
+        },
+        {
+          "name": "390与320窄屏无整页横向溢出，导航可用",
+          "status": "PASS",
+          "durationMs": 3640
+        },
+        {
+          "name": "无WebGL降级提示与项目界面可用",
+          "status": "PASS",
+          "durationMs": 1558
+        },
+        {
+          "name": "产品站实页跳转、工作区草稿保护与返回链接",
+          "status": "PASS",
+          "durationMs": 1441
+        },
+        {
+          "name": "浏览器无未处理异常或控制台错误",
+          "status": "PASS",
+          "durationMs": 0
+        }
+      ],
+      "status": "PASS",
+      "errors": []
+    },
+    "selection": {
+      "browser": "159.0.4402.78",
+      "startedAt": "2027-01-01T06:36:36.239Z",
+      "finishedAt": "2027-01-01T06:37:51.742Z",
+      "checks": [
+        {
+          "name": "产品入口、选型接驳、整线仿真与核价文件",
+          "status": "PASS",
+          "durationMs": 74603
+        }
+      ],
+      "status": "PASS",
+      "errors": [],
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "deleteAndRepair": true,
+      "dischargeRecovery": true,
+      "recipes": [
+        "distribution",
+        "dock",
+        "supply",
+        "shuttle",
+        "continuous",
+        "duplex",
+        "duplexReverse",
+        "parallel"
+      ],
+      "loops": {
+        "duplex": {
+          "nodes": 6,
+          "links": 6,
+          "metrics": {
+            "offered": 8,
+            "entered": 8,
+            "completed": 0,
+            "wip": 8,
+            "waiting": 0,
+            "laps": 9,
+            "meanLapSeconds": 93.133333333,
+            "throughputPerHour": 180,
+            "meanResidenceSeconds": 0,
+            "maxQueue": 1
+          },
+          "pending": 3
+        },
+        "duplexReverse": {
+          "nodes": 6,
+          "links": 6,
+          "metrics": {
+            "offered": 8,
+            "entered": 8,
+            "completed": 0,
+            "wip": 8,
+            "waiting": 0,
+            "laps": 9,
+            "meanLapSeconds": 93.166666667,
+            "throughputPerHour": 180,
+            "meanResidenceSeconds": 0,
+            "maxQueue": 1
+          },
+          "pending": 3
+        }
+      }
+    },
+    "selection-prefix": {
+      "browser": "159.0.4402.78",
+      "startedAt": "2027-01-01T06:37:14.299Z",
+      "finishedAt": "2027-01-01T06:38:29.445Z",
+      "checks": [
+        {
+          "name": "产品入口、选型接驳、整线仿真与核价文件",
+          "status": "PASS",
+          "durationMs": 74055
+        }
+      ],
+      "status": "PASS",
+      "errors": [],
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "deleteAndRepair": true,
+      "dischargeRecovery": true,
+      "recipes": [
+        "distribution",
+        "dock",
+        "supply",
+        "shuttle",
+        "continuous",
+        "duplex",
+        "duplexReverse",
+        "parallel"
+      ],
+      "loops": {
+        "duplex": {
+          "nodes": 6,
+          "links": 6,
+          "metrics": {
+            "offered": 8,
+            "entered": 8,
+            "completed": 0,
+            "wip": 8,
+            "waiting": 0,
+            "laps": 9,
+            "meanLapSeconds": 93.133333333,
+            "throughputPerHour": 180,
+            "meanResidenceSeconds": 0,
+            "maxQueue": 1
+          },
+          "pending": 3
+        },
+        "duplexReverse": {
+          "nodes": 6,
+          "links": 6,
+          "metrics": {
+            "offered": 8,
+            "entered": 8,
+            "completed": 0,
+            "wip": 8,
+            "waiting": 0,
+            "laps": 9,
+            "meanLapSeconds": 93.166666667,
+            "throughputPerHour": 180,
+            "meanResidenceSeconds": 0,
+            "maxQueue": 1
+          },
+          "pending": 3
+        }
+      }
+    }
+  },
+  "recordings": {
+    "duplex": {
+      "key": "duplex",
+      "speed": 5,
+      "view": {
+        "width": 1888,
+        "height": 665,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "browser": "159.0.4402.78",
+      "errors": [],
+      "phases": [
+        {
+          "phase": "running",
+          "elapsed": 4.628099999994039,
+          "clock": "00:21",
+          "rows": [
+            "3 / 3",
+            "3 / 3",
+            "2 / 2",
+            "0 / 3",
+            "0 / 3",
+            "0 / 1"
+          ],
+          "laps": 0
+        },
+        {
+          "phase": "held",
+          "elapsed": 5.11,
+          "clock": "00:24",
+          "rows": [
+            "3 / 3",
+            "3 / 3",
+            "2 / 2",
+            "0 / 3",
+            "0 / 3",
+            "0 / 1"
+          ],
+          "laps": 0
+        },
+        {
+          "phase": "restart",
+          "elapsed": 7.96059999999404,
+          "clock": "00:38",
+          "rows": [
+            "3 / 3",
+            "3 / 3",
+            "2 / 2",
+            "0 / 3",
+            "0 / 3",
+            "0 / 1"
+          ],
+          "laps": 0
+        },
+        {
+          "phase": "returned",
+          "elapsed": 12.11269999998808,
+          "clock": "00:58",
+          "rows": [
+            "1 / 3",
+            "2 / 3",
+            "2 / 2",
+            "1 / 3",
+            "2 / 3",
+            "0 / 1"
+          ],
+          "laps": 1
+        },
+        {
+          "phase": "end",
+          "elapsed": 19.83309999999404,
+          "clock": "01:37",
+          "rows": [
+            "0 / 3",
+            "1 / 3",
+            "1 / 2",
+            "2 / 3",
+            "3 / 3",
+            "1 / 1"
+          ],
+          "laps": 3
+        }
+      ]
+    },
+    "duplexReverse": {
+      "key": "duplexReverse",
+      "speed": 5,
+      "view": {
+        "width": 1888,
+        "height": 665,
+        "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "browser": "159.0.4402.78",
+      "errors": [],
+      "phases": [
+        {
+          "phase": "running",
+          "elapsed": 4.282099999994039,
+          "clock": "00:21",
+          "rows": [
+            "3 / 3",
+            "3 / 3",
+            "0 / 1",
+            "1 / 3",
+            "0 / 3",
+            "0 / 2"
+          ],
+          "laps": 0
+        },
+        {
+          "phase": "held",
+          "elapsed": 7.5155,
+          "clock": "00:37",
+          "rows": [
+            "3 / 3",
+            "3 / 3",
+            "1 / 1",
+            "1 / 3",
+            "0 / 3",
+            "0 / 2"
+          ],
+          "laps": 0
+        },
+        {
+          "phase": "restart",
+          "elapsed": 10.341700000017882,
+          "clock": "00:51",
+          "rows": [
+            "3 / 3",
+            "3 / 3",
+            "1 / 1",
+            "1 / 3",
+            "0 / 3",
+            "0 / 2"
+          ],
+          "laps": 0
+        },
+        {
+          "phase": "returned",
+          "elapsed": 15.006,
+          "clock": "01:14",
+          "rows": [
+            "3 / 3",
+            "3 / 3",
+            "0 / 1",
+            "0 / 3",
+            "1 / 3",
+            "1 / 2"
+          ],
+          "laps": 1
+        },
+        {
+          "phase": "end",
+          "elapsed": 19.69130000001192,
+          "clock": "01:37",
+          "rows": [
+            "3 / 3",
+            "3 / 3",
+            "1 / 1",
+            "0 / 3",
+            "1 / 3",
+            "0 / 2"
+          ],
+          "laps": 3
+        }
+      ]
+    }
+  },
+  "controls": {
+    "errors": [],
+    "browser": "159.0.4402.78",
+    "cuts": [
+      [
+        "layout",
+        0
+      ],
+      [
+        "remove",
+        3.48
+      ],
+      [
+        "restore",
+        4.88
+      ],
+      [
+        "run",
+        7.08
+      ],
+      [
+        "block",
+        13
+      ],
+      [
+        "held",
+        14.92
+      ],
+      [
+        "recover",
+        18.2
+      ],
+      [
+        "returned",
+        22.24
+      ],
+      [
+        "direction",
+        25.2
+      ]
+    ],
+    "laps": 1,
+    "record": {
+      "frames": 761,
+      "received": 1473
+    }
+  },
+  "playback": {
+    "browser": "159.0.4402.78",
+    "results": [
+      {
+        "file": "double-loop.mp4",
+        "ended": true,
+        "duration": 39.52,
+        "totalVideoFrames": 988,
+        "droppedVideoFrames": 1,
+        "sha256": "3758d08935933961e6d9c438857753c692c7f2fd41181fc86c159c79b096cc0c"
+      },
+      {
+        "file": "loop-controls.mp4",
+        "ended": true,
+        "duration": 30.44,
+        "totalVideoFrames": 761,
+        "droppedVideoFrames": 0,
+        "sha256": "630e46d7812ac89c7ba1071e818f488635d772fe89305202158a1929123e2b79"
+      }
+    ]
+  }
+}

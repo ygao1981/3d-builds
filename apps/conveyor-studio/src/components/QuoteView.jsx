@@ -1,3 +1,4 @@
+import {liftOptions} from "../../shared/lift.mjs";
 import React from "react";
 import {
   AlertCircle,
@@ -47,6 +48,7 @@ export function QuoteLines({ quote }) {
                     {line.type === "curve" ? "半径" : "长"}{" "}
                     {line.configuration.length} × 宽 {line.configuration.width}{" "}
                     × 高 {line.configuration.height} m
+                    {line.configuration.liftMode&&<> · {liftOptions("studio.lsw").find(o=>o.value===line.configuration.liftMode)?.label} · 行程 {line.configuration.liftHeight} m</>}
                   </small>
                 )}
               </td>

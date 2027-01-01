@@ -2,7 +2,8 @@ import {createAssetPreview} from "../scene/asset-preview.mjs";
 import React, {useState,useEffect,useRef} from "react";
 import {seriesById} from "../../shared/series.mjs";
 import {getProduct,parameterLimits} from "../../shared/catalog.mjs";
-import {chainLayout} from "../../shared/lift.mjs";
+import {portsFor} from "../../shared/project.mjs";
+import {chainLayout,liftOptions} from "../../shared/lift.mjs";
 import {PARAM_LABELS} from "./CatalogView.jsx";
 import {openPorts, placeEquipment, placementDefaults, recipes} from "../../shared/layout.mjs";
 import {Modal} from "./ui.jsx";
@@ -33,7 +34,7 @@ function placementFields(asset,item,params,target,catalog){
   const fields=[];
   const add=(key,label=PARAM_LABELS[key],options)=>fields.push({key,label,options,...limits[key]});
   add("length",item.type==="curve"?"转弯半径":"设备长度");
-  if(!target)add("height","入口高度");
+  if(!target)add("height",item.type==="lift"?"低位输送面":"入口高度");
   if(item.type==="lift")add("liftHeight");
   if(params.rise!==undefined){add("rise","进出口高差");add("landing");}
   if(params.rollerPitch)add("rollerPitch","辊距",asset==="studio.lrca"?[60,90,120,150]:[60,90,120]);
@@ -116,11 +117,13 @@ export default function SeriesPicker({project,catalog,selectedId,initial,onClose
         throw new Error(label+"请填写 "+min+" 至 "+max+" 米的数值。");
       params[key]=metric;
     }
+    if(item.type==="lift")params.liftMode=Number(edits.liftMode??1);
     option.params=params;
     result=placeEquipment(project,option,catalog);
-    problem=result.problems.find(i=>i.severity==="error")?.message;
+    problem=result.problems.find(i=>i.severity==="error"&&i.code!=="LOOP_OPEN")?.message;
   }catch(error){problem=error.message;}
   const p=result?.node.params;
+  const ends=p?portsFor(result.node):[];
   const chain=p&&asset==="studio.lsl"?chainLayout(p):null;
   const steps=recipes[recipe]?.steps;
   return <Modal title="设备选型与接驳" subtitle="先选工艺样线，或为当前方案加一台设备。" onClose={onClose}
@@ -139,6 +142,7 @@ export default function SeriesPicker({project,catalog,selectedId,initial,onClose
     </div>
     {steps?<section className="inspector-section">
       <h3>布置顺序</h3>
+      {recipe.startsWith("duplex")&&<p>下层正送，远端上升，上层回送，近端下降接回第 1 台。默认循环 8 箱。</p>}
       {steps.map(([code,anchor,port],i)=>{
         const s=choices["studio."+code];
         return <div className="selected-product" key={i}>
@@ -172,6 +176,12 @@ export default function SeriesPicker({project,catalog,selectedId,initial,onClose
           {[0.4,0.45,0.5,0.54,0.6,0.63,0.7,0.72,0.8].map(w=><option key={w} value={w}>{w} m</option>)}
         </select>
       </div>}
+      {item.type==="lift"&&<label className="field">进出料方向
+        <select data-testid="place-liftMode" value={edits.liftMode??1}
+          onChange={e=>setEdits({...edits,liftMode:e.target.value})}>
+          {liftOptions(asset).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </label>}
       <div className="field-grid">
         {fields.map(({key,label,options,min,max,step})=>{
           const unit=key.endsWith("Angle")?"°":key==="rollerPitch"?"mm":"m";
@@ -188,7 +198,7 @@ export default function SeriesPicker({project,catalog,selectedId,initial,onClose
       {problem?<p role="alert" data-testid="placement-error">{problem}</p>:p&&<p data-testid="placement-summary">
         {target?(target.port.kind==="input"?"从入口反向接入":"从出口顺向延伸"):"新建独立段"} ·
         {item.type==="curve"?" 半径 ":" 长 "}{metres(p.length)} · 宽 {metres(p.width)} ·
-        入口高 {metres(result.node.position.y+p.height)} · 出口高 {metres(result.node.position.y+p.height+(p.rise??p.liftHeight??0))}
+        入口高 {metres(ends[0].position.y)} · 出口高 {metres(ends.find(e=>e.id==="out").position.y)}
       </p>}
       {chain&&!problem&&<p className="field-help" data-testid="placement-carriers">
         全链 {chain.count} 块托板 · 节距 {Math.round(chain.pitch*1000)} mm · 含进出料段最多 {chain.capacity} 件

@@ -195,6 +195,7 @@ export const rollerBounds = deepFreeze({
 });
 
 export const optionalBounds = deepFreeze({
+  lift: { liftMode: {min:-4,max:4,step:1} },
   roller: rollerBounds,
   merge: { branchAngle: { min:-Math.PI/4, max:Math.PI/4, step:Math.PI/12 } },
   diverter: { branchAngle: { min:-Math.PI/4, max:Math.PI/4, step:Math.PI/12 } },
@@ -212,6 +213,9 @@ export function parameterLimits(product, params) {
 }
 
 export function checkDimensions(params, assetId) {
+  if(params.liftMode!==undefined && (!Number.isInteger(params.liftMode)||!params.liftMode||
+    !["studio.lsl","studio.lsw"].includes(assetId)||(assetId==="studio.lsl"&&Math.abs(params.liftMode)>2)))
+    fail("请为所选提升机选择有效进出方向");
   if (params.branchAngle !== undefined) {
     if (!["studio.rssa","studio.brca"].includes(assetId) ||
         ![30,45].some(deg=>Math.abs(Math.abs(params.branchAngle)*180/Math.PI-deg)<1e-6))

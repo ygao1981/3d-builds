@@ -3,7 +3,7 @@
  * Conceptual sources: airport-baggage/src/src/sim/path.js and sim/simulation.js,
  * baseline c4600b0519689b2306749142e7c5560f3303872e. See docs/DOMAIN_ENGINE.md.
  */
-import {chainLayout,shuttlePosition} from "./lift.mjs";
+import {liftPorts,chainLayout,shuttlePosition} from "./lift.mjs";
 import { DEFAULT_CATALOG } from "./catalog.mjs";
 import {
   inspectProject,
@@ -121,6 +121,9 @@ export function createSimulation(projectInput, options = {}) {
   const sourceIds = nodes
     .filter((node) => !topology.get(node.id).incoming.length)
     .map((node) => node.id);
+  const loopSize=project.simulation.loopSize??0;
+  const station=loopSize?topology.get(nodes.find(n=>n.params.liftMode<0).id).outgoing.get("out").to.nodeId:null;
+  if(station)sourceIds.push(station);
   const states = new Map(
     nodes.map((node) => {
       const chain=node.assetId==="studio.lsl"?chainLayout(node.params):null;
@@ -169,7 +172,7 @@ export function createSimulation(projectInput, options = {}) {
   let tick;
   let offered;
   let entered;
-  let completed;
+  let completed,laps,totalLapTime;
   let totalResidence;
   let maxQueue;
   let events;
@@ -213,7 +216,7 @@ export function createSimulation(projectInput, options = {}) {
     tick = 0;
     offered = 0;
     entered = 0;
-    completed = 0;
+    completed = laps = totalLapTime = 0;
     totalResidence = 0;
     maxQueue = 0;
     events = [];
@@ -395,7 +398,10 @@ export function createSimulation(projectInput, options = {}) {
           // and the empty return must never advance the roller phase.
           const { length, liftHeight } = state.node.params;
           const horizontal = d => d - Math.min(liftHeight, Math.max(0, d - length / 2));
-          state.deckTravel += horizontal(parcel.nextDistance) - horizontal(parcel.distance);
+          const mode=Math.abs(state.node.params.liftMode??1);
+          const travel=d=>mode===1?horizontal(d):Math.min(d,length/2)-
+            (mode===2?Math.max(0,d-length/2-liftHeight):0);
+          state.deckTravel+=travel(parcel.nextDistance)-travel(parcel.distance);
         }
         parcel.travelled += parcel.nextDistance - parcel.distance;
         parcel.distance = parcel.nextDistance;
@@ -439,7 +445,7 @@ export function createSimulation(projectInput, options = {}) {
         });
         continue;
       }
-      if (parcel.hops >= maxHops) {
+      if (!loopSize && parcel.hops >= maxHops) {
         parcel.hopLimited = true;
         state.blockedThisTick = true;
         const message = `货物达到${maxHops}次转运上限，已保留在线并停止该货物。请检查循环路由。`;
@@ -456,7 +462,16 @@ export function createSimulation(projectInput, options = {}) {
       state.lastExit = { parcel, port: parcel.exitPort, at: parcel.travelled, length: parcel.route.length };
       if(state.node.assetId==="studio.dsyz" && parcel.exitPort==="branch")
         parcel.quarters=((parcel.quarters??0)+1)%4;
+      if(state.node.type==="lift")
+        parcel.quarters=((parcel.quarters??0)+Math.round(liftPorts(state.node.params).angle*2/Math.PI))%4;
       parcel.hops += 1;
+      if(target.node.id===station){
+        laps++;
+        parcel.laps=(parcel.laps??0)+1;
+        totalLapTime+=time-(parcel.lastLap??parcel.enteredAt);
+        parcel.lastLap=time;
+        emit({type:"lap",parcelId:parcel.id,nodeId:station,lap:parcel.laps});
+      }
       assignRoute(parcel, target, edge.to.portId);
       target.parcels.push(parcel);
       emit({
@@ -470,9 +485,9 @@ export function createSimulation(projectInput, options = {}) {
     }
     // Constant-rate demand is split round-robin across physical sources. The arrival
     // count is derived from absolute simulated time, avoiding floating rate drift.
-    const expected = Math.floor(
+    const expected = Math.min(loopSize||Infinity,Math.floor(
       (time * project.simulation.arrivalPerHour) / 3600 + EPSILON,
-    );
+    ));
     while (offered < expected) {
       queues[offered % queues.length].waiting += 1;
       offered += 1;
@@ -480,6 +495,11 @@ export function createSimulation(projectInput, options = {}) {
     for (const queue of queues) {
       const state = states.get(queue.id);
       if (!queue.waiting || !entryAvailable(state)) continue;
+      // Returning cartons take priority over staged commissioning loads.
+      if(station){
+        const previous=states.get(topology.get(station).incoming[0].from.nodeId).parcels[0];
+        if(previous&&previous.route.length-previous.distance<pitch-EPSILON)continue;
+      }
       const sequence = queue.index + 1 + queue.admitted * queues.length;
       const parcel = {
         id: `parcel_${sequence}`,
@@ -531,6 +551,7 @@ export function createSimulation(projectInput, options = {}) {
       for (const parcel of state.parcels) {
         const pose = supportPose(state.node, parcel.route.points,
           samplePath(parcel.route.points, parcel.distance), project.simulation.parcelLength);
+        if(state.node.type==="lift")pose.yaw=state.node.rotation;
         if(state.node.assetId==="studio.dsyz" && parcel.exitPort==="branch"){
           // A cross-belt translates a carton without rotating it. The
           // downstream run keeps the changed orientation relative to travel.
@@ -548,6 +569,7 @@ export function createSimulation(projectInput, options = {}) {
           entryPort: parcel.entryPort,
           exitPort: parcel.exitPort,
           hops: parcel.hops,
+          ...(station?{laps:parcel.laps??0}:{}),
         });
       }
     return {
@@ -559,7 +581,8 @@ export function createSimulation(projectInput, options = {}) {
         completed,
         wip: parcels.length,
         waiting: offered - entered,
-        throughputPerHour: time ? round((completed / time) * 3600) : 0,
+        ...(station?{laps,meanLapSeconds:laps?round(totalLapTime/laps):0}:{}),
+        throughputPerHour: time ? round(((station?laps:completed) / time) * 3600) : 0,
         meanResidenceSeconds: completed ? round(totalResidence / completed) : 0,
         maxQueue,
       },
@@ -577,7 +600,7 @@ export function createSimulation(projectInput, options = {}) {
           carrierCount:state.chain.count,
           chainStopped:state.hold||state.blocked,
           backPressure:state.hold&&!state.blocked,
-        } : state.node.type === "lift" ? { liftOffset: round(state.liftOffset), deckTravel: round(state.deckTravel) } : {}),
+        } : state.node.type === "lift" ? { liftOffset: round(state.node.params.liftMode<0?state.node.params.liftHeight-state.liftOffset:state.liftOffset), deckTravel: round(state.deckTravel) } : {}),
         blockedSeconds: round(state.blockedSeconds),
         utilization: time ? round(state.occupiedSeconds / time) : 0,
       })),

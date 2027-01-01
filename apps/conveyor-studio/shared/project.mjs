@@ -1,3 +1,4 @@
+import {liftPorts} from "./lift.mjs";
 import {seriesFor,seriesProblems} from "./series.mjs";
 import { assetFor, chainOffset } from "./assets.mjs";
 import { DEFAULT_CATALOG, getProduct, validateCatalog, parameterLimits, checkDimensions } from "./catalog.mjs";
@@ -107,6 +108,13 @@ function world(node, x, y, z) {
 }
 function localPorts(node) {
   const { length: l, height: h, width } = node.params;
+  if(node.type==="lift"){
+    const port=liftPorts(node.params);
+    return [
+      {id:"in",kind:"input",x:-l/2,y:port.inlet,z:0,direction:Math.PI,width},
+      {id:"out",kind:"output",x:port.x,y:port.outlet,z:port.z,direction:port.angle,width},
+    ];
+  }
   if (node.type === "curve") {
     const angle = node.params.turnAngle ?? Math.PI / 2;
     const dx = l * Math.sin(Math.abs(angle));
@@ -146,7 +154,7 @@ function localPorts(node) {
       id: "out",
       kind: "output",
       x: l / 2,
-      y: h + (node.type === "lift" ? node.params.liftHeight : (node.params.rise ?? 0)),
+      y: h + (node.params.rise ?? 0),
       z: 0,
       direction: 0,
       width,
@@ -320,6 +328,7 @@ export function validateProject(input) {
   record(
     input.simulation,
     [
+      "loopSize",
       "arrivalPerHour",
       "duration",
       "parcelLength",
@@ -331,6 +340,7 @@ export function validateProject(input) {
     "仿真参数",
   );
   const simulation = {
+    ...(input.simulation.loopSize!==undefined?{loopSize:number(input.simulation.loopSize,"循环箱数",0,200,true)}:{}),
     arrivalPerHour: number(input.simulation.arrivalPerHour, "到货量", 0, 50000),
     duration: number(input.simulation.duration, "仿真时长", 1, 3600),
     parcelLength: number(input.simulation.parcelLength, "货物长度", 0.05, 5),
@@ -421,10 +431,10 @@ export function pathFor(node, exitPort = "out", entryPort = "in") {
     points = [[-l/2,h,0],[-l/2 + landing,h,0],[l/2 - landing,h+rise,0],[l/2,h+rise,0]];
   } else if (node.type === "lift") {
     points = [
-      [-l / 2, h, 0],
-      [0, h, 0],
-      [0, h + node.params.liftHeight, 0],
-      [l / 2, h + node.params.liftHeight, 0],
+      [-l / 2, ports[0].y, 0],
+      [0, ports[0].y, 0],
+      [0, ports[1].y, 0],
+      [ports[1].x, ports[1].y, ports[1].z],
     ];
   } else if (node.params.branchAngle !== undefined && (entryPort==="branch"||exitPort==="branch")) {
     const branch=ports[2], merge=node.type==="merge";
@@ -516,7 +526,7 @@ function lookupPort(project, nodeId, portId, kind) {
   if (!port) fail("选择的设备接口类型不匹配", "INVALID_CONNECTION");
   return port;
 }
-function compatiblePorts(from, to) {
+export function compatiblePorts(from, to) {
   return (
     Math.abs(from.width - to.width) <= CONNECT_TOLERANCE &&
     Math.abs(from.position.y - to.position.y) <= CONNECT_TOLERANCE &&
@@ -826,6 +836,32 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
         !outgoing.get(node.id).some((edge) => edge.from.portId === port.id),
     ),
   );
+  if(project.simulation.loopSize){
+    const lifts=project.nodes.filter(n=>n.type==="lift");
+    const downward=lifts.find(n=>n.params.liftMode<0);
+    const station=nodes.get(outgoing.get(downward?.id)?.[0]?.to.nodeId);
+    const lanes=project.nodes.filter(n=>n.type!=="lift");
+    const ids=project.nodes.map(n=>n.id);
+    const cyclic=new Set();
+    let cursor=station;
+    while(cursor&&!cyclic.has(cursor.id)){
+      cyclic.add(cursor.id);
+      cursor=nodes.get(outgoing.get(cursor.id)[0]?.to.nodeId);
+    }
+    const valid=lifts.length===2&&downward&&lifts.some(n=>(n.params.liftMode??1)>0)&&
+      station?.type==="roller"&&cyclic.size===nodes.size&&cursor===station&&
+      project.nodes.every(n=>incoming.get(n.id).length===1&&outgoing.get(n.id).length===1&&
+        ["roller","belt","buffer","curve","lift"].includes(n.type));
+    if(!valid)add("LOOP_OPEN","error","双层循环线未闭合。请接齐一升一降及上下层接口，下降出口接辊道，或切换至普通输送。",ids);
+    else{
+      const {parcelLength,gap,loopSize}=project.simulation;
+      const slots=lanes.reduce((sum,n)=>sum+Math.min(n.params.capacity,
+        Math.floor((pathLength(pathFor(n))+1e-9)/(parcelLength+gap))),0);
+      if(loopSize>slots)add("LOOP_BUFFER","error","循环箱数超过水平段可用缓存，请减至 "+slots+" 件或延长辊道。",ids);
+      sources.push(station);
+      terminals.push(downward);
+    }
+  }
   if (!sources.length)
     add(
       "NO_SOURCE",
@@ -1045,7 +1081,7 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
   add(
     "SOURCE_SINK_SUMMARY",
     "info",
-    `${sources.length}个进料设备，${terminals.length}个具有出料口的设备。`,
+    project.simulation.loopSize?"双层循环按固定箱数运行，回圈不计出库。":`${sources.length}个进料设备，${terminals.length}个具有出料口的设备。`,
   );
   if (catalog.status === "demo")
     add(

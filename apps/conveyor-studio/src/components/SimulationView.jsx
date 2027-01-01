@@ -30,14 +30,16 @@ const liftLabels={
 function LiftStatus({project,snapshot,id}){
   const stats=snapshot?.nodes.find(s=>s.id===id);
   if(!stats?.liftPhase)return null;
+  const down=project.nodes.find(n=>n.id===id)?.params.liftMode<0;
+  const direction=down?{loading:"高位接货",lifting:"正在下降",unloading:"低位出料",ready:"高位待机",returning:"空载上升"}:{};
   const outlet=project.connections.find(e=>e.from.nodeId===id)?.to.nodeId;
   const receiver=snapshot.nodes.find(n=>n.id===outlet);
   const downstream=project.nodes.find(n=>n.id===outlet);
   const reason=receiver?.blocked?"已停机":receiver?.occupancy>=receiver?.capacity?"已满":"尚未腾出接货空间";
   return <p className="field-help" data-testid="lift-status">
-    {liftLabels[stats.liftPhase]} · {stats.occupancy} / {stats.capacity} 件
+    {direction[stats.liftPhase]??liftLabels[stats.liftPhase]} · {stats.occupancy} / {stats.capacity} 件
     {stats.carrierCount?" · 全链 "+stats.carrierCount+" 块托板":" · 轿厢升程 "+formatNumber(stats.liftOffset,2)+" 米"}
-    {stats.liftPhase==="held"&&downstream&&<>。下游「{downstream.label}」{reason}，{stats.carrierCount?"整链等待":"轿厢保持在上层"}。</>}
+    {stats.liftPhase==="held"&&downstream&&<>。下游「{downstream.label}」{reason}，{stats.carrierCount?"整链等待":down?"轿厢保持在下层":"轿厢保持在上层"}。</>}
     {stats.liftPhase==="stopped"&&"。恢复本机后继续原有行程。"}
   </p>;
 }
@@ -49,15 +51,15 @@ function elapsed(value = 0) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-function ThroughputChart({ samples, completed }) {
+function ThroughputChart({ samples, completed, loop }) {
   if (samples.length < 2)
     return (
       <div className="chart-waiting">
         <Activity size={23} />
         <span>
           {completed
-            ? "完整计算已完成；运行回放时记录趋势"
-            : "运行后展示实时吞吐趋势"}
+            ? "计算完成，运行回放时记录趋势"
+            : "运行后展示实时流量趋势"}
         </span>
       </div>
     );
@@ -74,13 +76,13 @@ function ThroughputChart({ samples, completed }) {
   return (
     <div className="throughput-chart">
       <div className="chart-top-label">
-        <span>{formatNumber(max)} 件/h</span>
-        <span>累计平均吞吐</span>
+        <span>{formatNumber(max)} {loop?"箱次/h":"件/h"}</span>
+        <span>{loop?"平均循环流量":"累计平均吞吐"}</span>
       </div>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-label={`吞吐量趋势，当前 ${formatNumber(samples.at(-1)?.value)} 件每小时`}
+        aria-label={`流量趋势，当前 ${formatNumber(samples.at(-1)?.value)} ${loop?"箱次":"件"}每小时`}
       >
         <defs>
           <linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1">
@@ -142,18 +144,20 @@ export default function SimulationView({
   const progress = snapshot
     ? Math.min(100, (snapshot.time / project.simulation.duration) * 100)
     : 0;
+  const loop=!!project.simulation.loopSize;
+  const tracked=snapshot?.parcels.find(p=>p.id==="parcel_1");
   const KPIs = [
     {
-      label: "累计完成",
-      value: metrics?.completed,
-      unit: "件",
+      label: loop?"累计回圈":"累计完成",
+      value: metrics?.laps??metrics?.completed,
+      unit: loop?"箱次":"件",
       icon: PackageCheck,
       accent: "blue",
     },
     {
-      label: "实际吞吐",
+      label: loop?"循环流量":"实际吞吐",
       value: metrics?.throughputPerHour,
-      unit: "件/h",
+      unit: loop?"箱次/h":"件/h",
       icon: Gauge,
       digits: 1,
       accent: "green",
@@ -173,8 +177,8 @@ export default function SimulationView({
       accent: "amber",
     },
     {
-      label: "平均停留",
-      value: metrics?.meanResidenceSeconds,
+      label: loop?"平均圈时":"平均停留",
+      value: metrics?.meanLapSeconds??metrics?.meanResidenceSeconds,
       unit: "s",
       icon: Timer,
       digits: 1,
@@ -218,9 +222,9 @@ export default function SimulationView({
             </div>
             <strong
               data-testid={
-                label === "累计完成"
+                label === "累计完成" || label === "累计回圈"
                   ? "metric-completed"
-                  : label === "实际吞吐"
+                  : label === "实际吞吐" || label === "循环流量"
                     ? "metric-throughput"
                     : undefined
               }
@@ -401,10 +405,11 @@ export default function SimulationView({
             </section>
             <section className="surface">
               <div className="surface-heading">
-                <h2>吞吐趋势</h2>
-                <span>单位：件/h</span>
+                <h2>{loop?"循环流量趋势":"吞吐趋势"}</h2>
+                <span>{loop?"箱次/h":"单位：件/h"}</span>
               </div>
               <ThroughputChart
+                loop={loop}
                 samples={samples}
                 completed={snapshot?.finished}
               />
@@ -431,7 +436,15 @@ export default function SimulationView({
             <section className="inspector-section">
               <h3>运行条件</h3>
               <NumberField
-                label="需求到达率"
+                label="循环箱数（0 为普通输送）"
+                min={0} max={200} step={1} suffix="件" testId="sim-loop-size"
+                value={project.simulation.loopSize??0} onChange={loopSize=>onUpdateSettings({loopSize})}
+              />
+              {loop&&<p className="field-help" data-testid="loop-trace">
+                回圈不计出库。{tracked?"蓝箱 1 号 · 第 "+(tracked.laps+1)+" 圈 · "+project.nodes.find(n=>n.id===tracked.nodeId)?.label:"等待首箱入线"}
+              </p>}
+              <NumberField
+                label={loop?"初始装载速率":"需求到达率"}
                 value={project.simulation.arrivalPerHour}
                 min={0}
                 max={50000}

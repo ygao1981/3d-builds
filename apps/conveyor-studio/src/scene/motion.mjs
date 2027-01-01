@@ -55,7 +55,7 @@ export class EquipmentMotion {
         const deck = model.getObjectByName("carriage");
         this.decks.set(node.id, {
           stops:[model.getObjectByName("lowStop"),model.getObjectByName("highStop")],
-          stroke:node.params.liftHeight,
+          down:node.params.liftMode<0,stroke:node.params.liftHeight,
           deck, counter:model.getObjectByName("counterweight"),
           hubs:["hoist","idler"].map(name=>model.getObjectByName(name)),
           radius:model.userData.hoistRadius,
@@ -124,8 +124,8 @@ export class EquipmentMotion {
       }
       for(const part of parts)part.instanceMatrix.needsUpdate=true;
     }
-    for (const [id,{deck,counter,hubs,radius,stops,stroke}] of this.decks) {
-      const travel = states.get(id)?.liftOffset ?? 0;
+    for (const [id,{deck,counter,hubs,radius,stops,stroke,down}] of this.decks) {
+      const travel = states.get(id)?.liftOffset ?? (down?stroke:0);
       deck.position.y = travel;
       if(stops[0]){
         stops[0].visible=travel<1e-7;

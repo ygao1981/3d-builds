@@ -1,5 +1,9 @@
 # Conveyor Studio Frontend v2 → Codex 集成与资产交接文档
 
+## 2027-01-01 双层循环与选中删除
+
+[READ] 基于 f18306b，复核前端 10d06a0。共同文件保留 App 的 delete-selected、SeriesPicker 与 PlannerPanels 的 liftMode、SimulationView 的回圈与等待显示、QuoteView 的方向，以及 engine.mjs 中 1 号箱标记。未改产品站、相机与 CSS。 详见 [操作与验证](LOOP_REVIEW.md)。
+
 ## 2027-01-01 选型预览、整线改宽与出料诊断
 
 [READ] 以集成分支 28dac37 为本轮起点，核对前端 10d06a0 和产品站 07727b1。按新授权，设备建模、选型、规划、运动、仿真及必要的前端接入可跨文件集成，先核对共同文件最新提交。产品网站、整体视觉和体验仍由反重力负责。保留原样式和主场景相机。合入时保留 App 的 onResizeLine、PlannerPanels 的整线宽度入口、SeriesPicker 实时模型、CatalogView 的有效宽度说明及 SimulationView 的出料诊断。

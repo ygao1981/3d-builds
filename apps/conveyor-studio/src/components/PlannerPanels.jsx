@@ -1,6 +1,6 @@
 import {seriesById,seriesFor} from "../../shared/series.mjs";
 import {lineMembers} from "../../shared/layout.mjs";
-import {chainLayout} from "../../shared/lift.mjs";
+import {chainLayout,liftOptions} from "../../shared/lift.mjs";
 import {parameterLimits} from "../../shared/catalog.mjs";
 import React, { useEffect, useState } from "react";
 import {
@@ -323,14 +323,22 @@ export function NodeInspector({
               <h3>
                 设备参数 <span>PARAMETERS</span>
               </h3>
+              {["studio.lsl","studio.lsw"].includes(node.assetId)&&
+                <label className="field">进出料方向
+                  <select data-testid="lift-mode" value={node.params.liftMode??1}
+                    onChange={e=>onUpdate(node.id,{params:{...node.params,liftMode:Number(e.target.value)}})}>
+                    {liftOptions(node.assetId).map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </label>}
               <div className="field-grid">
-                {Object.keys(node.params).map((key) => {
+                {Object.keys(node.params).filter(k=>k!=="liftMode").map((key) => {
                   const angle=key==="turnAngle"||key==="branchAngle";
                   const bounds=parameterLimits(product,node.params)[key];
                   return (
                   <NumberField
                     key={key}
                     label={
+                      node.type==="lift"&&key==="height"?"低位输送面":
                       node.assetId==="studio.lsl" && key==="capacity" ? "单板限件" :
                       key === "length" && node.type === "curve"
                         ? "转弯半径"

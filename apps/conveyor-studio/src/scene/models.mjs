@@ -120,6 +120,7 @@ export function modelKey(node, quality = "full") {
     p.width,
     p.height,
     p.liftHeight ?? 0,
+    p.liftMode ?? 1,
     floorDrop(node),
     p.rollerPitch, p.rollerDiameter, p.turnAngle, p.rise, p.landing, p.branchAngle,
     quality,
@@ -467,7 +468,7 @@ export function createModel(node, materials, quality = "full", drop = 0) {
   const { family } = assetFor(node);
   const isTransfer = ["merge", "diverter"].includes(node.type);
   const lift = node.type === "lift";
-  const deckPath = lift ? [path[0], { ...path.at(-1), y: path[0].y }] : path;
+  const deckPath = lift ? [-1,1].map(sign=>({x:sign*node.params.length/2,y:node.params.height,z:0})) : path;
   const isRoller = node.type === "roller";
   const skew = ["trcb","srca","mrca"].includes(family);
   const fork = ["brca","dsyz","rssa"].includes(family);
@@ -552,7 +553,7 @@ export function createModel(node, materials, quality = "full", drop = 0) {
     max: bounds.max.toArray(),
   };
   group.userData.path = path;
-  group.userData.motion = family==="lsl" ? [{part:"traySlats",axis:"XY",...group.userData.cycle},
+  group.userData.motion = family==="lsl" ? [{part:group.userData.cycle.same?"tableRollers":"traySlats",axis:"XY",...group.userData.cycle},
       {part:"transferRollers",axis:"Z",radius:0.026}]
     : family==="rssa" ? [{part:"tyres",axis:"Y",angle:node.params.branchAngle}]
     : family==="dsyz" ? [{part:"crossBelts",axis:"+Y",stroke:0.018}]

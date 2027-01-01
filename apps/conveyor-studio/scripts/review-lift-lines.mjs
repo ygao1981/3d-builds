@@ -7,7 +7,7 @@ import {recipes} from "../shared/layout.mjs";
 
 const url=new URL(process.env.STUDIO_REVIEW_URL??"http://127.0.0.1:4173/");
 assert.equal(url.hostname,"127.0.0.1");
-const out="test-results/lift-v3";
+const out=process.argv.includes("--loop")?"test-results/loop":"test-results/lift-v3";
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.STUDIO_BROWSER,
   args:["--use-angle=d3d11","--enable-gpu","--force_high_performance_gpu"]});
@@ -24,6 +24,7 @@ try{
     await by("recipe-select").selectOption(key);
     await by("apply-line").click();
     await by("nav-simulation").click();
+    const loop=recipes[key].steps.some(step=>step[3]?.liftMode<0);
     const speed=key==="continuous"?2:5;
     await by("simulation-speed").selectOption(String(speed));
     const canvas=page.locator("canvas[data-scene]");
@@ -33,9 +34,9 @@ try{
     const cx=x+width/2,cy=y+height/2;
     await page.mouse.move(cx,cy);
     await page.mouse.down();
-    await page.mouse.move(cx+(key==='shuttle'?-10:21),cy-4,{steps:8});
+    await page.mouse.move(cx+(loop?43:key==='shuttle'?-10:21),cy-4,{steps:8});
     await page.mouse.up();
-    await page.mouse.wheel(0,key==="duplex"?-470:key==="shuttle"?-330:-490);
+    await page.mouse.wheel(0,loop?-345:key==="shuttle"?-330:-490);
     await page.waitForTimeout(340);
     await page.mouse.move(cx,cy);
     await page.mouse.down({button:"right"});
@@ -76,15 +77,30 @@ try{
         elapsed:(performance.now()-window.recordStart)/1000,
         clock:document.querySelector(".time-progress strong").textContent,
         rows:[...document.querySelectorAll(".utilization-row .load-value")].map(r=>r.textContent.trim()),
-        completed:parseInt(document.querySelector('[data-testid="metric-completed"]').textContent,10)
+        [document.querySelector('[data-testid="loop-trace"]')?"laps":"completed"]:parseInt(document.querySelector('[data-testid="metric-completed"]').textContent,10)
       }));
       report.phases.push({phase,...info});
       await page.screenshot({path:out+"/"+key+"-"+phase+".png"});
     }
-    await until(key==="duplex"?31:key==="continuous"?21:12);
+    await until(loop?20:key==="continuous"?21:12);
     await canvas.screenshot({path:out+"/"+key+"-canvas.png"});
     if(!preview){
       await mark("running");
+      if(loop){
+        const select=i=>page.locator("#blocked-device").selectOption(key+"_0"+i);
+        await select(4);
+        await by("simulation-block").click();
+        await select(3);
+        await by("lift-status").filter({hasText:"等待出料"}).waitFor();
+        await mark("held");
+        await page.waitForTimeout(2500);
+        await select(4);
+        await by("simulation-block").click();
+        await select(6);
+        await mark("restart");
+        await by("loop-trace").filter({hasText:"第 2 圈"}).waitFor();
+        await mark("returned");
+      }
       if(key==="continuous"){
         await page.locator("#blocked-device").selectOption("continuous_03");
         await by("simulation-block").click();
@@ -94,16 +110,17 @@ try{
         await by("simulation-block").click();
         await mark("restart");
       }
-      await until(key==="continuous"?53:key==="shuttle"?67:95);
+      await until(loop?97:key==="continuous"?53:key==="shuttle"?67:95);
       await by("simulation-play").click();
       await mark("end");
       const data=await page.evaluate(()=>window.finishCapture());
       await writeFile(out+"/"+key+".webm",Buffer.from(data,"base64"));
-      assert(report.phases.at(-1).completed>report.phases[0].completed);
+      const metric=loop?"laps":"completed";
+      assert(report.phases.at(-1)[metric]>report.phases[0][metric]);
       assert.deepEqual(errors,[]);
       await writeFile(out+"/"+key+"-record.json",JSON.stringify(report,null,2)+"\n");
     }
-    console.log(key,view,report.phases.map(p=>[p.phase,p.clock,p.completed,p.rows]));
+    console.log(key,view,report.phases.map(p=>[p.phase,p.clock,p.laps??p.completed,p.rows]));
     await page.close();
   }
 }finally{await browser.close();}

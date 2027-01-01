@@ -654,7 +654,7 @@ export default function App() {
       }));
       if (next) {
         setSelectedId(null);
-        notify(`已删除${node.label}，可撤销恢复。`);
+        notify(`已删除${node.label}，可撤销恢复。${next.simulation.loopSize?"请补齐断口后再运行循环线。":""}`);
       }
     },
     [commit, notify],
@@ -1219,7 +1219,7 @@ export default function App() {
         setBlockedIds([]);
         setSamples([]);
         notify(
-          `工况计算完成：完成 ${result.metrics.completed} 件，入口等待 ${result.metrics.waiting} 件。`,
+          `工况计算完成，${result.metrics.laps!=null?"回圈 "+result.metrics.laps+" 箱次":"完成 "+result.metrics.completed+" 件"}，入口等待 ${result.metrics.waiting} 件。`,
           "success",
         );
       } catch (error) {
@@ -1639,6 +1639,11 @@ export default function App() {
                       disabled={!canRedo}
                       data-testid="redo"
                     />
+                    <button className="button compact danger-quiet" data-testid="delete-selected"
+                      title="只删除选中的设备和相连接口（Delete）" disabled={!selected}
+                      onClick={()=>selected&&deleteNode(selected.id)}>
+                      <Trash2 size={14}/>删除选中段
+                    </button>
                     <span className="toolbar-divider" />
                     <IconButton
                       icon={RotateCw}

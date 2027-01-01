@@ -17,8 +17,8 @@ export const seriesById=Object.freeze({
   "studio.sbcb":series("SBCB","belt","斜坡皮带","两端留水平段，高差为负时降坡。坡度不超过 18°，按满排估算每米载荷。",{length:4.8,landing:0.72,rise:0.9},null),
   "studio.telescopic":series("伸缩","belt","装车皮带","固定端接主线，伸出端朝车厢。长度表示布置时的展开长度。",{length:5.4},null),
   "studio.singulator":series("视觉","belt","单件分离","接在供件线后，建议后接居中与扫码。按单列间距估算，不推算视觉识别率。",{length:2.6,capacity:1},null),
-  "studio.lsw":series("LS-W","lift","往复式提升","低端进、高端出，空载回程完成后再接下一件。上层续接辊道。",{height:0.8,liftHeight:1.8,serviceSeconds:1},null),
-  "studio.lsl":series("LS-L","lift","连续式提升","多块托板共用一条链，每板一件。到位进料，出口积满时整链等待。上层续接辊道。",{height:0.8,liftHeight:2.4,serviceSeconds:0},50),
+  "studio.lsw":series("LS-W","lift","往复式提升","选升降及出料方向。箱尾离开后空载回程，再接下一件。",{height:0.8,liftHeight:1.8,serviceSeconds:1},null),
+  "studio.lsl":series("LS-L","lift","连续式提升","多块托板共用一条链，每板一件。到位进料，出口积满时整链等待。按出料标高续接辊道。",{height:0.8,liftHeight:2.4,serviceSeconds:0},50),
 });
 export const seriesFor=node=>Object.hasOwn(seriesById,node.assetId) ? seriesById[node.assetId] : null;
 export function seriesOptions(type){
@@ -45,9 +45,13 @@ export function seriesProblems(node,load){
     warn("SERIES_WEIGHT","单件重量超过该规划系列的 "+item.limit+" kg 限值，请更换设备。");
   if(p.rollerPitch && 3*p.rollerPitch>load.parcelLength+1e-8)
     warn("ROLLER_CONTACT","箱底长度不足三个辊距，请缩小辊距或改用皮带。");
+  if(key==="studio.lsw"&&Math.abs(p.liftMode)>2&&(p.length<p.width+0.75||p.width<load.parcelLength+0.06))
+    warn("SIDE_PORT","直角出料需预留侧方通道，请将机长加至有效宽度加 0.75 米，且有效宽度至少比箱长多 0.06 米。");
   if(key==="studio.lsl"){
-    const {half,radius,capacity,count}=chainLayout(p);
-    if(load.parcelLength>2*half-0.06+1e-8 || load.parcelLength/2+half+radius>p.length/2)
+    const {half,radius,capacity,count,same}=chainLayout(p);
+    if(same&&p.height<radius+0.14)
+      warn("RETURN_HEIGHT","同侧回程净空不足，请调高低位输送面。");
+    if(load.parcelLength>2*half-0.06+1e-8 || (!same&&load.parcelLength/2+half+radius>p.length/2))
       warn("TRAY_LENGTH","箱长超过托板或交接段的有效长度，请增加设备长度或缩短货箱。");
     if(capacity>count || p.liftHeight<0.65)
       warn("TRAY_RETURN","托板折返空间不足，请减小设备长度或增加提升高度。");

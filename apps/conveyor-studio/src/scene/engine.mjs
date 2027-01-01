@@ -313,7 +313,7 @@ export class ParcelLayer {
       matrixObject.scale.set(length, height, width);
       matrixObject.updateMatrix();
       this.body.setMatrixAt(i, matrixObject.matrix);
-      color.set(["#c29b6d", "#d2ae7e", "#bb9567", "#d0a674"][i % 4]);
+      color.set(parcel.laps!=null&&parcel.id==="parcel_1"?"#10c7dc":["#c29b6d", "#d2ae7e", "#bb9567", "#d0a674"][i % 4]);
       this.body.setColorAt(i, color);
       matrixObject.translateY(height / 2 + 0.002);
       matrixObject.scale.set(

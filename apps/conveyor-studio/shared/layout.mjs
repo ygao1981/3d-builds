@@ -1,5 +1,6 @@
 import { getProduct, DEFAULT_CATALOG } from "./catalog.mjs";
-import { createNode, createProject, validateProject, connectNodes, inspectProject, portsFor } from "./project.mjs";
+import { createNode, createProject, validateProject, connectNodes, compatiblePorts, inspectProject, portsFor } from "./project.mjs";
+import {liftPorts} from "./lift.mjs";
 import { seriesFor } from "./series.mjs";
 
 export function openPorts(project,node) {
@@ -59,6 +60,7 @@ export function placementDefaults(type,assetId,width,catalog=DEFAULT_CATALOG){
   const preset=seriesFor({assetId});
   const params=preset?{...getProduct(type).defaults,...preset.params}:{...getProduct(type,catalog).defaults};
   if(width!==undefined)params.width=width;
+  else if(type==="lift"&&preset)params.width=0.8;
   if(assetId==="studio.trcb")params.length=Number((0.83+params.width/2).toFixed(9));
   return params;
 }
@@ -78,10 +80,11 @@ export function placeEquipment(input, {type,assetId,params={},anchorId,portId,la
   const before=target?.kind==="input";
   const config={...placementDefaults(type,assetId,params.width??target?.width,catalog),...params};
   if(target){
-    const rise=before?(config.liftHeight??config.rise??0):0;
+    const rise=type==="lift"?(before?liftPorts(config).outlet:liftPorts(config).inlet)-config.height:
+      before?(config.rise??0):0;
     const local=target.position.y-rise;
     config.height=params.height??Math.min(config.height,local);
-    if(config.height<0.3)throw new Error("此端口标高不足，请从低层向高层布置，或选用其他工艺。");
+    if(config.height<0.3-1e-9)throw new Error("此端口标高不足，请从低层向高层布置，或选用其他工艺。");
   }
   const z=Math.max(-2,...p.nodes.flatMap(n=>portsFor(n).map(port=>port.position.z+port.width/2)));
   const node=createNode(type,{
@@ -91,8 +94,22 @@ export function placeEquipment(input, {type,assetId,params={},anchorId,portId,la
   });
   if(target)align(node,before?"out":"in",target);
   p.nodes.push(node);
-  const next=!target?validateProject(p):before?
+  let next=!target?validateProject(p):before?
     connectNodes(p,node.id,anchor.id,"out",target.id):connectNodes(p,anchor.id,node.id,target.id,"in");
+  // A replacement can fill a gap between two existing, aligned ends.
+  // Only close a unique exact match. Never move an existing conveyor.
+  if(target && portsFor(node).length===2){
+    const freeEnd=openPorts(next,node)[0];
+    const matches=next.nodes.filter(n=>n.id!==node.id&&n.id!==anchor.id).flatMap(n=>
+      openPorts(next,n).filter(end=>end.kind!==freeEnd.kind&&
+        (before?compatiblePorts(end,freeEnd):compatiblePorts(freeEnd,end))&&
+        ["x","y","z"].every(a=>Math.abs(end.position[a]-freeEnd.position[a])<1e-6))
+        .map(end=>({id:n.id,port:end.id})));
+    if(matches.length===1){
+      const other=matches[0];
+      next=before?connectNodes(next,other.id,node.id,other.port,"in"):connectNodes(next,node.id,other.id,"out",other.port);
+    }
+  }
   const problems=inspectProject(next,catalog).filter(i=>i.nodeIds.includes(node.id));
   const overlap=problems.find(i=>i.code==="EQUIPMENT_OVERLAP");
   if(overlap)throw new Error(overlap.message+" 请换接口或调整上游方向。");
@@ -134,13 +151,20 @@ export const recipes={
   supply:{name:"分离、靠边与直角移载",steps:[["belt"],["singulator"],["srca"],["scanner"],["dsyz"],["lrca"],["lrca",4,"branch"]]},
   shuttle:{name:"往复式跨层接驳",steps:[["lrca"],["lsw"],["lrca"]]},
   continuous:{name:"连续式托板跨层",arrival:1800,steps:[["lrca"],["lsl",0,"out",{liftHeight:3.6,speed:0.5}],["lrca"]]},
-  duplex:{name:"双层辊道与两种提升机",arrival:3000,steps:[
+  duplex:{name:"双层循环 · 连续上升与往复下降",arrival:1800,steps:[
+    ["lrca"],["lrca"],["lsl",1,"out",{liftHeight:3.6,speed:0.55,liftMode:2}],
+    ["lrca"],["lrca"],["lsw",4,"out",{length:1.44,liftHeight:3.6,speed:0.65,serviceSeconds:0.4,liftMode:-2}]]},
+  duplexReverse:{name:"双层循环 · 往复上升与连续下降",arrival:1800,steps:[
+    ["lrca"],["lrca"],["lsw",1,"out",{length:1.44,liftHeight:3.6,speed:0.65,serviceSeconds:0.4,liftMode:2}],
+    ["lrca"],["lrca"],["lsl",4,"out",{liftHeight:3.6,speed:0.55,liftMode:-2}]]},
+  parallel:{name:"双层辊道 · 两路独立供料",arrival:3000,steps:[
     ["lrca"],["lsw",0,"out",{length:1.44,liftHeight:3.6,speed:0.65,serviceSeconds:0.45}],
     ["lrca",1,"out",{length:3.6}],["lrca",null,null,{length:3.6}],
     ["lsl",3,"out",{liftHeight:3.6,speed:0.5}],["lrca"]]},
 };
-export function createLine(key){
+export function createLine(key,options={}){
   if(!Object.hasOwn(recipes,key))throw new Error("未知工艺方案。");
+  if(key==="duplex"&&options.reverseLifts)key="duplexReverse";
   const recipe=recipes[key];
   let p=createProject("empty");
   p.name=recipe.name;
@@ -150,12 +174,17 @@ export function createLine(key){
     const assetId="studio."+code;
     const choice=seriesFor({assetId});
     const anchor=index===null?undefined:p.nodes[index??p.nodes.length-1];
-    p=placeEquipment(p,{id:key+"_"+String(p.nodes.length+1).padStart(2,"0"),type:choice?.type??code,...(choice?{assetId}:{}),anchorId:anchor?.id,portId,params}).project;
-    if(key==="duplex" && index===null){
+    p=placeEquipment(p,{id:key+"_"+String(p.nodes.length+1).padStart(2,"0"),type:choice?.type??code,...(choice?{assetId}:{}),anchorId:anchor?.id,portId,
+      params}).project;
+    if(key==="parallel" && index===null){
       // Independent lower feed starts inside the upper outfeed portals.
       const upper=p.nodes[2],lower=p.nodes[3];
       lower.position={x:upper.position.x+0.96,y:0,z:upper.position.z};
     }
+  }
+  if(key==="duplex"||key==="duplexReverse"){
+    if(p.connections.length!==p.nodes.length)throw new Error("双层循环接口未对齐。");
+    p.simulation.loopSize=8;
   }
   const bounds=p.nodes.flatMap(portsFor);
   for(const axis of ["x","z"]){
