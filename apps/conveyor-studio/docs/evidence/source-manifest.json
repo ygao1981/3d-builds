@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "baseRevision": "118e522b2cc930ecd770c21837442af782d9e232",
-  "generatedAt": "2027-01-01T08:42:02.792Z",
+  "generatedAt": "2027-01-01T12:03:01.350Z",
   "digestAlgorithm": "SHA-256",
-  "sourceDigest": "a2677dbf71c37a22fdadf1e019c46a3baa8dc228a4caa98f38eea784824feba2",
+  "sourceDigest": "4457bbae9e0a075aa95c794f6b1b485cf12bcbf3e13f23a5c8e240d6584b070a",
   "files": [
     {
       "path": "../../.github/workflows/conveyor-studio.yml",
@@ -53,7 +53,7 @@
     {
       "path": "public/studio-assets/index.json",
       "bytes": 5817,
-      "sha256": "476ca76e849dc2cf45d64d78a4893b992c637b5c2b9ec0c7685827b974a8ab67"
+      "sha256": "39df37ebb3138414b09485789eddf3995290512f479d4ff5e1865700f7d7df81"
     },
     {
       "path": "public/studio-assets/studio.belt.webp",
@@ -182,8 +182,13 @@
     },
     {
       "path": "scripts/check-lift-contact.mjs",
-      "bytes": 6623,
-      "sha256": "d4d7ced7c1671a98ec814da226a0cab449b71bcaf681be103795711622114f83"
+      "bytes": 6760,
+      "sha256": "a78c69fe5b448bc58c85e6f7d5f197a24da27c5673ceb5079ed5e206fd71872f"
+    },
+    {
+      "path": "scripts/lift-section.mjs",
+      "bytes": 12178,
+      "sha256": "34ebb4687fd131ea29170ef779ae8eaeacfe6d701cd260c615b621ca06660de1"
     },
     {
       "path": "scripts/prepare-assets.mjs",
@@ -194,6 +199,11 @@
       "path": "scripts/record-lift-ports.mjs",
       "bytes": 11298,
       "sha256": "3f5980ea396dcc6b940fac90acd4b06c9bfc8de970a67b8601977b1b4b88e082"
+    },
+    {
+      "path": "scripts/record-lift-sections.mjs",
+      "bytes": 3783,
+      "sha256": "f16a845916e12cbab288ea0d0e8a2f1d949f4a095d4f75084937ffc9efab584d"
     },
     {
       "path": "scripts/review-lift-lines.mjs",
@@ -257,8 +267,8 @@
     },
     {
       "path": "shared/lift.mjs",
-      "bytes": 5203,
-      "sha256": "e15952531478a1e88ad07af6582471db9d5c06420986084a4fc07a69f6da5ae1"
+      "bytes": 5844,
+      "sha256": "43582030664b30ace10cb4862c40add51c6c110065638ac8f1710b117b7b586e"
     },
     {
       "path": "shared/project.mjs",
@@ -272,8 +282,8 @@
     },
     {
       "path": "shared/series.mjs",
-      "bytes": 6148,
-      "sha256": "b12dc421501b8283fd8b699f42295811b2f7d5df5ca972dc5a077e39dfeeb0dd"
+      "bytes": 6489,
+      "sha256": "10f7b21f5340d797547af14291194ea6361af0c5b5fe3988892dfae7a8d38260"
     },
     {
       "path": "shared/simulation.mjs",
@@ -343,12 +353,12 @@
     {
       "path": "src/scene/assets.mjs",
       "bytes": 2054,
-      "sha256": "a7630f4dd33a3a7c9ecf2d8b29186a3c792a92a71fb9787db722240d33eadd9a"
+      "sha256": "e100d3f129bcdbea27bbd7c3f374e8510dc921185f33e4769aeaedcc499d537c"
     },
     {
       "path": "src/scene/carriers.mjs",
-      "bytes": 9108,
-      "sha256": "a6f77c08e917ce10426b0ffea197cdc51deafd1e7b7865795d27fc4b4ce78fa0"
+      "bytes": 9458,
+      "sha256": "5c1bce4e1b1fcc749b0bfcc4eb29ea0a4acc7f01508ac521d0d80826f11f40b8"
     },
     {
       "path": "src/scene/display-glb.mjs",
@@ -452,8 +462,8 @@
     },
     {
       "path": "tests/lift-chain.test.mjs",
-      "bytes": 9075,
-      "sha256": "e4a1f41746813b926258030fcfaf5358d388d45ed819bdb99c2fb94dd2ad9be3"
+      "bytes": 10861,
+      "sha256": "33dfaa61b22ce2257da0e1dd438b60edda5963ba5b86af768a58a6fd34edb8ba"
     },
     {
       "path": "tests/lift-ports.test.mjs",

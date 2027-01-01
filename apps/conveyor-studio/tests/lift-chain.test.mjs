@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
+import {seriesProblems} from "../shared/series.mjs";
 import {createLine} from "../shared/layout.mjs";
 import {createSimulation} from "../shared/simulation.mjs";
 import {chainLayout,slatPose} from "../shared/lift.mjs";
@@ -180,17 +181,26 @@ test("same-side empty mat folds down, rises vertically, crosses the crown and re
   const c=chainLayout({length:2,liftHeight:2.4,liftMode:2});
   const {stroke:h,half:d,radius:r,roof}=c;
   const pose=(s,x=0)=>slatPose(c,s,0,x);
-  const turn=h+2*d+r*Math.PI/2;
-  for(const x of [-0.38,0,0.38]){
-    const pin=pose(turn,x);
-    near(pin.x,-d-r);
-    near(pin.y,h-r+x-d);
+  const q=c.turnRadius, start=h+2*d+r*Math.PI/2+c.lead;
+  const end=start+Math.PI*q;
+  for(const x of [-d,0,d]){
+    const pin=pose((start+end)/2,x);
+    near(pin.x,-d-r-q);
+    near(pin.y,h-r-c.lead+x-d-q);
     near(Math.sin(pin.angle),1);
-    assert(pose(turn-0.08,x).y>pin.y&&pose(turn+0.08,x).y>pin.y);
-    near(pose(turn+0.0001,x).y,pin.y);
+    near(pose(start,x).x,-d-r);
+    near(pose(end,x).x,-d-r-2*q);
+    assert(pose(start-0.08,x).y>pin.y&&pose(end+0.08,x).y>pin.y);
+    for(let i=0;i<=100;i++){
+      const s=start+(end-start)*i/100;
+      const a=pose(s,x),b=pose(s+1e-6,x);
+      near(Math.hypot(b.x-a.x,b.y-a.y)/1e-6,1);
+      near(pose(s,d).y-pose(s,-d).y,2*d);
+      near(pose(s,d).x,pose(s,-d).x);
+    }
     near(pose(c.loop,x).x,x);
   }
-  const top=turn+2*d+r+roof+r*Math.PI/2;
+  const top=end+c.lead+2*d+r+roof+r*Math.PI/2+2*q;
   near(pose(top).y,h+roof+r);
   near(pose(top).x,0);
   near(pose(top+d+0.6).x,d+r);
@@ -214,13 +224,52 @@ test("C and Z physical bars clear adjacent carriers and retain pin spacing on bo
       const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
       for(let j=0;j<pins.length;j++){
         assert(dist(pins[j],prev[j])<=1.34*c.loop/2000);
-        if(j)assert(Math.abs(dist(pins[j],pins[j-1])-spacing)<0.002);
+        if(j){
+          assert(Math.abs(dist(pins[j],pins[j-1])-spacing)<0.002);
+          const bend=pins[j].angle-pins[j-1].angle;
+          assert(Math.atan2(Math.sin(bend),Math.cos(bend))<=1e-9,"reverse fold at "+s);
+        }
       }
       for(let k=1;k<c.count;k++){
         const other=mat(s,k);
         for(const a of pins)for(const b of other)assert(dist(a,b)>0.064);
       }
       prev=pins;
+    }
+  }
+});
+
+test("C return reserves height below the lower turn and support across the upper apron",()=>{
+  for(const key of ["lslUp2","lslDown2"]){
+    const p=createLine(key),lift=p.nodes[1];
+    const codes=()=>seriesProblems(lift,p.simulation).map(i=>i.code);
+    assert.deepEqual(codes(),[]);
+    lift.params.liftHeight=1.05;
+    assert(codes().includes("RETURN_HEIGHT"));
+    lift.params.liftHeight=2.4;
+    p.simulation.parcelLength=.4;
+    assert.deepEqual(codes(),[]);
+    p.simulation.parcelLength=.35;
+    assert(codes().includes("TRAY_GAP"));
+  }
+});
+
+test("Z mat leaves A first and descends directly, C mat leaves B first",()=>{
+  for(const liftMode of [1,2]){
+    const c=chainLayout({length:2,liftHeight:2.4,liftMode});
+    const {stroke:h,half:d,radius:r}=c;
+    const pair=s=>[d,-d].map(dx=>slatPose(c,s,0,dx));
+    const [a,b]=pair(h+d);
+    const first=c.same?b:a,last=c.same?a:b;
+    near(first.x,(c.same?-1:1)*(d+r));
+    assert(first.y<h);
+    near(last.y,h);
+    near(last.x,0);
+    if(!c.same){
+      const [low,high]=pair(h+2*d+r*Math.PI/2+.3);
+      near(low.x,d+r);near(high.x,d+r);
+      near(high.y-low.y,2*d);
+      for(let i=0;i<1000;i++)for(const p of pair(c.loop*i/1000))assert(p.y<=h);
     }
   }
 });

@@ -24,44 +24,56 @@ export function chainLayout({length, liftHeight:stroke,liftMode=1}) {
   const half=Math.min(0.62,length*0.205);
   // Same-side case: the empty curtain rises past the discharge end,
   // then crosses overhead before descending clear of the loaded run.
-  const roof=same?0.73:0;
+  // Offset sprockets turn both ends of the hanging curtain together.
+  // Trade crown height for the extra arc, straight lead and traverse,
+  // preserving the project cycle, pitch and pickup schedule.
+  const turnRadius=same?0.036:0,lead=same?0.09:0;
+  const turnAllowance=2*lead+(Math.PI+2)*turnRadius;
+  const roof=same?0.73-turnAllowance/2:0;
   const returnRun=same
-    ? stroke+2*base+6*half+2*roof+(3*Math.PI-2)*radius
+    ? stroke+2*base+6*half+2*roof+turnAllowance+(3*Math.PI-2)*radius
     : stroke+2*base+2*half+(2*Math.PI-4)*radius;
   const loop=stroke+2*half+returnRun;
   const minimum=same?4*half+0.55+(Math.PI/2+2)*radius:2*half+0.55;
   const count=Math.max(1,Math.floor(loop/minimum)),pitch=loop/count;
-  return {stroke,half,radius,base,roof,returnRun,loop,count,pitch,same,down:liftMode<0,
+  return {stroke,half,radius,base,roof,turnRadius,lead,returnRun,loop,count,pitch,same,down:liftMode<0,
     capacity:Math.ceil((stroke+length)/pitch),slats:Math.ceil(2*half/0.048)};
+}
+
+// Transfer rollers stop before the empty curtain. Use the actual first
+// roller centre for the box support check, including the rounded row count.
+export function transferApron({length},{half,radius,turnRadius},upper){
+  const edge=radius+0.015+(upper?2*turnRadius:0);
+  const span=length/2-half-edge;
+  const rows=Math.max(1,Math.floor(span/0.066));
+  return {span,rows,gap:edge+span/(2*rows)};
 }
 
 // C layout. Roll the leading edge down first. Once the last pin has
 // cleared the nose, pull the vertical curtain by the opposite end.
 // The crown traverse is inferred, not a manufacturer chain diagram.
-function sameSidePose({stroke:h,half:d,radius:r,base:b,roof,loop},s,dx){
+function sameSidePose({stroke:h,half:d,radius:r,base:b,roof,turnRadius:q,lead,loop},s,dx){
   s=((s+d+dx)%loop+loop)%loop-d-dx;
   if(s<=h+d+dx)
     return {x:dx+Math.min(s,0)-Math.max(s-h,0),y:Math.max(0,Math.min(h,s)),angle:0};
   const arc=r*Math.PI/2;
-  // Ease the empty reversal over 40 mm either side of the turning
-  // point. Apply one time map to the entire mat, including the bend.
-  const turn=h+2*d+arc;
-  const delta=s-turn;
-  if(Math.abs(delta)<0.04){
-    const t=Math.abs(delta)/0.04;
-    s=turn+delta*t*(2-t);
-  }
   let u=s-h-d-dx;
   if(u<arc)return {x:-d-r*Math.sin(u/r),y:h-r+r*Math.cos(u/r),angle:u/r};
-  // All slats reverse at the same drive phase, retaining pin order.
-  const reversal=s-h-2*d-arc;
-  u=Math.abs(reversal)+dx-d;
-  if(u<roof+r)return {x:-d-r,y:h-r+u,angle:Math.PI/2};
+  const t=s-h-2*d-arc-lead;
+  const y=h-r-lead+dx-d;
+  if(t<0)return {x:-d-r,y:y-t,angle:Math.PI/2};
+  if(t<Math.PI*q){
+    const a=t/q;
+    return {x:-d-r-q+q*Math.cos(a),y:y-q*Math.sin(a),angle:Math.PI/2};
+  }
+  const left=-d-2*q;
+  u=t-Math.PI*q+dx-d-lead;
+  if(u<roof+r)return {x:left-r,y:h-r+u,angle:Math.PI/2};
   u-=roof+r;
-  if(u<arc)return {x:-d-r*Math.cos(u/r),y:h+roof+r*Math.sin(u/r),angle:Math.PI/2-u/r};
+  if(u<arc)return {x:left-r*Math.cos(u/r),y:h+roof+r*Math.sin(u/r),angle:Math.PI/2-u/r};
   u-=arc;
-  if(u<2*d)return {x:u-d,y:h+roof+r,angle:0};
-  u-=2*d;
+  if(u<d-left)return {x:left+u,y:h+roof+r,angle:0};
+  u-=d-left;
   if(u<arc)return {x:d+r*Math.sin(u/r),y:h+roof+r*Math.cos(u/r),angle:-u/r};
   u-=arc;
   if(u<h+roof+b-r)return {x:d+r,y:h+roof-u,angle:-Math.PI/2};

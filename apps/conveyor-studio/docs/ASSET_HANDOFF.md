@@ -1,5 +1,9 @@
 # 三维资产交接 · 2026-12-31
 
+## 2027-01-01 连续式提升机透明侧剖
+
+[READ] studio.lsl 2.6.1。C 型上下两端绕错位轮折返，回升与下卷间距 72 mm。Z 型回程未变。loadAsset、slatPose 和项目格式兼容。规划尺寸未获制造核准。 详见[动作、来源与复测](LIFT_SECTIONS.md)。
+
 ## 2027-01-01 现场动作与全目录复核
 
 [READ] studio.lsl 2.6.0，studio.merge、studio.diverter、studio.scanner 2.0.1。loadAsset及方向键不变。原 C 型内部 tablePose、tableN、tableRollers 由 slatPose 和 traySlats 替代，含两侧销轴、连接片及上部导向。目录图已更新。实拍无法确认完整绕链结构，按规划级交接。 详见[复核记录](MECHANISM_REVIEW.md)。

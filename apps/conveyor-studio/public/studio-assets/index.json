@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "ebb9e23fd9bbc022f21e607102acde676d99ad236cef2d56129c64328562e8ba",
+  "sourceDigest": "9fa006ec564a2d878888e9a136c703c7d3375b61dc40736b06c990ade2c2576c",
   "width": 768,
   "height": 480,
   "assets": [
@@ -146,7 +146,7 @@
     },
     {
       "id": "studio.lsl",
-      "version": "2.6.0",
+      "version": "2.6.1",
       "file": "studio.lsl.webp",
       "recipe": "248a0df23b56fc4f9d30d5874a69553d7c4d79b78578b6cb3e94c26e2eaf0d76",
       "sha256": "3842ce83dd74c48aed67e8eb94ba71ef636e57daf6cbeeb3af07321c7a627c54"

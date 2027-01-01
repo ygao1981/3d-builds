@@ -1,6 +1,6 @@
 // Planning presets, SI units. No supplier SKU, price or release approval.
 // Asset identity is separate from the eight transport behaviours.
-import {chainLayout} from "./lift.mjs";
+import {chainLayout,transferApron} from "./lift.mjs";
 
 const fixedPitch={length:2.4,rollerPitch:0.12,rollerDiameter:0.05};
 function series(code,type,name,guide,params={},limit=50){
@@ -50,9 +50,13 @@ export function seriesProblems(node,load){
   if(key==="studio.lsw"&&Math.abs(p.liftMode)>2&&(p.length<p.width+0.75||p.width<load.parcelLength+0.06))
     warn("SIDE_PORT","直角出料需预留侧方通道，请将机长加至有效宽度加 0.75 米，且有效宽度至少比箱长多 0.06 米。");
   if(key==="studio.lsl"){
-    const {half,radius,capacity,count,same}=chainLayout(p);
-    if(same&&p.liftHeight<2*half+radius+0.12)
+    const layout=chainLayout(p);
+    const {half,radius,capacity,count,same,lead,turnRadius}=layout;
+    if(same&&p.liftHeight<2*half+radius+lead+turnRadius+0.12)
       warn("RETURN_HEIGHT","同侧折返的竖直板帘需要更多净空，请增加提升行程或缩短托板。");
+    // Keep positive support on each side of the 12 mm centre band.
+    if(same&&load.parcelLength/2<transferApron(p,layout,true).gap+0.012)
+      warn("TRAY_GAP","货箱过短，无法稳定跨过同侧折返段。请使用更长的周转箱或复核交接机构。");
     if(load.parcelLength>2*half-0.06+1e-8 || (load.parcelLength/2+half+radius>p.length/2))
       warn("TRAY_LENGTH","箱长超过托板或交接段的有效长度，请增加设备长度或缩短货箱。");
     if(capacity>count || p.liftHeight<0.65)

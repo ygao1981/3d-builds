@@ -1,5 +1,5 @@
 import * as T from "three";
-import {chainLayout,slatPose} from "../../shared/lift.mjs";
+import {chainLayout,slatPose,transferApron} from "../../shared/lift.mjs";
 import {GeometryBatch} from "./geometry.mjs";
 import {motor} from "./lift.mjs";
 import {chamfer,section,column,instances,drumGeometry} from "./roller.mjs";
@@ -90,8 +90,8 @@ export function carriers(params,m,compact,drop){
       }
     }
     // Fixed receiving and discharge sections stop short of the folding run.
-    const apron=l/2-d-r-0.015, y=s===face?head:h;
-    const rows=Math.max(1,Math.floor(apron/0.066));
+    const y=s===face?head:h;
+    const {span:apron,rows}=transferApron(params,cycle,y===head);
     const dir=y===head?face:inlet;
     const x=dir*(l/2-apron/2);
     for(let i=0;i<rows;i++)centers.push([x+(i+0.5-rows/2)*apron/rows,y-0.026,0]);
@@ -114,9 +114,15 @@ export function carriers(params,m,compact,drop){
     const y0=h-base+r,y1=cycle.same?crown:head-r;
     b.box("groove",rear*(d+r),(y0+y1)/2,plane,0.021,y1-y0,0.008);
     if(cycle.same){
-      const start=head-r-2*d;
-      b.box("groove",-d-r,(crown+start)/2,plane,0.021,crown-start,0.008);
-      for(const x of [-d,d]){
+      const q=cycle.turnRadius, start=head-r-cycle.lead-2*d;
+      b.box("groove",-d-r,(head-r+start)/2,plane,0.016,head-r-start,0.008);
+      b.box("groove",-d-r-2*q,(crown+start)/2,plane,0.016,crown-start,0.008);
+      for(const y of [start,start+2*d]){
+        b.cylinder("servo",-d-r-q,y,plane,q-0.003,0.012,0,20);
+        b.cylinder("steel",-d-r-q,y,z,0.012,0.103);
+      }
+      b.box("groove",-d-q,crown+r-0.011,plane,2*q,0.022,0.006);
+      for(const x of [-d-2*q,d]){
         b.add("enamel",section(chamfer(0.108,0.13,0.014),0.058,"z"),[x,crown,z]);
         b.box("clamp",x,crown+0.09,z,0.052,0.094,0.035);
         b.cylinder("servo",x,crown,plane,r-0.012,0.012,0,20);

@@ -64,6 +64,7 @@ function fixture(asset){
 }
 function check(key,asset){
   const p=asset?fixture(asset):createLine(key);
+  if(sections)for(const node of p.nodes)node.params.speed=.32;
   const sim=createSimulation(p,{eventLimit:0});
   const materials=createMaterials(),cache=new ModelCache(materials),motion=new EquipmentMotion(new T.Scene());
   const models=new Map(p.nodes.map(n=>[n.id,cache.acquire(n,"full")]));
@@ -82,7 +83,7 @@ function check(key,asset){
     failures[type].count++;
   }
   try{
-    for(let i=0;i<(asset?1200:520);i++){
+    for(let i=0;i<(sections?940:asset?1200:520);i++){
       const t=sim.step(0.05);
       frames++;
       motion.update(t);
@@ -131,9 +132,9 @@ function check(key,asset){
 }
 const keys=process.argv.slice(2);
 const results=[];
-const catalog=keys[0]==="--catalog";
+const catalog=keys[0]==="--catalog",sections=keys[0]==="--sections";
 const selected=keys.slice(1);
-for(const key of catalog?(selected.length?selected:assetDefinitions.map(a=>a.family)):keys.length?keys:Object.keys(liftLines)){
+for(const key of sections?["lslUp2","lslUp1"]:catalog?(selected.length?selected:assetDefinitions.map(a=>a.family)):keys.length?keys:Object.keys(liftLines)){
   const item=check(key,catalog?assetDefinitions.find(a=>a.family===key):null);
   results.push(item);
   console.log(JSON.stringify(item));
