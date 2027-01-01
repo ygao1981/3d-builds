@@ -5,7 +5,7 @@ import {createLine,liftLines} from "../shared/layout.mjs";
 import {createSimulation} from "../shared/simulation.mjs";
 import {createMaterials,disposeMaterials,ModelCache} from "../src/scene/models.mjs";
 import {EquipmentMotion} from "../src/scene/motion.mjs";
-import {chainLayout,slatPose,tablePose} from "../shared/lift.mjs";
+import {chainLayout,slatPose} from "../shared/lift.mjs";
 
 function envelope(group){
   group.updateWorldMatrix(true,true);
@@ -92,7 +92,7 @@ test("marked carrier returns to its exact pickup pose after one loop in either d
     const t=s.step(26),u=t.nodes.find(o=>o.id===n.id),id=u.trackedCarrier;
     assert(Number.isInteger(id));
     assert.equal(u.blockedSeconds,0);
-    const pose=distance=>cycle.same?tablePose(cycle,distance,id):slatPose(cycle,distance-n.params.length/2,id,0);
+    const pose=distance=>slatPose(cycle,distance-n.params.length/2,id,0);
     const pickup=id*cycle.pitch+n.params.length/2;
     const a=pose(pickup),b=pose(pickup+cycle.loop);
     assert(Math.abs(a.x-b.x)<1e-8&&Math.abs(a.y-b.y)<1e-8);

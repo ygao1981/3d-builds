@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceDigest": "88138ab91df45eec3f672234a7745b418995292c8ec3ed833bf7bc334c411731",
+  "sourceDigest": "ebb9e23fd9bbc022f21e607102acde676d99ad236cef2d56129c64328562e8ba",
   "width": 768,
   "height": 480,
   "assets": [
@@ -27,17 +27,17 @@
     },
     {
       "id": "studio.merge",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "file": "studio.merge.webp",
-      "recipe": "ebee64eb7c118c53cff8b06cee050540999867e5df7921e2d510d2cbe76d74d2",
-      "sha256": "3e8aee39b9ae34e963d142cd521eaa3a3af3020443ca3e9ab12796cecd13ffcc"
+      "recipe": "960c53b4561e70f86f2380d80319ec3f94f0349eafea69ac28a72f718e9534a5",
+      "sha256": "482f887c81d67769619323986416f3d7a24ab6b99afaf5c35b4ea744d85c646f"
     },
     {
       "id": "studio.diverter",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "file": "studio.diverter.webp",
-      "recipe": "f298b5ea3c198bf1204aa3d9050bb2fb50c4faef84da4556c0199c865695fa32",
-      "sha256": "204010b18372a24dd088a3278b9779c1698c7519c8ef522658c0ff0112057c95"
+      "recipe": "65853f448b032cb9026f51dff12b2acf43815a0f8b627fad4f7e07df5e7eea79",
+      "sha256": "959b9df4a12425004755baf53349a722dddaf00fd3a7b704e87772d8611ff75c"
     },
     {
       "id": "studio.lift",
@@ -48,10 +48,10 @@
     },
     {
       "id": "studio.scanner",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "file": "studio.scanner.webp",
       "recipe": "db5e903201047a635d5d625332883985c7ff8a0e71536e8f18e27bea605c8a70",
-      "sha256": "acd389737ece9104e353bf385763b8ba92528a44ef764f86bd05f0439d2e356c"
+      "sha256": "08a806bee11c75287758c4cb5d99916e142caff8dec63cd2796a3460471ef4a5"
     },
     {
       "id": "studio.buffer",
@@ -146,10 +146,10 @@
     },
     {
       "id": "studio.lsl",
-      "version": "2.5.0",
+      "version": "2.6.0",
       "file": "studio.lsl.webp",
-      "recipe": "ee991431c89f57680dcce3bcc1b0a906b82c8c75daedfa38ab2e000b9b827276",
-      "sha256": "5524b341280ee71396420b9fae0b374d590596996448b1a93ddaafb3d2e734dc"
+      "recipe": "248a0df23b56fc4f9d30d5874a69553d7c4d79b78578b6cb3e94c26e2eaf0d76",
+      "sha256": "3842ce83dd74c48aed67e8eb94ba71ef636e57daf6cbeeb3af07321c7a627c54"
     }
   ]
 }

@@ -394,11 +394,11 @@ function addScanner(batch, node) {
   batch.box(
     "glass",
     0,
-    height + clear / 2 - 0.03,
+    height + clear - 0.19,
     0,
     0.018,
-    clear - 0.1,
-    width - 0.06,
+    0.02,
+    0.17,
   );
 }
 
@@ -412,7 +412,7 @@ function addTransfer(batch, node) {
       batch.cylinder(
         "steel",
         row * at,
-        height - 0.016,
+        height - 0.031,
         column * at,
         0.031,
         width * 0.13,
@@ -554,7 +554,7 @@ export function createModel(node, materials, quality = "full", drop = 0) {
     max: bounds.max.toArray(),
   };
   group.userData.path = path;
-  group.userData.motion = family==="lsl" ? [{part:group.userData.cycle.same?"tableRollers":"traySlats",axis:"XY",...group.userData.cycle},
+  group.userData.motion = family==="lsl" ? [{part:"traySlats",axis:"XY",...group.userData.cycle},
       {part:"transferRollers",axis:"Z",radius:0.026}]
     : family==="rssa" ? [{part:"tyres",axis:"Y",angle:node.params.branchAngle}]
     : family==="dsyz" ? [{part:"crossBelts",axis:"+Y",stroke:0.018}]

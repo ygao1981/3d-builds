@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {Scene} from "three";
+import {Scene,Matrix4} from "three";
 import {createProject,disconnectNode,inspectProject,portsFor,validateProject} from "../shared/project.mjs";
 import {createLine,placeEquipment} from "../shared/layout.mjs";
 import {createSimulation} from "../shared/simulation.mjs";
@@ -64,7 +64,7 @@ for(const key of ["duplex","duplexReverse"]){
     laps.forEach((e,i)=>assert.equal(e.parcelId,"parcel_"+(i%12+1)));
     near(metrics.throughputPerHour,metrics.laps*3600/3600);
   });
-  test(key+" real roller decks track each box, no overlapping loads during stoppage",()=>{
+  test(key+" articulated slats track each box, no overlapping loads during stoppage",()=>{
     const p=createLine(key),s=createSimulation(p,{eventLimit:0});
     const materials=createMaterials(),cache=new ModelCache(materials),motion=new EquipmentMotion(new Scene());
     const models=new Map(p.nodes.map(n=>[n.id,cache.acquire(n,"full")]));
@@ -82,9 +82,14 @@ for(const key of ["duplex","duplexReverse"]){
         peak=Math.max(peak,loaded.length);
         assert.equal(new Set(loaded.map(b=>b.carrierId)).size,loaded.length);
         for(const b of loaded){
-          const table=carriers.getObjectByName("table"+b.carrierId);
-          near(table.position.y,b.position.y);
-          if(b.position.y>0.80001&&b.position.y<4.39999)near(table.position.x,0);
+          if(b.position.y>0.80001&&b.position.y<4.39999){
+            const {slats}=carriers.userData.cycle,mat=new Matrix4();
+            for(let j=0;j<slats;j++){
+              carriers.getObjectByName("traySlats").getMatrixAt(slats*b.carrierId+j,mat);
+              near(mat.elements[13],b.position.y);
+              near(mat.elements[1],0);
+            }
+          }
         }
         for(const a of t.parcels)for(const b of t.parcels)
           if(a!==b&&Math.abs(a.position.y-b.position.y)<0.36)

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "baseRevision": "118e522b2cc930ecd770c21837442af782d9e232",
-  "generatedAt": "2027-01-01T07:02:11.249Z",
+  "generatedAt": "2027-01-01T08:42:02.792Z",
   "digestAlgorithm": "SHA-256",
-  "sourceDigest": "ddb14e686f4e38cd5199feacad3f00a73c0870b59b4079eec12bac4e17cc2b7f",
+  "sourceDigest": "a2677dbf71c37a22fdadf1e019c46a3baa8dc228a4caa98f38eea784824feba2",
   "files": [
     {
       "path": "../../.github/workflows/conveyor-studio.yml",
@@ -53,7 +53,7 @@
     {
       "path": "public/studio-assets/index.json",
       "bytes": 5817,
-      "sha256": "f5152d0b043663018709997e83064d82a1daf9268719cab12934123aac7dbe1c"
+      "sha256": "476ca76e849dc2cf45d64d78a4893b992c637b5c2b9ec0c7685827b974a8ab67"
     },
     {
       "path": "public/studio-assets/studio.belt.webp",
@@ -82,8 +82,8 @@
     },
     {
       "path": "public/studio-assets/studio.diverter.webp",
-      "bytes": 20214,
-      "sha256": "204010b18372a24dd088a3278b9779c1698c7519c8ef522658c0ff0112057c95"
+      "bytes": 19032,
+      "sha256": "959b9df4a12425004755baf53349a722dddaf00fd3a7b704e87772d8611ff75c"
     },
     {
       "path": "public/studio-assets/studio.dsyz.webp",
@@ -102,8 +102,8 @@
     },
     {
       "path": "public/studio-assets/studio.lsl.webp",
-      "bytes": 33134,
-      "sha256": "5524b341280ee71396420b9fae0b374d590596996448b1a93ddaafb3d2e734dc"
+      "bytes": 31984,
+      "sha256": "3842ce83dd74c48aed67e8eb94ba71ef636e57daf6cbeeb3af07321c7a627c54"
     },
     {
       "path": "public/studio-assets/studio.lsw.webp",
@@ -112,8 +112,8 @@
     },
     {
       "path": "public/studio-assets/studio.merge.webp",
-      "bytes": 18168,
-      "sha256": "3e8aee39b9ae34e963d142cd521eaa3a3af3020443ca3e9ab12796cecd13ffcc"
+      "bytes": 16762,
+      "sha256": "482f887c81d67769619323986416f3d7a24ab6b99afaf5c35b4ea744d85c646f"
     },
     {
       "path": "public/studio-assets/studio.mrca.webp",
@@ -137,8 +137,8 @@
     },
     {
       "path": "public/studio-assets/studio.scanner.webp",
-      "bytes": 14554,
-      "sha256": "acd389737ece9104e353bf385763b8ba92528a44ef764f86bd05f0439d2e356c"
+      "bytes": 14178,
+      "sha256": "08a806bee11c75287758c4cb5d99916e142caff8dec63cd2796a3460471ef4a5"
     },
     {
       "path": "public/studio-assets/studio.singulator.webp",
@@ -182,8 +182,8 @@
     },
     {
       "path": "scripts/check-lift-contact.mjs",
-      "bytes": 4271,
-      "sha256": "9a9bfff031d1b48afe5d557dd136953aa3eaff60adad451b33eb34a3a11ee6c1"
+      "bytes": 6623,
+      "sha256": "d4d7ced7c1671a98ec814da226a0cab449b71bcaf681be103795711622114f83"
     },
     {
       "path": "scripts/prepare-assets.mjs",
@@ -192,8 +192,8 @@
     },
     {
       "path": "scripts/record-lift-ports.mjs",
-      "bytes": 8660,
-      "sha256": "4833b9b7277af28ee9fa22feec4e44efdd310439bc8d820245f0f5e142d1e4a6"
+      "bytes": 11298,
+      "sha256": "3f5980ea396dcc6b940fac90acd4b06c9bfc8de970a67b8601977b1b4b88e082"
     },
     {
       "path": "scripts/review-lift-lines.mjs",
@@ -257,8 +257,8 @@
     },
     {
       "path": "shared/lift.mjs",
-      "bytes": 4788,
-      "sha256": "f0de1a01613d2f0184af007f62769b98478195edd3781fda9164401a2ab0fa6b"
+      "bytes": 5203,
+      "sha256": "e15952531478a1e88ad07af6582471db9d5c06420986084a4fc07a69f6da5ae1"
     },
     {
       "path": "shared/project.mjs",
@@ -272,13 +272,13 @@
     },
     {
       "path": "shared/series.mjs",
-      "bytes": 6111,
-      "sha256": "3857fd825eb393516f327ae443be397fe9f93d21dd18ecf4bbfd3c14cbd80a27"
+      "bytes": 6148,
+      "sha256": "b12dc421501b8283fd8b699f42295811b2f7d5df5ca972dc5a077e39dfeeb0dd"
     },
     {
       "path": "shared/simulation.mjs",
-      "bytes": 28392,
-      "sha256": "9700243b8d2d1b4903e677169bff41ed9788a03bb42270688e5f417add183327"
+      "bytes": 31457,
+      "sha256": "27e0ff954b7c53f79b53a11b3979f95854ddad8da2f2c48bdaa2ef16b92bb9e2"
     },
     {
       "path": "src/api.mjs",
@@ -342,13 +342,13 @@
     },
     {
       "path": "src/scene/assets.mjs",
-      "bytes": 1981,
-      "sha256": "d67fe171e2e25063c0f8a2632ca0bffbff3e9f63ef2c1d8c1c67708cdd37deb2"
+      "bytes": 2054,
+      "sha256": "a7630f4dd33a3a7c9ecf2d8b29186a3c792a92a71fb9787db722240d33eadd9a"
     },
     {
       "path": "src/scene/carriers.mjs",
-      "bytes": 11658,
-      "sha256": "7c045253a0faf872f48139b749ec13a8c185bb4328db4019c26cbcd8c10353fb"
+      "bytes": 9108,
+      "sha256": "a6f77c08e917ce10426b0ffea197cdc51deafd1e7b7865795d27fc4b4ce78fa0"
     },
     {
       "path": "src/scene/display-glb.mjs",
@@ -387,8 +387,8 @@
     },
     {
       "path": "src/scene/models.mjs",
-      "bytes": 19097,
-      "sha256": "1a87f6a81ddca601b725f6db4bbb0d140cd33ec5a9ae094dc7fe125646779418"
+      "bytes": 19037,
+      "sha256": "60fdc96e3c28351a68cb6c57b377b690eec8c69deea65277b0319b70c81a06eb"
     },
     {
       "path": "src/scene/motion.mjs",
@@ -452,13 +452,13 @@
     },
     {
       "path": "tests/lift-chain.test.mjs",
-      "bytes": 7316,
-      "sha256": "c4729a241543d42369dcd366b047f7dc512e767f9196d2f2cabd09329253ebad"
+      "bytes": 9075,
+      "sha256": "e4a1f41746813b926258030fcfaf5358d388d45ed819bdb99c2fb94dd2ad9be3"
     },
     {
       "path": "tests/lift-ports.test.mjs",
-      "bytes": 5332,
-      "sha256": "9d726a7dcc3865f350a6f071702b5d0f3f70f2f4da742c86f1e79f3dfa34d62a"
+      "bytes": 5282,
+      "sha256": "cf8ef0a091dfe18f306ea4117192f37e60197fdcf1dfbcbc25a2a36bcc1cefae"
     },
     {
       "path": "tests/lift.test.mjs",
@@ -467,8 +467,8 @@
     },
     {
       "path": "tests/loop.test.mjs",
-      "bytes": 5858,
-      "sha256": "eb1022ccfe298dfa31f456d8fd0e33dc93bb072e4b816bbabcbcfb654b08bd53"
+      "bytes": 6039,
+      "sha256": "477e14523938ab1356dac9ff424358b8de05b002c4f99d97ea891e6b204609db"
     },
     {
       "path": "tests/renderer.test.mjs",
@@ -492,8 +492,8 @@
     },
     {
       "path": "tests/selection.test.mjs",
-      "bytes": 8054,
-      "sha256": "a2ea0ea17103288473a9875c98a5ae3d24d41c75145f015ab363b7f145ba562e"
+      "bytes": 9388,
+      "sha256": "d64686cef306e4e16efbb6221d11281d3824a4f7ae24bd18860365eb6208eddb"
     },
     {
       "path": "tests/server.test.mjs",

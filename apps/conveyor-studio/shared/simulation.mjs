@@ -53,6 +53,17 @@ function supportPose(node, points, pose, length) {
   const origin = points[0];
   const x = Math.hypot(pose.x - origin.x, pose.z - origin.z);
   const surface = (u) => origin.y + rise * Math.min(1, Math.max(0, (u-landing)/(span-2*landing)));
+  // A rigid carton tips about the convex break, not the chord of
+  // its two ends. Restrict single-edge support to a short transition
+  // around the crest, with a smooth pitch and no change to line speed.
+  const crest=rise>0?span-landing:landing;
+  const pivot=Math.min(0.045,length*0.15,landing/2,(span-2*landing)/4);
+  if(Math.abs(x-crest)<length/2){
+    const u=Math.min(1,Math.max(0,(x-crest+pivot)/(2*pivot)));
+    const blend=u*u*(3-2*u);
+    const angle=Math.atan2(rise,span-2*landing)*(rise>0?1-blend:blend);
+    return {...pose,y:surface(crest)+(x-crest)*Math.tan(angle),pitch:angle};
+  }
   let half = length/2;
   let gradient = 0;
   for (let i=0; i<3; i++) {
@@ -177,6 +188,34 @@ export function createSimulation(projectInput, options = {}) {
       ];
     }),
   );
+  // Skew roller speed projected across the lane. Only propagate an
+  // offset along compatible straight runs. A following centring bed
+  // must be long enough to remove the offset before a curved interface.
+  const skew=Math.tan(7*Math.PI/180);
+  function lateralLimit(state){
+    let limit=Infinity;
+    const visited=new Set();
+    while(state&&!visited.has(state)){
+      visited.add(state);
+      const n=state.node;
+      if(n.assetId==="studio.mrca")return Math.min(limit,n.params.length*skew);
+      if(n.assetId==="studio.dsyz")limit=Math.min(limit,n.params.width*0.28);
+      else if(!["roller","scanner","belt","buffer"].includes(n.type)||n.assetId==="studio.chain")return 0;
+      const next=topology.get(n.id).outgoing.get("out");
+      if(!next)return limit;
+      state=states.get(next.to.nodeId);
+    }
+    return 0;
+  }
+  for(const state of states.values())if(state.node.assetId==="studio.srca"){
+    state.edgeLimit=lateralLimit(state);
+    if(!state.edgeLimit)sourceWarnings.push("靠边辊道后接非直线设备，当前按中心线估算。可在转接前加居中辊道。");
+  }
+  function lateral(parcel,distance){
+    const {fromOffset=0,toOffset=0}=parcel;
+    const move=Math.min(Math.abs(toOffset-fromOffset),distance*skew);
+    return fromOffset+Math.sign(toOffset-fromOffset)*move;
+  }
   let random;
   let time;
   let requestedTime;
@@ -214,6 +253,21 @@ export function createSimulation(projectInput, options = {}) {
     parcel.entryPort = entryPort;
     parcel.exitPort = exitPort;
     parcel.route = state.routes.get(`${entryPort}:${exitPort}`);
+    const n=state.node;
+    const across=(parcel.quarters??0)%2?project.simulation.parcelLength:project.simulation.parcelWidth;
+    parcel.toOffset=parcel.fromOffset??0;
+    if(n.assetId==="studio.srca")parcel.toOffset=Math.max(0,Math.min(state.edgeLimit,(n.params.width-across)/2-0.012));
+    if(n.assetId==="studio.mrca")parcel.toOffset=0;
+    if(n.assetId==="studio.dsyz"&&exitPort==="branch"&&parcel.fromOffset){
+      // Start the transverse run at the actual carton centre. Keep the
+      // original longitudinal stop and shorten only the remaining side run.
+      const points=parcel.route.points.map((p,i)=>i===2?p:{
+        ...p,x:p.x-Math.sin(n.rotation)*parcel.fromOffset,z:p.z+Math.cos(n.rotation)*parcel.fromOffset
+      });
+      parcel.route={points,length:pathLength(points)};
+      parcel.crossStart=parcel.fromOffset;
+      parcel.fromOffset=parcel.toOffset=0;
+    }else parcel.crossStart=0;
     parcel.distance = 0;
     parcel.readyAt = null;
     parcel.serviceRemaining = state.node.assetId==="studio.dsyz" && exitPort==="branch"
@@ -514,6 +568,7 @@ export function createSimulation(projectInput, options = {}) {
         parcel.lastLap=time;
         emit({type:"lap",parcelId:parcel.id,nodeId:station,lap:parcel.laps});
       }
+      parcel.fromOffset=lateral(parcel,parcel.distance);
       assignRoute(parcel, target, edge.to.portId);
       target.parcels.push(parcel);
       emit({
@@ -567,7 +622,7 @@ export function createSimulation(projectInput, options = {}) {
     const p=state.parcels[0];
     if(!p||p.exitPort!=="branch"||p.distance+EPSILON<p.serviceAt)return 0;
     const raised=1-p.serviceRemaining/0.35;
-    const lowering=Math.max(0,(p.distance-p.serviceAt-state.node.params.width*0.28)/0.18);
+    const lowering=Math.max(0,(p.distance-p.serviceAt+p.crossStart-state.node.params.width*0.28)/0.18);
     return 0.018*Math.max(0,Math.min(raised,1-lowering));
   }
   // Report the physical phase after transfers. A parked car at the top
@@ -595,6 +650,9 @@ export function createSimulation(projectInput, options = {}) {
       for (const parcel of state.parcels) {
         const pose = supportPose(state.node, parcel.route.points,
           samplePath(parcel.route.points, parcel.distance), project.simulation.parcelLength);
+        const offset=lateral(parcel,parcel.distance);
+        pose.x-=Math.sin(state.node.rotation)*offset;
+        pose.z+=Math.cos(state.node.rotation)*offset;
         if(state.node.type==="lift")pose.yaw=state.node.rotation;
         if(state.node.assetId==="studio.dsyz" && parcel.exitPort==="branch"){
           // A cross-belt translates a carton without rotating it. The

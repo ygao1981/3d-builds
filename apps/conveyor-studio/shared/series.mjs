@@ -51,9 +51,9 @@ export function seriesProblems(node,load){
     warn("SIDE_PORT","直角出料需预留侧方通道，请将机长加至有效宽度加 0.75 米，且有效宽度至少比箱长多 0.06 米。");
   if(key==="studio.lsl"){
     const {half,radius,capacity,count,same}=chainLayout(p);
-    if(same&&p.height<radius+0.14)
-      warn("RETURN_HEIGHT","同侧回程净空不足，请调高低位输送面。");
-    if(load.parcelLength>2*half-0.06+1e-8 || (!same&&load.parcelLength/2+half+radius>p.length/2))
+    if(same&&p.liftHeight<2*half+radius+0.12)
+      warn("RETURN_HEIGHT","同侧折返的竖直板帘需要更多净空，请增加提升行程或缩短托板。");
+    if(load.parcelLength>2*half-0.06+1e-8 || (load.parcelLength/2+half+radius>p.length/2))
       warn("TRAY_LENGTH","箱长超过托板或交接段的有效长度，请增加设备长度或缩短货箱。");
     if(capacity>count || p.liftHeight<0.65)
       warn("TRAY_RETURN","托板折返空间不足，请减小设备长度或增加提升高度。");

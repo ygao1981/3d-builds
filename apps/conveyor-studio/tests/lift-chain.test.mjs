@@ -175,3 +175,52 @@ test("lift feedback distinguishes a receiver hold, a drive fault, discharge and 
       assert.ok(phases.has(stage),stage);
   }
 });
+
+test("same-side empty mat folds down, rises vertically, crosses the crown and returns behind the load",()=>{
+  const c=chainLayout({length:2,liftHeight:2.4,liftMode:2});
+  const {stroke:h,half:d,radius:r,roof}=c;
+  const pose=(s,x=0)=>slatPose(c,s,0,x);
+  const turn=h+2*d+r*Math.PI/2;
+  for(const x of [-0.38,0,0.38]){
+    const pin=pose(turn,x);
+    near(pin.x,-d-r);
+    near(pin.y,h-r+x-d);
+    near(Math.sin(pin.angle),1);
+    assert(pose(turn-0.08,x).y>pin.y&&pose(turn+0.08,x).y>pin.y);
+    near(pose(turn+0.0001,x).y,pin.y);
+    near(pose(c.loop,x).x,x);
+  }
+  const top=turn+2*d+r+roof+r*Math.PI/2;
+  near(pose(top).y,h+roof+r);
+  near(pose(top).x,0);
+  near(pose(top+d+0.6).x,d+r);
+  const reverse={...c,down:true};
+  for(let i=0;i<400;i++){
+    const s=i*c.loop/400;
+    assert.deepEqual(slatPose(reverse,s,0,0.19),pose(h-s,0.19));
+  }
+});
+
+test("C and Z physical bars clear adjacent carriers and retain pin spacing on both runs",()=>{
+  for(const liftMode of [1,-1,2,-2]){
+    const c=chainLayout({length:2,liftHeight:2.4,liftMode});
+    const spacing=2*c.half/c.slats;
+    // Each bar fits within 32 mm of the nominal surface centre.
+    const mat=(s,id)=>Array.from({length:c.slats},(_,j)=>slatPose(c,s,id,(j+0.5)*spacing-c.half));
+    let prev=mat(0,0);
+    for(let i=1;i<=2000;i++){
+      const s=c.loop*i/2000;
+      const pins=mat(s,0);
+      const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+      for(let j=0;j<pins.length;j++){
+        assert(dist(pins[j],prev[j])<=1.34*c.loop/2000);
+        if(j)assert(Math.abs(dist(pins[j],pins[j-1])-spacing)<0.002);
+      }
+      for(let k=1;k<c.count;k++){
+        const other=mat(s,k);
+        for(const a of pins)for(const b of other)assert(dist(a,b)>0.064);
+      }
+      prev=pins;
+    }
+  }
+});

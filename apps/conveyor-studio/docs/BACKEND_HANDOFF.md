@@ -1,5 +1,9 @@
 # 输送设计台后端交接 · 2026-12-31
 
+## 2027-01-01 现场动作与全目录复核
+
+[READ] 前后端同步更新 shared 中的 C 型托板节距、回转净空判定、斜辊横移和坡顶支撑。没有引入新数据库字段或更改 API。历史方案打开后需重新运行几何和工艺检查。 详见[复核记录](MECHANISM_REVIEW.md)。
+
 ## 2027-01-01 进出料与空返近景
 
 [READ] v1 的 simulation.loadOnRollers 可选，1 在开放 LRCA 首尾按整箱装卸，0 或缺省保持原来计量边界。shared/project.mjs 严格校验。新仿真快照提供 trackedCarrier、sidePhase、sideTravel 和移载交接状态。没有数据库迁移。导入新版项目时同步更新共享校验器。 详见 [升降方向样线](LIFT_PORTS.md)。

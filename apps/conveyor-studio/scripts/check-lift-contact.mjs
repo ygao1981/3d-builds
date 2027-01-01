@@ -1,7 +1,9 @@
 // Headless geometric audit of the same full-detail meshes as ConveyorScene.
-// These twelve fixtures keep cartons axis aligned, including side transfers.
+// Transform equipment triangles into the oriented carton frame, including slopes.
 import * as T from "three";
-import {createLine,liftLines} from "../shared/layout.mjs";
+import {assetDefinitions} from "../shared/assets.mjs";
+import {createProject,portsFor} from "../shared/project.mjs";
+import {createLine,liftLines,placeEquipment} from "../shared/layout.mjs";
 import {createSimulation} from "../shared/simulation.mjs";
 import {createMaterials,disposeMaterials,ModelCache} from "../src/scene/models.mjs";
 import {EquipmentMotion} from "../src/scene/motion.mjs";
@@ -21,6 +23,7 @@ function triangles(geometry){
   return list;
 }
 const matrix=new T.Matrix4(),inverse=new T.Matrix4(),local=new T.Box3(),tri=new T.Triangle();
+const relative=new T.Matrix4();
 function hits(mesh,box){
   const g=mesh.geometry;
   if(!g.boundingBox)g.computeBoundingBox();
@@ -29,6 +32,7 @@ function hits(mesh,box){
       mesh.getMatrixAt(i,matrix);
       matrix.premultiply(mesh.matrixWorld);
     }else matrix.copy(mesh.matrixWorld);
+    matrix.premultiply(relative);
     local.copy(box).applyMatrix4(inverse.copy(matrix).invert());
     if(!local.intersectsBox(g.boundingBox))continue;
     for(const t of triangles(g)){
@@ -40,8 +44,26 @@ function hits(mesh,box){
   }
   return false;
 }
-function check(key){
-  const p=createLine(key),[,lift]=p.nodes;
+function fixture(asset){
+  let p=createProject("empty");
+  p.simulation.loadOnRollers=1;
+  if(asset.family==="chain")p.simulation.parcelWidth=0.55;
+  p=placeEquipment(p,{type:asset.type,assetId:asset.id,params:{width:0.8},id:"unit"}).project;
+  for(const port of portsFor(p.nodes[0])){
+    p=placeEquipment(p,{type:"roller",assetId:"studio.lrca",params:{rollerPitch:0.09,length:1.62},
+      anchorId:"unit",portId:port.id,id:"run_"+port.id}).project;
+  }
+  if(asset.family==="mrca"||asset.family==="dsyz"){
+    // Approach off-centre, as in a rail-guided scanning lane.
+    p=placeEquipment(p,{type:"roller",assetId:"studio.srca",anchorId:"run_in",
+      portId:"in",id:"approach"}).project;
+    p=placeEquipment(p,{type:"roller",assetId:"studio.lrca",anchorId:"approach",
+      portId:"in",id:"supply",params:{rollerPitch:0.09,length:1.62}}).project;
+  }
+  return p;
+}
+function check(key,asset){
+  const p=asset?fixture(asset):createLine(key);
   const sim=createSimulation(p,{eventLimit:0});
   const materials=createMaterials(),cache=new ModelCache(materials),motion=new EquipmentMotion(new T.Scene());
   const models=new Map(p.nodes.map(n=>[n.id,cache.acquire(n,"full")]));
@@ -53,36 +75,54 @@ function check(key){
   }
   motion.setProject(p,models);
   const {parcelLength:l,parcelWidth:w}=p.simulation;
-  let poses=0,balanced=0,frames=0;
-  const failures={};
+  let poses=0,balanced=0,frames=0,pivots=0;
+  const failures={},paths=new Set();
   function report(type,t,b){
     failures[type]??={first:t.time,parcel:b.id,node:b.nodeId,distance:b.distance,count:0};
     failures[type].count++;
   }
   try{
-    for(let i=0;i<520;i++){
+    for(let i=0;i<(asset?1200:520);i++){
       const t=sim.step(0.05);
       frames++;
       motion.update(t);
       for(const g of models.values())g.updateMatrixWorld(true);
       for(const box of t.parcels){
+        if(asset){
+          const n=p.nodes.find(n=>n.id===box.nodeId);
+          if(n.id==="unit")paths.add(box.entryPort+"-"+box.exitPort);
+        }
         poses++;
-        const {x,y,z}=box.position;
-        if(Math.abs(Math.sin(box.yaw))>1e-6)throw Error("Unexpected carton rotation");
-        const volume=new T.Box3(new T.Vector3(x-l/2+0.001,y+0.001,z-w/2+0.001),
-          new T.Vector3(x+l/2-0.001,y+w*0.65-0.001,z+w/2-0.001));
+        relative.makeRotationFromEuler(new T.Euler(0,-box.yaw,box.pitch??0))
+          .setPosition(box.position.x,box.position.y,box.position.z).invert();
+        const volume=new T.Box3(new T.Vector3(-l/2+0.001,0.001,-w/2+0.001),
+          new T.Vector3(l/2-0.001,Math.min(0.45,Math.max(0.16,w*0.65))-0.001,w/2-0.001));
         for(const m of meshes)if(hits(m,volume))report("intrusion:"+m.name,t,box);
-        balanced++;
+        let supported=true;
         for(const axis of ["x","z"])for(const sign of [-1,1]){
           const pad=volume.clone();
-          pad.min.y=y-0.0015;pad.max.y=y+0.0005;
-          if(sign<0)pad.max[axis]=box.position[axis]-0.012;
-          else pad.min[axis]=box.position[axis]+0.012;
-          if(!meshes.some(m=>hits(m,pad)))report("unsupported:"+axis+sign,t,box);
+          pad.min.y=-0.0015;pad.max.y=0.0005;
+          if(sign<0)pad.max[axis]=-0.012;
+          else pad.min[axis]=0.012;
+          if(meshes.some(m=>hits(m,pad)))continue;
+          supported=false;
+          const unit=p.nodes[0];
+          const {rise,length,landing}=unit.params;
+          if(axis==="x"&&rise&&box.nodeId===unit.id){
+            const peak=rise>0?length/2-landing:landing-length/2;
+            // Report a single-edge pivot separately. Require real contact
+            // within 50 mm of centre at the actual high break on the belt.
+            pad.min.x=-0.05;pad.max.x=0.05;
+            if(Math.abs(box.position.x-unit.position.x-peak)<0.05 &&
+              meshes.some(m=>["belt","grip"].includes(m.name)&&hits(m,pad))){pivots++;continue;}
+          }
+          report("unsupported:"+axis+sign,t,box);
         }
+        if(supported)balanced++;
       }
     }
-    return {key,frames,poses,balanced,completed:sim.snapshot().metrics.completed,failures};
+    if(asset&&paths.size!==portsFor(p.nodes[0]).length-1)throw Error("Incomplete routes: "+key);
+    return {key,...(asset?{paths:[...paths],pivots}:{}),frames,poses,balanced,completed:sim.snapshot().metrics.completed,failures};
   }finally{
     motion.dispose();
     for(const g of models.values())cache.release(g);
@@ -91,13 +131,15 @@ function check(key){
 }
 const keys=process.argv.slice(2);
 const results=[];
-for(const key of keys.length?keys:Object.keys(liftLines)){
-  const item=check(key);
+const catalog=keys[0]==="--catalog";
+const selected=keys.slice(1);
+for(const key of catalog?(selected.length?selected:assetDefinitions.map(a=>a.family)):keys.length?keys:Object.keys(liftLines)){
+  const item=check(key,catalog?assetDefinitions.find(a=>a.family===key):null);
   results.push(item);
   console.log(JSON.stringify(item));
 }
-if(!keys.length){
+if(!keys.length||catalog&&!selected.length){
   await mkdir("test-results/lift-ports",{recursive:true});
-  await writeFile("test-results/lift-ports/contact.json",JSON.stringify(results,null,2)+"\n");
+  await writeFile(catalog?"test-results/lift-ports/catalog.json":"test-results/lift-ports/contact.json",JSON.stringify(results,null,2)+"\n");
 }
 if(results.some(r=>Object.keys(r.failures).length||!r.completed))process.exitCode=1;

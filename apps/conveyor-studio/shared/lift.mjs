@@ -19,54 +19,76 @@ export function liftOptions(asset){
 // A flexible mat unfolds from below, rises flat, folds over the discharge
 // sprocket and returns vertically. Travel is measured along the guide.
 export function chainLayout({length, liftHeight:stroke,liftMode=1}) {
-  if(Math.abs(liftMode)===2){
-    // Parallel guided decks index between two transfer levels. The empty
-    // return is on the rear side, separated from the loaded column.
-    const half=Math.min(0.38,(length-0.12)/6), radius=half+0.034;
-    const dwell=length/2,loop=2*(stroke+dwell+Math.PI*radius);
-    const count=Math.max(1,Math.floor(loop/(dwell+Math.PI*radius+0.42)));
-    const pitch=loop/count;
-    return {same:true,down:liftMode<0,stroke,half,radius,dwell,loop,count,pitch,
-      capacity:Math.ceil((stroke+length)/pitch),slats:Math.ceil(2*half/0.068)};
-  }
-  const radius=0.052, base=0.214;
+  const same=Math.abs(liftMode)===2;
+  const radius=same?0.064:0.052, base=0.214;
   const half=Math.min(0.62,length*0.205);
-  const returnRun=stroke+2*base+2*half+(2*Math.PI-4)*radius;
+  // Same-side case: the empty curtain rises past the discharge end,
+  // then crosses overhead before descending clear of the loaded run.
+  const roof=same?0.73:0;
+  const returnRun=same
+    ? stroke+2*base+6*half+2*roof+(3*Math.PI-2)*radius
+    : stroke+2*base+2*half+(2*Math.PI-4)*radius;
   const loop=stroke+2*half+returnRun;
-  // Reserve a 450 mm cargo envelope plus clearance between moving mats.
-  const count=Math.floor(loop/(2*half+0.55));
-  const pitch=loop/count;
-  return {stroke,half,radius,base,returnRun,loop,count,pitch,...(liftMode<0?{down:true}:{}),
-    capacity:Math.ceil((stroke+length)/pitch),slats:Math.ceil(2*half/0.061)};
+  const minimum=same?4*half+0.55+(Math.PI/2+2)*radius:2*half+0.55;
+  const count=Math.max(1,Math.floor(loop/minimum)),pitch=loop/count;
+  return {stroke,half,radius,base,roof,returnRun,loop,count,pitch,same,down:liftMode<0,
+    capacity:Math.ceil((stroke+length)/pitch),slats:Math.ceil(2*half/0.048)};
 }
 
-// C-type parallel carriers stay level on the rear return. During transfer
-// the table is held at the landing while its powered rollers move the box.
-// The common phase freezes all tables together on downstream inhibition.
-export function tablePose(layout,travel,carrier){
-  const {dwell,stroke,loop,pitch,radius:r,down}=layout;
-  const phase=((travel-carrier*pitch)%loop+loop)%loop;
-  const arc=Math.PI*r;
-  let x=0,y=0;
-  const u=phase-2*dwell-stroke;
-  if(u<=0)y=Math.min(stroke,Math.max(0,phase-dwell));
-  else if(u<arc){
-    x=r*(1-Math.cos(u/r));
-    y=stroke+r*Math.sin(u/r);
-  }else if(u<arc+stroke){
-    x=2*r;
-    y=stroke+arc-u;
-  }else{
-    x=r*(1+Math.cos((u-arc-stroke)/r));
-    y=-r*Math.sin((u-arc-stroke)/r);
+// C layout. Roll the leading edge down first. Once the last pin has
+// cleared the nose, pull the vertical curtain by the opposite end.
+// The crown traverse is inferred, not a manufacturer chain diagram.
+function sameSidePose({stroke:h,half:d,radius:r,base:b,roof,loop},s,dx){
+  s=((s+d+dx)%loop+loop)%loop-d-dx;
+  if(s<=h+d+dx)
+    return {x:dx+Math.min(s,0)-Math.max(s-h,0),y:Math.max(0,Math.min(h,s)),angle:0};
+  const arc=r*Math.PI/2;
+  // Ease the empty reversal over 40 mm either side of the turning
+  // point. Apply one time map to the entire mat, including the bend.
+  const turn=h+2*d+arc;
+  const delta=s-turn;
+  if(Math.abs(delta)<0.04){
+    const t=Math.abs(delta)/0.04;
+    s=turn+delta*t*(2-t);
   }
-  const roll=Math.min(phase,dwell)-Math.min(dwell,Math.max(0,phase-dwell-stroke));
-  return {x,y:down?stroke-y:y,roll};
+  let u=s-h-d-dx;
+  if(u<arc)return {x:-d-r*Math.sin(u/r),y:h-r+r*Math.cos(u/r),angle:u/r};
+  // All slats reverse at the same drive phase, retaining pin order.
+  const reversal=s-h-2*d-arc;
+  u=Math.abs(reversal)+dx-d;
+  if(u<roof+r)return {x:-d-r,y:h-r+u,angle:Math.PI/2};
+  u-=roof+r;
+  if(u<arc)return {x:-d-r*Math.cos(u/r),y:h+roof+r*Math.sin(u/r),angle:Math.PI/2-u/r};
+  u-=arc;
+  if(u<2*d)return {x:u-d,y:h+roof+r,angle:0};
+  u-=2*d;
+  if(u<arc)return {x:d+r*Math.sin(u/r),y:h+roof+r*Math.cos(u/r),angle:-u/r};
+  u-=arc;
+  if(u<h+roof+b-r)return {x:d+r,y:h+roof-u,angle:-Math.PI/2};
+  u-=h+roof+b-r;
+  return bottomPose(u,d,r,b);
+}
+
+function bottomPose(u,d,r,b){
+  const arc=Math.PI*r/2;
+  if(u<arc)return {x:d+r*Math.cos(u/r),y:-b+r-r*Math.sin(u/r),angle:-Math.PI/2-u/r};
+  u-=arc;
+  if(u<2*d)return {x:d-u,y:-b,angle:-Math.PI};
+  u-=2*d;
+  if(u<arc)return {x:-d-r*Math.sin(u/r),y:-b+r-r*Math.cos(u/r),angle:-Math.PI-u/r};
+  u-=arc;
+  if(u<b-2*r)return {x:-d-r,y:-b+r+u,angle:Math.PI/2};
+  u-=b-2*r;
+  return {x:-d-r*Math.cos(u/r),y:-r+r*Math.sin(u/r),angle:Math.PI/2-u/r};
 }
 
 // A bar's offset in its mat is invariant. All bars on the rising run move
 // together. At each bend the individual bars follow the guide in sequence.
 export function slatPose(layout,travel,carrier,dx) {
+  if(layout.same){
+    const s=travel-carrier*layout.pitch;
+    return sameSidePose(layout,layout.down?layout.stroke-s:s,dx);
+  }
   if(layout.down){
     // Reverse the chain and reflect the two transfer aprons about local X=0.
     const pose=slatPose({...layout,down:false},layout.stroke-travel,-carrier,-dx);
@@ -83,15 +105,7 @@ export function slatPose(layout,travel,carrier,dx) {
   u-=arc;
   if(u<h+b-2*r)return {x:d+r,y:h-r-u,angle:-Math.PI/2};
   u-=h+b-2*r;
-  if(u<arc)return {x:d+r*Math.cos(u/r),y:-b+r-r*Math.sin(u/r),angle:-Math.PI/2-u/r};
-  u-=arc;
-  if(u<2*d)return {x:d-u,y:-b,angle:-Math.PI};
-  u-=2*d;
-  if(u<arc)return {x:-d-r*Math.sin(u/r),y:-b+r-r*Math.cos(u/r),angle:-Math.PI-u/r};
-  u-=arc;
-  if(u<b-2*r)return {x:-d-r,y:-b+r+u,angle:Math.PI/2};
-  u-=b-2*r;
-  return {x:-d-r*Math.cos(u/r),y:-r+r*Math.sin(u/r),angle:Math.PI/2-u/r};
+  return bottomPose(u,d,r,b);
 }
 
 // Symmetric ramps at both ends of a reciprocating stroke. Peak velocity

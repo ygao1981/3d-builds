@@ -1,0 +1,653 @@
+{
+  "base": "2cbe1b7ece51f646561f959746fb7ff0895fba86",
+  "frontend": "10d06a02af993fd7bfedfbd5fbfc0481303af2eb",
+  "sourceDigest": "a2677dbf71c37a22fdadf1e019c46a3baa8dc228a4caa98f38eea784824feba2",
+  "modelDigest": "ebb9e23fd9bbc022f21e607102acde676d99ad236cef2d56129c64328562e8ba",
+  "programTests": 123,
+  "variants": 42,
+  "thumbnails": 21,
+  "regression": {
+    "browser": {
+      "browser": "159.0.4402.78",
+      "startedAt": "2027-01-01T08:42:23.414Z",
+      "finishedAt": "2027-01-01T08:42:58.876Z",
+      "status": "PASS",
+      "errors": [],
+      "checks": [
+        "首屏真实WebGL场景和四设备模板",
+        "八类产品检索、真实加入方案和参数联动",
+        "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
+        "交互仿真、停机恢复、真实货物、完整工况与守恒",
+        "BOM金额、税费设置、CSV及CPQ文件导出",
+        "首次管理员、保存项目、刷新恢复和版本递增",
+        "冻结报价、导入缺价目录、历史快照保持原值",
+        "项目JSON重新导入并保留完整布局",
+        "390与320窄屏无整页横向溢出，导航可用",
+        "无WebGL降级提示与项目界面可用",
+        "产品站实页跳转、工作区草稿保护与返回链接",
+        "浏览器无未处理异常或控制台错误"
+      ],
+      "shaderWarning": true
+    },
+    "selection": {
+      "browser": "159.0.4402.78",
+      "startedAt": "2027-01-01T08:43:00.801Z",
+      "finishedAt": "2027-01-01T08:44:47.786Z",
+      "status": "PASS",
+      "errors": [],
+      "checks": [
+        "产品入口、选型接驳、整线仿真与核价文件"
+      ],
+      "cases": [
+        "distribution",
+        "dock",
+        "supply",
+        "shuttle",
+        "continuous",
+        "duplex",
+        "duplexReverse",
+        "parallel",
+        "lslUp1",
+        "lslUp2",
+        "lslDown1",
+        "lslDown2",
+        "lswUp1",
+        "lswUp2",
+        "lswUp3",
+        "lswUp4",
+        "lswDown1",
+        "lswDown2",
+        "lswDown3",
+        "lswDown4"
+      ],
+      "shaderWarning": true
+    },
+    "browser-prefix": {
+      "browser": "159.0.4402.78",
+      "startedAt": "2027-01-01T08:45:50.257Z",
+      "finishedAt": "2027-01-01T08:46:20.576Z",
+      "status": "PASS",
+      "errors": [],
+      "checks": [
+        "首屏真实WebGL场景和四设备模板",
+        "八类产品检索、真实加入方案和参数联动",
+        "俯视切换、非几何参数保留连接、尺寸变更与撤销重做",
+        "交互仿真、停机恢复、真实货物、完整工况与守恒",
+        "BOM金额、税费设置、CSV及CPQ文件导出",
+        "首次管理员、保存项目、刷新恢复和版本递增",
+        "冻结报价、导入缺价目录、历史快照保持原值",
+        "项目JSON重新导入并保留完整布局",
+        "390与320窄屏无整页横向溢出，导航可用",
+        "无WebGL降级提示与项目界面可用",
+        "产品站实页跳转、工作区草稿保护与返回链接",
+        "浏览器无未处理异常或控制台错误"
+      ],
+      "shaderWarning": true
+    },
+    "selection-prefix": {
+      "browser": "159.0.4402.78",
+      "startedAt": "2027-01-01T08:43:59.381Z",
+      "finishedAt": "2027-01-01T08:45:48.408Z",
+      "status": "PASS",
+      "errors": [],
+      "checks": [
+        "产品入口、选型接驳、整线仿真与核价文件"
+      ],
+      "cases": [
+        "distribution",
+        "dock",
+        "supply",
+        "shuttle",
+        "continuous",
+        "duplex",
+        "duplexReverse",
+        "parallel",
+        "lslUp1",
+        "lslUp2",
+        "lslDown1",
+        "lslDown2",
+        "lswUp1",
+        "lswUp2",
+        "lswUp3",
+        "lswUp4",
+        "lswDown1",
+        "lswDown2",
+        "lswDown3",
+        "lswDown4"
+      ],
+      "shaderWarning": true
+    }
+  },
+  "catalog": [
+    {
+      "key": "belt",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1802,
+      "balanced": 1802,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "roller",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1962,
+      "balanced": 1962,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "curve",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1634,
+      "balanced": 1634,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "merge",
+      "paths": [
+        "branch-out",
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1538,
+      "balanced": 1538,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "diverter",
+      "paths": [
+        "in-out",
+        "in-branch"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1538,
+      "balanced": 1538,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "lift",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 2709,
+      "balanced": 2709,
+      "completed": 2,
+      "failures": {}
+    },
+    {
+      "key": "scanner",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1626,
+      "balanced": 1626,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "buffer",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 2253,
+      "balanced": 2253,
+      "completed": 7,
+      "failures": {}
+    },
+    {
+      "key": "chain",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1786,
+      "balanced": 1786,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "telescopic",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 2393,
+      "balanced": 2393,
+      "completed": 7,
+      "failures": {}
+    },
+    {
+      "key": "lrca",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1770,
+      "balanced": 1770,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "trcb",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1522,
+      "balanced": 1522,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "mrca",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 2926,
+      "balanced": 2926,
+      "completed": 6,
+      "failures": {}
+    },
+    {
+      "key": "srca",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1770,
+      "balanced": 1770,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "brca",
+      "paths": [
+        "branch-out",
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1822,
+      "balanced": 1822,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "rssa",
+      "paths": [
+        "in-out",
+        "in-branch"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1805,
+      "balanced": 1805,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "dsyz",
+      "paths": [
+        "in-out",
+        "in-branch"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 2761,
+      "balanced": 2761,
+      "completed": 7,
+      "failures": {}
+    },
+    {
+      "key": "sbcb",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 8,
+      "frames": 1200,
+      "poses": 2281,
+      "balanced": 2273,
+      "completed": 7,
+      "failures": {}
+    },
+    {
+      "key": "singulator",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 1698,
+      "balanced": 1698,
+      "completed": 8,
+      "failures": {}
+    },
+    {
+      "key": "lsw",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 2691,
+      "balanced": 2691,
+      "completed": 2,
+      "failures": {}
+    },
+    {
+      "key": "lsl",
+      "paths": [
+        "in-out"
+      ],
+      "pivots": 0,
+      "frames": 1200,
+      "poses": 3412,
+      "balanced": 3412,
+      "completed": 6,
+      "failures": {}
+    }
+  ],
+  "contact": [
+    {
+      "key": "lslUp1",
+      "frames": 520,
+      "poses": 2308,
+      "balanced": 2308,
+      "completed": 5,
+      "failures": {}
+    },
+    {
+      "key": "lslUp2",
+      "frames": 520,
+      "poses": 1714,
+      "balanced": 1714,
+      "completed": 3,
+      "failures": {}
+    },
+    {
+      "key": "lslDown1",
+      "frames": 520,
+      "poses": 2308,
+      "balanced": 2308,
+      "completed": 5,
+      "failures": {}
+    },
+    {
+      "key": "lslDown2",
+      "frames": 520,
+      "poses": 1714,
+      "balanced": 1714,
+      "completed": 3,
+      "failures": {}
+    },
+    {
+      "key": "lswUp1",
+      "frames": 520,
+      "poses": 359,
+      "balanced": 359,
+      "completed": 1,
+      "failures": {}
+    },
+    {
+      "key": "lswUp2",
+      "frames": 520,
+      "poses": 359,
+      "balanced": 359,
+      "completed": 1,
+      "failures": {}
+    },
+    {
+      "key": "lswUp3",
+      "frames": 520,
+      "poses": 344,
+      "balanced": 344,
+      "completed": 1,
+      "failures": {}
+    },
+    {
+      "key": "lswUp4",
+      "frames": 520,
+      "poses": 344,
+      "balanced": 344,
+      "completed": 1,
+      "failures": {}
+    },
+    {
+      "key": "lswDown1",
+      "frames": 520,
+      "poses": 359,
+      "balanced": 359,
+      "completed": 1,
+      "failures": {}
+    },
+    {
+      "key": "lswDown2",
+      "frames": 520,
+      "poses": 359,
+      "balanced": 359,
+      "completed": 1,
+      "failures": {}
+    },
+    {
+      "key": "lswDown3",
+      "frames": 520,
+      "poses": 344,
+      "balanced": 344,
+      "completed": 1,
+      "failures": {}
+    },
+    {
+      "key": "lswDown4",
+      "frames": 520,
+      "poses": 344,
+      "balanced": 344,
+      "completed": 1,
+      "failures": {}
+    }
+  ],
+  "playback": {
+    "browser": "159.0.4402.78",
+    "results": [
+      {
+        "file": "comparison.mp4",
+        "ended": true,
+        "duration": 62,
+        "totalVideoFrames": 1240,
+        "droppedVideoFrames": 1,
+        "sha256": "503ab735558e48e46fc6f5e8848ea713f1fb827a18beee72db1f45b604b0fc9f"
+      },
+      {
+        "file": "catalog.mp4",
+        "ended": true,
+        "duration": 84,
+        "totalVideoFrames": 1680,
+        "droppedVideoFrames": 1,
+        "sha256": "9f110eb7b83fed96912dd4010c1ac0646ecd2749d4eea3dd4ded12386f29da0e"
+      }
+    ]
+  },
+  "simulationShots": {
+    "spread": {
+      "name": "连续式上升 · C 型同侧",
+      "start": 1.25,
+      "frames": 200,
+      "fps": 20,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "phases": [
+        [
+          0,
+          "空板展开"
+        ]
+      ],
+      "returned": false,
+      "completed": 0,
+      "browser": "159.0.4402.78"
+    },
+    "receive": {
+      "name": "连续式上升 · C 型同侧",
+      "start": 8.5,
+      "frames": 200,
+      "fps": 20,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "phases": [
+        [
+          0,
+          "进料辊道送箱"
+        ],
+        [
+          1.55,
+          "托板接货"
+        ],
+        [
+          5.4,
+          "载货上升"
+        ]
+      ],
+      "returned": false,
+      "completed": 0,
+      "browser": "159.0.4402.78"
+    },
+    "fold": {
+      "name": "连续式上升 · C 型同侧",
+      "start": 17.9,
+      "frames": 200,
+      "fps": 20,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "phases": [
+        [
+          0,
+          "空板折返"
+        ]
+      ],
+      "returned": false,
+      "completed": 0,
+      "browser": "159.0.4402.78"
+    },
+    "leave": {
+      "name": "连续式下降 · C 型同侧",
+      "start": 18.3,
+      "frames": 200,
+      "fps": 20,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "phases": [
+        [
+          0,
+          "载货下降"
+        ],
+        [
+          2.55,
+          "反向出料"
+        ],
+        [
+          6,
+          "空板沿机顶及背侧回程"
+        ]
+      ],
+      "returned": false,
+      "completed": 0,
+      "browser": "159.0.4402.78"
+    },
+    "through": {
+      "name": "连续式上升 · Z 型贯通",
+      "start": 4.35,
+      "frames": 440,
+      "fps": 20,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "phases": [
+        [
+          0,
+          "进料辊道送箱"
+        ],
+        [
+          0.35,
+          "托板接货"
+        ],
+        [
+          2.05,
+          "载货上升"
+        ],
+        [
+          6.1,
+          "贯通出料"
+        ],
+        [
+          7.75,
+          "空托板折返"
+        ],
+        [
+          12.1,
+          "标记托板回到进料段"
+        ]
+      ],
+      "returned": true,
+      "completed": 6,
+      "browser": "159.0.4402.78"
+    },
+    "same": {
+      "name": "连续式上升 · C 型同侧",
+      "start": 4.05,
+      "frames": 440,
+      "fps": 20,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "phases": [
+        [
+          0,
+          "进料辊道送箱"
+        ],
+        [
+          0.35,
+          "托板接货"
+        ],
+        [
+          2.05,
+          "载货上升"
+        ],
+        [
+          6.1,
+          "反向出料"
+        ],
+        [
+          7.75,
+          "空板沿机顶及背侧回程"
+        ],
+        [
+          17.95,
+          "标记托板回到进料段"
+        ]
+      ],
+      "returned": true,
+      "completed": 3,
+      "browser": "159.0.4402.78"
+    }
+  }
+}

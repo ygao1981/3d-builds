@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as T from "three";
 import {seriesById} from "../shared/series.mjs";
 import {placeEquipment,createLine,recipes,resizeConnected,openPorts,resizeLineWidth,lineMembers,placementDefaults} from "../shared/layout.mjs";
-import {inspectProject,validateProject,portsFor,createNode} from "../shared/project.mjs";
+import {inspectProject,validateProject,portsFor,createProject,createNode} from "../shared/project.mjs";
 import {calculateQuote,projectToCpqRequest,reconcileCpqRequest} from "../shared/quote.mjs";
 import {DEFAULT_CATALOG} from "../shared/catalog.mjs";
 import {createSimulation} from "../shared/simulation.mjs";
@@ -157,4 +157,37 @@ test("reverse placement accepts a lower lift stroke and presets compute both sig
     checkLine(c.project);
     assert.equal(Math.sign(c.node.position.z),sign);
   }
+});
+
+test("skew rollers move a carton to the rail, preserve it through scanning, and centre it without a jump",()=>{
+  let p=createProject("empty");
+  for(const id of ["srca","scanner","mrca","lrca"]){
+    p=placeEquipment(p,{id,anchorId:p.nodes.at(-1)?.id,assetId:"studio."+id,
+      type:id==="scanner"?"scanner":"roller",params:{width:0.8}}).project;
+  }
+  const sim=createSimulation(p);
+  let prev=0,scan=false,exit=false;
+  for(let i=0;i<600;i++){
+    const b=sim.step(0.05).parcels.find(x=>x.id==="parcel_1");
+    if(!b)continue;
+    const shift=b.position.z;
+    assert(Math.abs(shift-prev)<0.004);
+    if(b.nodeId==="scanner"){scan=true;assert(Math.abs(shift-0.213)<1e-7);}
+    if(b.nodeId==="lrca"){exit=true;assert(Math.abs(shift)<1e-7);}
+    prev=shift;
+  }
+  assert(scan&&exit);
+});
+test("supply handoff keeps rail offset until cross transfer with no pose discontinuity",()=>{
+  const p=createLine("supply"),s=createSimulation(p);
+  let branch=false,straight=false;
+  const prev=new Map();
+  for(let i=0;i<1800;i++)for(const b of s.step(0.05).parcels){
+    const {x,z}=b.position,last=prev.get(b.id);
+    if(last)assert(Math.hypot(x-last.x,z-last.z)<0.032);
+    if(b.nodeId===p.nodes[5].id)straight=true;
+    if(b.nodeId===p.nodes[6].id)branch=true;
+    prev.set(b.id,{x,z});
+  }
+  assert(straight&&branch);
 });
