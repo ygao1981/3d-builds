@@ -90,6 +90,10 @@ export function sectionDrive(params){
   }
   return {...c,A,B,pose,cargoAt,slats,p,links,r,q,b,roof,inner,outer,reach,rear,front,run};
 }
+// Absolute chain and parcel travel share the lower landing datum.
+export function installedPhase({liftMode,length,liftHeight},drive,t){
+  return (liftMode<0?liftHeight+length/2-t:t-length/2)+drive.r;
+}
 export function bridgePoint(v,reach){
   return {x:v.x-reach*Math.sin(v.a),y:v.y+reach*Math.cos(v.a)};
 }

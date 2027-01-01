@@ -6665,15 +6665,23 @@ tbody tr:last-child td {
 }
 .lift-views select {width:96px; min-width:0; font:inherit; font-size:12px; padding:5px; color:#294158; border:0; background:transparent;}
 .lift-views button {white-space:nowrap;}
-.scene-viewport:has(.lift-views) {container-type:inline-size;}
+.scene-viewport:has(.scene-power) {container-type:inline-size;}
 @container (width < 660px) {
   .lift-views {right:7px;bottom:7px;gap:2px;}
   .scene-guide {display:none;}
   .lift-views .segmented button {padding:5px 7px;font-size:12px;}
 }
 
+.scene-power {
+  position:absolute; top:12px; right:14px; z-index:4; display:flex; align-items:center; gap:5px;
+}
+.scene-power > button {
+  background:#fffffff5;color:#245782;border:1px solid #d5e0ec;border-radius:8px;
+  padding:7px 10px;font-size:12px;cursor:pointer;white-space:nowrap;
+}
+.scene-power > button[aria-pressed=true] {background:#e3f6ef;color:#086249;border-color:#9dd4bd;}
 .lift-receiver {
-  position:absolute; top:12px; right:14px; z-index:4; display:flex; align-items:center;
+  display:flex; align-items:center;
   gap:10px; background:#fffffff5; font-size:12px; color:#244059; padding:5px 5px 5px 12px;
   border:1px solid #d5e0ec; border-radius:9px;
 }
@@ -6681,7 +6689,10 @@ tbody tr:last-child td {
 .lift-receiver button[aria-pressed="true"] {background:#ffe9cb;color:#844200;}
 @container (width < 660px) {
   .simulation-viewport:has(.lift-receiver) .scene-corner-label {display:none;}
-  .lift-receiver {right:7px;top:7px;gap:6px;}
+  .scene-power {right:7px;top:7px;}
+  .scene-power > button {padding:5px;font-size:11px;}
+  .lift-receiver {gap:4px;padding:3px 4px;font-size:11px;}
+  .lift-receiver button {padding:5px 4px;}
 }
 @media (min-width: 1100px) {
   .simulation-viewport:has(.lift-views) {height:clamp(380px,50vh,640px);}

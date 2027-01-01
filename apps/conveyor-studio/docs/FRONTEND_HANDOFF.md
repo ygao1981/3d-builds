@@ -1,5 +1,9 @@
 # Conveyor Studio Frontend v2 → Codex 集成与资产交接文档
 
+## 2027-01-01 客户端流畅度与低配置运行
+
+App 提供 motionFrame，SceneView 独立绘制运动帧。工艺仿真可选运行图，使用 Canvas 2D 并卸载 WebGL 视图。软件渲染时优先用运行图。保留原有设备和工况数据。详见[验证记录](CLIENT_PLAYBACK.md)。
+
 ## 2027-01-01 双层循环与提升机剖面
 
 本轮获授权在 App、SceneView、SeriesPicker、SimulationView、局部 CSS 和渲染引擎中接入视图与工况。未修改产品网站。liftSection 为当前会话的视图状态，近景按钮指向当前提升机的直接下游。详见[操作和集成](INSTALLED_LOOPS.md)。

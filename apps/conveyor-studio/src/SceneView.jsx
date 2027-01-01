@@ -32,6 +32,7 @@ export default function SceneView({
   viewMode = "3d",
   fitToken = 0,
   simulation = null,
+  motionFrame, economy, onEconomy, onSoftware,
   editable = true,
   showConnections = true,
   showLabels = true,
@@ -61,7 +62,7 @@ export default function SceneView({
     onNodeTransform,
     viewMode,
     fitToken,
-    simulation,
+    simulation, motionFrame, economy,
     editable,
     showConnections,
     showLabels,
@@ -89,8 +90,11 @@ export default function SceneView({
         },
       });
       engine.current = scene;
+      onSoftware?.(scene.software);
+      if(latest.current.economy==null)onEconomy?.(scene.software);
       scene.update(latest.current);
     } catch (error) {
+      onSoftware?.(true);
       scene?.dispose();
       engine.current = null;
       // Keep the renderer failure isolated; the equipment table, project files,
@@ -125,7 +129,8 @@ export default function SceneView({
     selectedId,
     viewMode,
     fitToken,
-    simulation,
+    // Live motion is consumed by the renderer without reapplying editor settings.
+    motionFrame ? null : simulation, motionFrame, economy,
     editable,
     showConnections,
     showLabels,
@@ -168,12 +173,16 @@ export default function SceneView({
             </optgroup>)}
           </select>
         </div>}
-      {status.ready&&state&&receiver&&onToggleReceiver&&<div className="lift-receiver">
+      {status.ready&&onEconomy&&<div className="scene-power">
+        {state&&receiver&&onToggleReceiver&&<div className="lift-receiver">
         <span data-testid="drive-status">{active.params.liftMode<0?"下降":"上升"} · {
           state.blocked?"本机停机":state.chainStopped?"整链等待":state.occupancy?"连续输送":"空板循环"
         } · {state.occupancy} 件</span>
         <button type="button" data-testid="receiver-toggle" aria-pressed={receiver.blocked}
           onClick={()=>onToggleReceiver(receiverId)}>{receiver.blocked?"恢复下游":"模拟下游停机"}</button>
+        </div>}
+        <button type="button" data-testid="power-mode" title="节能模式关闭实时阴影和地面反射，保留设备结构"
+          aria-pressed={!!economy} onClick={()=>onEconomy(!economy)}>{economy?"节能中":"节能"}</button>
       </div>}
       {!status.ready && (
         <div

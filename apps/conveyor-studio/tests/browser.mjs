@@ -274,6 +274,8 @@ try {
     const project = validateProject(await readDraft());
     const expected = runSimulation(project);
     await nav("simulation");
+    if(await page.getByTestId("flow-diagram").isVisible())
+      await page.getByTestId("simulation-3d").click();
     await page.getByTestId("simulation-speed").selectOption("30");
     await page.getByTestId("simulation-play").click();
     await page.waitForFunction(
@@ -514,6 +516,11 @@ try {
     await fallback.getByTestId("nav-quote").click();
     await fallback.getByTestId("quote-page").waitFor();
     await screenshot("09-webgl-fallback", fallback);
+    await fallback.getByTestId("nav-simulation").click();
+    await fallback.getByTestId("flow-diagram").waitFor();
+    await fallback.getByTestId("simulation-play").click();
+    await fallback.waitForFunction(()=>Number(document.querySelector('[data-testid="flow-diagram"]')?.dataset.parcelCount)>0);
+    await screenshot("10-canvas-fallback",fallback);
     await fallbackContext.close();
   });
   if (process.env.LISEN_SITE_ROOT) await check("产品站实页跳转、工作区草稿保护与返回链接", async () => {

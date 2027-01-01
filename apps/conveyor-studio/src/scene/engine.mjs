@@ -311,7 +311,7 @@ export class ParcelLayer {
       const parcel = parcels[i];
       matrixObject.rotation.set(0, -parcel.yaw, parcel.pitch ?? 0);
       const drive=models?.get(parcel.nodeId)?.driveUnit;
-      if(drive)drive.cargo(parcel.distance,matrixObject.position);
+      if(drive&&!parcel.atPort)drive.cargo(parcel.distance,matrixObject.position);
       else matrixObject.position.copy(parcel.position);
       matrixObject.translateY(height / 2);
       matrixObject.scale.set(length, height, width);
@@ -376,8 +376,10 @@ export class ConveyorScene {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: false,
-      powerPreference: "high-performance",
+      powerPreference: "default",
     });
+    const gl=this.renderer.getContext(),info=gl.getExtension("WEBGL_debug_renderer_info");
+    this.software=!!info&&/swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderer.info.autoReset = false;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -512,19 +514,27 @@ export class ConveyorScene {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
     this.resize();
-    this.tick = () => {
+    let lastDraw=-Infinity;
+    this.tick = (now) => {
       if (this.disposed) return;
       this.frame = requestAnimationFrame(this.tick);
       this.controls.update();
+      const live=this.motionFrame?.current;
+      // Skip redundant animation work when power saving, never defer a camera
+      // or UI edit. React owns the dashboard, not the individual render frames.
+      const pending=live&&live!==this.snapshot;
       if (
-        this.dirty &&
+        (this.dirty || (pending&&(!this.economy||now-lastDraw>=32))) &&
         !this.contextLost &&
         this.width > 0 &&
         this.height > 0
       ) {
         try {
+          if(pending)this.present(live);
+          lastDraw=now;
+          this.camera.updateMatrixWorld();
           for(const model of this.models.values())if(model.driveUnit)
-            model.driveUnit.unit.detail(this.viewMode==="3d"&&this.camera.position.distanceTo(model.position)<5);
+            model.driveUnit.unit.detail(this.viewMode==="3d"&&this.camera.position.distanceTo(model.position)<5,this.camera);
           this.updateLabels();
           // Count shadow, mirror and main passes together.
           this.renderer.info.reset();
@@ -574,8 +584,21 @@ export class ConveyorScene {
     this.invalidate();
   }
 
+  present(snapshot){
+    this.snapshot=snapshot;
+    this.parcels.update(snapshot,this.project,this.models);
+    this.motion.update(snapshot);
+    if(this.renderer.shadowMap.enabled)this.renderer.shadowMap.needsUpdate=true;
+    this.canvas.dataset.parcelCount=String(this.parcels.count);
+  }
+
   update(options) {
     if (this.disposed) return;
+    this.motionFrame=options.motionFrame;
+    const economy=options.economy===null?this.software:!!options.economy;
+    const powerChanged=this.economy!==economy;
+    this.economy=economy;
+    this.canvas.dataset.power=economy?"economy":"full";
     const mode = options.renderMode;
     const previousMode = this.renderMode;
     this.renderMode = mode;
@@ -583,6 +606,7 @@ export class ConveyorScene {
     const changed = this.project !== options.project;
     const oldId = this.project?.id;
     if (changed) this.setProject(options.project);
+    else if(powerChanged)this.configurePower();
     this.selectedId = options.selectedId || null;
     if(changed||this.liftSection!==!!options.liftSection){
       this.liftSection=!!options.liftSection;
@@ -614,15 +638,8 @@ export class ConveyorScene {
       this.updateConnections();
     }
     this.updateHighlights();
-    if (this.snapshot !== options.simulation || changed) {
-      this.snapshot = options.simulation;
-      this.parcels.update(this.snapshot, this.project, this.models);
-      this.motion.update(this.snapshot);
-      // Cached maps otherwise leave a ghost at the lower stop. Invalidate
-      // only on new poses, including empty returns and clearing the last load.
-      if (this.renderer.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = true;
-      this.canvas.dataset.parcelCount = String(this.parcels.count);
-    }
+    if(changed||(!this.motionFrame&&this.snapshot!==options.simulation))
+      this.present(options.simulation);
     if (mode || previousMode) {
       applyRenderMode(mode || "engineering",this);
       this.labelLayer.hidden = !!mode && mode !== "engineering";
@@ -636,7 +653,7 @@ export class ConveyorScene {
     }
     const nextView = options.viewMode === "2d" ? "2d" : "3d";
     if (this.ground) {
-      const reflect = nextView === "3d" && this.sceneTheme === "light" &&
+      const reflect = !this.economy && nextView === "3d" && this.sceneTheme === "light" &&
         this.models.size > 0 && this.models.size <= 12 &&
         this.renderer.extensions.has("EXT_color_buffer_float");
       let mirror = this.ground.children.find(part=>part.isReflector);
@@ -742,14 +759,7 @@ export class ConveyorScene {
     }
     this.motion.setProject(project, this.models);
     this.equipment.updateMatrixWorld(true);
-    this.renderer.shadowMap.enabled = project.nodes.length <= 120;
-    this.renderer.setPixelRatio(
-      Math.min(
-        window.devicePixelRatio || 1,
-        project.nodes.length > 80 ? 1.25 : 1.75,
-      ),
-    );
-    this.resize();
+    this.configurePower();
     this.updateShadow();
     this.updateConnections();
     this.canvas.dataset.nodeCount = String(project.nodes.length);
@@ -760,6 +770,14 @@ export class ConveyorScene {
       nodeCount: project.nodes.length,
       parcelCount: this.parcels.count,
     });
+  }
+
+  configurePower(){
+    const size=this.project.nodes.length;
+    this.renderer.shadowMap.enabled=!this.economy&&size<=120;
+    this.renderer.shadowMap.needsUpdate=true;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,this.economy?1:size>80?1.25:1.75));
+    this.resize();
   }
 
   updateShadow() {

@@ -1,0 +1,457 @@
+{
+  "base": "ad36b60228475208f325ba45993587eb4003ae84",
+  "sourceDigest": "e5b235e3fa26a3454f588a3f4c2bae800bc79a5695e2f35d980291c0494fb079",
+  "browser": "159.0.4402.78",
+  "webgl": {
+    "duplexC": {
+      "normal": {
+        "before": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 19.900101490423186,
+          "p95": 56,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "exterior",
+          "parcelCount": "8",
+          "simTime": "22.6",
+          "drawCalls": "1090",
+          "triangles": "2265888"
+        },
+        "after": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 64.91825477443373,
+          "p95": 20.600000023841858,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "full",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "exterior",
+          "parcelCount": "8",
+          "simTime": "22.7964",
+          "drawCalls": "1090",
+          "triangles": "2265888"
+        }
+      },
+      "section": {
+        "before": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 19.902477858493384,
+          "p95": 55.10000002384186,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "28.05",
+          "drawCalls": "1024",
+          "triangles": "2230872"
+        },
+        "after": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 66.27773147628292,
+          "p95": 21.599999964237213,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "full",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "28.4142",
+          "drawCalls": "1024",
+          "triangles": "2230872"
+        }
+      },
+      "handoff": {
+        "before": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 20.10910683700087,
+          "p95": 56.19999998807907,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "33.5",
+          "drawCalls": "471",
+          "triangles": "2445468"
+        },
+        "after": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 95.97005415783055,
+          "p95": 13.399999976158142,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "full",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "33.940999999999995",
+          "drawCalls": "471",
+          "triangles": "1627092"
+        }
+      },
+      "offline": {
+        "requests": [],
+        "full": {
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "full",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "34.55",
+          "drawCalls": "471",
+          "triangles": "1627560"
+        },
+        "economy": {
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "economy",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "34.55",
+          "drawCalls": "122",
+          "triangles": "1329294"
+        },
+        "returned": {
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "full",
+          "nodeCount": "6",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "36.55",
+          "drawCalls": "1099",
+          "triangles": "2272706"
+        },
+        "held": "上升 · 整链等待 · 2 件",
+        "resumed": "上升 · 连续输送 · 2 件"
+      }
+    },
+    "duplexZ": {
+      "normal": {
+        "before": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 19.91278201463348,
+          "p95": 55.39999997615814,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "exterior",
+          "parcelCount": "8",
+          "simTime": "22.45",
+          "drawCalls": "853",
+          "triangles": "1307342"
+        },
+        "after": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 86.77825766752892,
+          "p95": 16.100000023841858,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "full",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "exterior",
+          "parcelCount": "8",
+          "simTime": "22.444699999999997",
+          "drawCalls": "853",
+          "triangles": "1307342"
+        }
+      },
+      "section": {
+        "before": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 19.896538002387583,
+          "p95": 54.89999997615814,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "27.9",
+          "drawCalls": "809",
+          "triangles": "1284350"
+        },
+        "after": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 91.22233951462694,
+          "p95": 15.099999964237213,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "full",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "28.0624",
+          "drawCalls": "809",
+          "triangles": "1284350"
+        }
+      },
+      "handoff": {
+        "before": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 19.910006769307792,
+          "p95": 55.39999997615814,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "33.3",
+          "drawCalls": "509",
+          "triangles": "1909518"
+        },
+        "after": {
+          "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002560) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "fps": 100.94373432158842,
+          "p95": 15.599999964237213,
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "full",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "33.625600000000006",
+          "drawCalls": "509",
+          "triangles": "1086814"
+        }
+      },
+      "offline": {
+        "requests": [],
+        "full": {
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "full",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "33.75",
+          "drawCalls": "509",
+          "triangles": "1087218"
+        },
+        "economy": {
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "economy",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "33.75",
+          "drawCalls": "142",
+          "triangles": "731698"
+        },
+        "returned": {
+          "engine": "three.js r186",
+          "scene": "conveyor",
+          "power": "full",
+          "nodeCount": "14",
+          "viewMode": "3d",
+          "liftView": "section",
+          "parcelCount": "8",
+          "simTime": "35.5",
+          "drawCalls": "809",
+          "triangles": "1284350"
+        },
+        "held": "上升 · 整链等待 · 3 件",
+        "resumed": "上升 · 连续输送 · 3 件"
+      }
+    }
+  },
+  "noGpu": {
+    "duplexC": {
+      "stats": {
+        "fps": 60.005581914026294,
+        "simElapsed": 5.016500000000001,
+        "wall": 5.016200000047684,
+        "parcels": "8"
+      },
+      "requests": [],
+      "dimensions": [
+        320,
+        320
+      ]
+    },
+    "duplexZ": {
+      "stats": {
+        "fps": 59.86231667165519,
+        "simElapsed": 5.016500000000001,
+        "wall": 5.0115,
+        "parcels": "8"
+      },
+      "requests": [],
+      "dimensions": [
+        320,
+        320
+      ]
+    }
+  },
+  "cpuCapture": {
+    "browser": "159.0.4402.78",
+    "lines": {
+      "duplexC": {
+        "events": [
+          {
+            "action": "start",
+            "wall": 0.1,
+            "status": [],
+            "testid": "flow-diagram",
+            "simTime": "0",
+            "parcelCount": "0"
+          },
+          {
+            "action": "lap 1",
+            "wall": 35.53333333333333,
+            "status": [],
+            "testid": "flow-diagram",
+            "simTime": "35.4152",
+            "parcelCount": "8"
+          },
+          {
+            "action": "pause",
+            "wall": 37.46666666666667,
+            "status": [],
+            "testid": "flow-diagram",
+            "simTime": "37.35",
+            "parcelCount": "8"
+          }
+        ],
+        "speed": "1",
+        "requests": [],
+        "frames": 2260,
+        "received": 2160,
+        "maxGap": 0.08130478858947754,
+        "duration": 37.666666666666664
+      }
+    }
+  },
+  "motion": {
+    "C": {
+      "frames": 2806,
+      "pairs": 864,
+      "changedFractions": [
+        0.336,
+        0.92
+      ],
+      "windows": [
+        [
+          9.2,
+          12.9
+        ],
+        [
+          22.9,
+          26
+        ],
+        [
+          30,
+          34.4
+        ],
+        [
+          37.8,
+          41
+        ]
+      ]
+    },
+    "Z": {
+      "frames": 4451,
+      "pairs": 942,
+      "changedFractions": [
+        0.334,
+        0.96
+      ],
+      "windows": [
+        [
+          20.8,
+          24.8
+        ],
+        [
+          36,
+          39.3
+        ],
+        [
+          56,
+          61
+        ],
+        [
+          64.4,
+          67.8
+        ]
+      ]
+    }
+  },
+  "playback": {
+    "browser": "159.0.4402.78",
+    "results": [
+      {
+        "file": "C-compare.mp4",
+        "ended": true,
+        "duration": 46.766667,
+        "totalVideoFrames": 2806,
+        "droppedVideoFrames": 3
+      },
+      {
+        "file": "Z-compare.mp4",
+        "ended": true,
+        "duration": 74.183333,
+        "totalVideoFrames": 4451,
+        "droppedVideoFrames": 4
+      }
+    ]
+  },
+  "software3D": {
+    "close": {
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "fps": 0.8198065256652854,
+      "p95": 1402.0999999642372,
+      "engine": "three.js r186",
+      "scene": "conveyor",
+      "power": "economy",
+      "nodeCount": "6",
+      "viewMode": "3d",
+      "liftView": "section",
+      "parcelCount": "2",
+      "simTime": "4.05",
+      "drawCalls": "117",
+      "triangles": "1324578"
+    },
+    "all": {
+      "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "fps": 0.7286611579908441,
+      "p95": 1329,
+      "engine": "three.js r186",
+      "scene": "conveyor",
+      "power": "economy",
+      "nodeCount": "6",
+      "viewMode": "3d",
+      "liftView": "section",
+      "parcelCount": "4",
+      "simTime": "9.1",
+      "drawCalls": "402",
+      "triangles": "1002642"
+    },
+    "requests": []
+  },
+  "sha256": {
+    "C-compare.mp4": "b5bc125ffdf0d976c9e8b6d6fbf784484686c8614151754fc44877fbf85ffb28",
+    "Z-compare.mp4": "85e20b2fe3c4e0141ef5ac82978e7e101c7f08035df892f75bb49687095a21e3",
+    "cpuduplexC.mp4": "3a5f179e769d25987eb4cf4cb34ed6025367cd99aa646cc2ab0d1239a8d01e9b"
+  }
+}

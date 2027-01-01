@@ -23,6 +23,54 @@ function strap(len,r,hole,depth){
   for(const side of sides)bore(s,side*len/2,0,hole);
   return mill(s,depth,.00018);
 }
+// Reuse only bit-identical vertex tuples. Preserve all faces, bore edges,
+// normals and texture seams in the original order (including bevels).
+function indexedPlate(source){
+  const ids=new Map(),order=[],indices=[];
+  const fields=Object.entries(source.attributes);
+  const bits=fields.map(([,a])=>({data:new Uint32Array(a.array.buffer,a.array.byteOffset,a.array.length),size:a.itemSize}));
+  for(let i=0;i<source.attributes.position.count;i++){
+    const key=bits.map(({data,size})=>data.subarray(i*size,(i+1)*size).join(",")).join("/");
+    if(!ids.has(key)){ids.set(key,order.length);order.push(i);}
+    indices.push(ids.get(key));
+  }
+  const output=new T.BufferGeometry();
+  for(const [field,a] of fields){
+    const data=new T.Float32BufferAttribute(new Float32Array(order.length*a.itemSize),a.itemSize);
+    order.forEach((src,dst)=>data.copyAt(dst,a,src));
+    output.setAttribute(field,data);
+  }
+  output.setIndex(indices);
+  source.dispose();
+  return output;
+}
+
+// These opaque links use one material and no per-instance colours. Pack
+// visible instances first. A mirror sees a different frustum and draws the
+// full set. Never discard transforms or change the underlying drive.
+function linkVisibility(mesh,radius){
+  const total=mesh.count,sphere=new T.Sphere(new T.Vector3(),radius);
+  let main=null,visible=total;
+  mesh.onBeforeRender=(_renderer,_scene,camera)=>{mesh.count=camera===main?visible:total;};
+  mesh.onAfterRender=()=>{mesh.count=total;};
+  return (camera,frustum)=>{
+    main=camera;
+    if(!camera)return;
+    const data=mesh.instanceMatrix.array;
+    let start=0,end=total;
+    while(start<end){
+      const i=start*16;
+      sphere.center.fromArray(data,i+12);
+      if(frustum.intersectsSphere(sphere)){start++;continue;}
+      const j=--end*16;
+      for(let k=0;k<16;k++){
+        const x=data[i+k];data[i+k]=data[j+k];data[j+k]=x;
+      }
+    }
+    visible=start;
+    if(visible<total)mesh.instanceMatrix.needsUpdate=true;
+  };
+}
 function sprocket({R,teeth}){
   const s=new T.Shape(),step=2*pi/teeth;
   const vertex=(a,r,first=false)=>s[first?"moveTo":"lineTo"](Math.cos(a)*r,Math.sin(a)*r);
@@ -76,7 +124,8 @@ export function createChainSection(params,{installed=false}={}){
   const objects=[];
   // At line scale the holes are covered by the pin heads. Keep each moving
   // plate, but omit the bore and bevel passes until the user zooms in.
-  const platesLOD=[];
+  const platesLOD=[],pack=[];
+  const view=new T.Matrix4(),datum=new T.Matrix4().makeTranslation(0,-.01,0),frustum=new T.Frustum();
   if(installed){
     const profile=new T.Shape();
     const w=p/2;
@@ -111,10 +160,12 @@ export function createChainSection(params,{installed=false}={}){
   const fixed=new GeometryBatch(),bearings=new GeometryBatch(),wheels=[],rows=[];
   const centres=new Set();
   for(const [key,path,z] of [["A",A,inner],["B",B,outer]]){
-    const plates=instances(key+"-plates",strap(p,.0059,.00295,.0018),key,4*n);
+    const link=strap(p,.0059,.00295,.0018);
+    const plates=instances(key+"-plates",installed?indexedPlate(link):link,key,4*n);
     if(installed)platesLOD.push({plates,full:plates.geometry});
     const rollers=instances(key+"-bushes",rod(.00445,.008), "gun",2*n);
     const studs=instances(key+"-studs",rod(.00265,.018,8),"bright",2*n);
+    if(installed)pack.push(linkVisibility(plates,p/2+.009),linkVisibility(rollers,.008),linkVisibility(studs,.011));
     for(const w of path.hardware){
       const guide=same&&key==="A"&&w.name==="nose";
       for(const sign of sides){
@@ -253,8 +304,17 @@ export function createChainSection(params,{installed=false}={}){
   for(const child of root.children)if(![slats,axles,treads,rolls].includes(child))child.position.y-=.01;
   update(0,0);
   const outerLayer=root.children.filter(part=>/^B-(plates|studs|bushes|exit|nose|reverse|lift|feed|base|crown|rear)/.test(part.name));
-  function detail(close){
-    if(installed)for(const {plates,full} of platesLOD.slice(1))plates.geometry=close?full:platesLOD[0].simple;
+  function detail(close,camera){
+    if(!installed)return;
+    for(const {plates,full} of platesLOD.slice(1))plates.geometry=close?full:platesLOD[0].simple;
+    if(camera){
+      root.updateWorldMatrix(true,false);
+      view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(root.matrixWorld);
+      // All three linked rows have the same local pin datum.
+      view.multiply(datum);
+      frustum.setFromProjectionMatrix(view);
+    }
+    for(const cull of pack)cull(camera,frustum);
   }
   return {root,drive,update,detail,cut(inside){
     for(const part of outerLayer)part.visible=!inside;

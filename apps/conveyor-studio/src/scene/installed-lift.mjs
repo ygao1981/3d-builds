@@ -1,6 +1,7 @@
 // Adapt the local feed datum to a studio node. Downward flow traverses
 // the same closed guides backwards. Only Z also exchanges the two faces.
 import * as T from "three";
+import {installedPhase} from "../../shared/section-drive.mjs";
 import {createChainSection} from "./chain-section.mjs";
 import {GeometryBatch} from "./geometry.mjs";
 import {motor} from "./lift.mjs";
@@ -64,7 +65,7 @@ export function installedLift(params,m,drop){
   const proxy=new T.Mesh(new T.BoxGeometry(2*end,top-base,2*edge),m.glass);
   proxy.position.y=(top+base)/2;proxy.visible=false;
   body.add(proxy);
-  const phase=t=>(down?h+length/2-t:t-length/2)+g.r;
+  const phase=t=>installedPhase(params,g,t);
   let previous,tag;
   node.driveUnit={
     unit,housing,body,

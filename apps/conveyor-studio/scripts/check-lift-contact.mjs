@@ -4,6 +4,7 @@ import * as T from "three";
 import {assetDefinitions} from "../shared/assets.mjs";
 import {createProject,portsFor} from "../shared/project.mjs";
 import {createLine,liftLines,placeEquipment} from "../shared/layout.mjs";
+import {displayFrame} from "../src/scene/playback.mjs";
 import {createSimulation} from "../shared/simulation.mjs";
 import {createMaterials,disposeMaterials,ModelCache} from "../src/scene/models.mjs";
 import {EquipmentMotion} from "../src/scene/motion.mjs";
@@ -71,6 +72,7 @@ function check(key,asset){
   const meshes=[],bounds=new Map(),owners=new Map();
   for(const n of p.nodes){
     const g=models.get(n.id);
+    if(dense)g.driveUnit?.unit.detail(true);
     g.position.copy(n.position);g.rotation.y=-n.rotation;
     g.updateMatrixWorld(true);
     g.traverseVisible(m=>{
@@ -93,18 +95,25 @@ function check(key,asset){
     failures[type].count++;
   }
   try{
-    for(let i=0;i<(installed?2000:sections?940:asset?1200:520);i++){
+    const slices=dense?3:1;
+    let previous=null,current=sim.snapshot();
+    for(let j=0;j<slices*(installed?2000:sections?940:asset?1200:520);j++){
+      const i=j/slices;
       if(installed&&i===250)sim.setBlocked(p.nodes[3].id,true);
       if(installed&&i===(key==="duplexC"?440:790))sim.setBlocked(p.nodes[3].id,false);
-      const t=sim.step(0.05);
+      if(j%slices===0){
+        previous=current;
+        current=sim.step(.05);
+      }
+      const t=dense?displayFrame(previous,current,current.time+.05*(j%slices)/slices):current;
       frames++;
       motion.update(t);
       for(const g of models.values())g.updateMatrixWorld(true);
-      if(installed&&t.metrics.laps>0)break;
+      if(installed&&current.metrics.laps>0&&(!dense||j%slices===slices-1))break;
       for(const box of t.parcels){
         if(installed&&box.id!=="parcel_1")continue;
         const drive=models.get(box.nodeId).driveUnit;
-        const pos=drive?drive.cargo(box.distance,new T.Vector3()):box.position;
+        const pos=drive&&!box.atPort?drive.cargo(box.distance,new T.Vector3()):box.position;
         const candidates=installed?meshes.filter(m=>bounds.get(m).distanceToPoint(pos)<.6):meshes;
         if(asset){
           const n=p.nodes.find(n=>n.id===box.nodeId);
@@ -151,7 +160,8 @@ const keys=process.argv.slice(2);
 const results=[];
 const installed=keys[0]==="--installed";
 const catalog=keys[0]==="--catalog",sections=keys[0]==="--sections";
-const selected=keys.slice(1);
+const dense=installed&&keys.includes("--dense");
+const selected=keys.slice(1).filter(s=>s!=="--dense");
 for(const key of installed?(selected.length?selected:["duplexC","duplexZ"]):sections?["lslUp2","lslUp1"]:catalog?(selected.length?selected:assetDefinitions.map(a=>a.family)):keys.length?keys:Object.keys(liftLines)){
   const item=check(key,catalog?assetDefinitions.find(a=>a.family===key):null);
   results.push(item);

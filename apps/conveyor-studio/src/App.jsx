@@ -61,6 +61,7 @@ import {
   X,
 } from "lucide-react";
 import SceneView from "./SceneView.jsx";
+import { displayFrame } from "./scene/playback.mjs";
 import CatalogView from "./components/CatalogView.jsx";
 import {
   EquipmentLibrary,
@@ -409,6 +410,9 @@ export default function App() {
   const [blockedIds, setBlockedIds] = useState([]);
   const [samples, setSamples] = useState([]);
   const simulation = useRef(null);
+  const motionFrame = useRef(null);
+  const [economy,setEconomy]=useState(null);
+  const [software,setSoftware]=useState(false);
   const simulationSignature = useRef("");
   const projectInputRef = useRef(null);
   const catalogInputRef = useRef(null);
@@ -523,11 +527,12 @@ export default function App() {
     let frame;
     let last = null;
     let lastPaint = -1;
+    let previous=null,latest=null;
     const tick = (time) => {
       const dt =
         last === null
           ? 0
-          : Math.min(Math.max(0, (time - last) / 1000), 0.15) * speed;
+          : Math.min(Math.max(0, (time - last) / 1000), 1) * speed;
       last = time;
       try {
         const engine = simulation.current;
@@ -536,6 +541,9 @@ export default function App() {
           return;
         }
         const current = engine.step(dt);
+        if(current.time!==latest?.time)previous=latest;
+        latest=current;
+        motionFrame.current=displayFrame(previous,current,engine.elapsed);
         if (current.time !== lastPaint) {
           setSnapshot(current);
           lastPaint = current.time;
@@ -564,7 +572,10 @@ export default function App() {
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      motionFrame.current=null;
+    };
   }, [running, speed]);
 
   const commit = useCallback(
@@ -1310,6 +1321,10 @@ export default function App() {
       viewMode={viewMode}
       fitToken={fitToken}
       simulation={editable ? null : snapshot}
+      motionFrame={!editable&&running?motionFrame:null}
+      economy={economy}
+      onEconomy={setEconomy}
+      onSoftware={setSoftware}
       editable={editable}
       showConnections={showConnections}
       showLabels={editable ? showLabels : false}
@@ -1875,6 +1890,8 @@ export default function App() {
             selectedId={selectedId}
             onSelect={selectNode}
             scene={scene(false)}
+            motionFrame={motionFrame}
+            software={software}
             onFit={() => setFitToken((value) => value + 1)}
             viewMode={viewMode}
             onViewMode={setViewMode}

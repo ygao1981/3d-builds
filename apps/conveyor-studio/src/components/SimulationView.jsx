@@ -1,4 +1,5 @@
 import React from "react";
+import FlowDiagram from "./FlowDiagram.jsx";
 import {
   Activity,
   AlertCircle,
@@ -134,6 +135,8 @@ export default function SimulationView({
   selectedId,
   onSelect,
   scene,
+  motionFrame,
+  software,
   onFit,
   viewMode,
   onViewMode,
@@ -149,6 +152,8 @@ export default function SimulationView({
   const loop=!!project.simulation.loopSize;
   const tracked=snapshot?.parcels.find(p=>p.id==="parcel_1");
   const trace=tracked?"蓝箱 1 号 · 第 "+(tracked.laps+1)+" 圈 · "+project.nodes.find(n=>n.id===tracked.nodeId)?.label:"等待首箱入线";
+  const [preferDiagram,setDiagram]=React.useState(null);
+  const diagram=preferDiagram??software;
   const [expanded,setExpanded]=React.useState(false);
   React.useEffect(()=>{
     if(!expanded)return;
@@ -257,34 +262,38 @@ export default function SimulationView({
               <div className="toolbar-actions">
                 <div className="segmented compact">
                   <button
-                    className={viewMode === "3d" ? "active" : ""}
-                    onClick={() => onViewMode("3d")}
+                    data-testid="simulation-3d"
+                    className={!diagram&&viewMode === "3d" ? "active" : ""}
+                    onClick={() => {setDiagram(false);onViewMode("3d");}}
                   >
                     三维
                   </button>
                   <button
-                    className={viewMode === "2d" ? "active" : ""}
-                    onClick={() => onViewMode("2d")}
+                    className={!diagram&&viewMode === "2d" ? "active" : ""}
+                    onClick={() => {setDiagram(false);onViewMode("2d");}}
                   >
                     俯视
                   </button>
+                  <button type="button" data-testid="flow-view" title="无需三维加速，适合低配置电脑"
+                    className={diagram?"active":""} onClick={()=>setDiagram(true)}>运行图</button>
                 </div>
-                <IconButton
+                {!diagram&&<IconButton
                   icon={Maximize2}
                   label="适应整个方案"
                   onClick={onFit}
-                />
+                />}
                 <IconButton icon={expanded?Shrink:Expand} data-testid="expand-simulation"
                   label={expanded?"收起运行视图":"展开运行视图"} aria-expanded={expanded}
                   onClick={()=>setExpanded(value=>!value)} />
               </div>
             </div>
             <div className="scene-viewport simulation-viewport">
-              {scene}
+              {diagram?<FlowDiagram project={project} snapshot={snapshot} running={running}
+                motionFrame={motionFrame}/>:scene}
               <div className="scene-corner-label">
                 <i />
                 {project.name}
-                <span>运行观察</span>
+                <span>{diagram?"轻量运行图 · 橙红表示停机或等待":"运行观察"}</span>
               </div>
             </div>
             <div className="simulation-controls">

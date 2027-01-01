@@ -755,7 +755,7 @@ export function createSimulation(projectInput, options = {}) {
     return snapshot();
   }
   reset();
-  return { step, reset, setBlocked, snapshot };
+  return { step, reset, setBlocked, snapshot, get elapsed(){return requestedTime;} };
 }
 
 /** Batch computation runs the exact same kernel as interactive playback. */
