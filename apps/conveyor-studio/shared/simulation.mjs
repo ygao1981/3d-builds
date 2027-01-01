@@ -133,6 +133,18 @@ export function createSimulation(projectInput, options = {}) {
       for (const entry of inputs)
         for (const exit of outputs) {
           const points = pathFor(node, exit.id, entry.id);
+          // External load/unload centres on straight rollers. Never trim
+          // connected ends, including the return junction of a closed loop.
+          if(project.simulation.loadOnRollers&&node.assetId==="studio.lrca"){
+            const links=topology.get(node.id);
+            const inset=Math.max(project.simulation.parcelLength,project.simulation.parcelWidth)/2;
+            const shift=(end,delta)=>{
+              end.x+=Math.cos(node.rotation)*delta;
+              end.z+=Math.sin(node.rotation)*delta;
+            };
+            if(!links.incoming.length)shift(points[0],inset);
+            if(!links.outgoing.size)shift(points.at(-1),-inset);
+          }
           routes.set(`${entry.id}:${exit.id}`, {
             points,
             length: pathLength(points),
@@ -195,6 +207,7 @@ export function createSimulation(projectInput, options = {}) {
     if(state.chain){
       parcel.carrierId=state.slot%state.chain.count;
       parcel.pickup=state.chainTravel;
+      if(parcel.sequence===1)state.trackedCarrier=parcel.carrierId;
       state.lastSlot=state.slot;
     }else delete parcel.carrierId;
     parcel.nodeId = state.node.id;
@@ -232,9 +245,12 @@ export function createSimulation(projectInput, options = {}) {
       state.lastExit = null;
       state.liftOffset = 0;
       state.deckTravel = 0;
+      state.sidePhase=state.sideTravel=state.tailTravel=0;
+      state.side=state.node.assetId==="studio.lsw"&&Math.abs(state.node.params.liftMode)>2;
       state.hoistTime=state.returnTime=0;
       state.chainTravel=state.slot=0;
       state.lastSlot=-1;
+      state.trackedCarrier=null;
       state.hold=false;
       state.driveSeconds = 0;
       state.blocked = false;
@@ -250,6 +266,10 @@ export function createSimulation(projectInput, options = {}) {
     const previous = state.lastExit;
     if (!previous || previous.parcel.completed) return Infinity;
     return previous.parcel.travelled - previous.at;
+  }
+  // A side-transferred box leaves broadside, without turning on the deck.
+  function trailingLength(state){
+    return (state.side?project.simulation.parcelWidth:project.simulation.parcelLength)/2;
   }
   function entryAvailable(state) {
     if (state.chain) {
@@ -315,8 +335,20 @@ export function createSimulation(projectInput, options = {}) {
     for (const state of states.values()) {
       state.blockedThisTick = false;
       if(state.blocked)state.blockedThisTick=true;
+      if(!state.parcels.length&&state.liftOffset>0&&!state.blocked&&state.node.assetId==="studio.lsw"){
+        const pulled=Math.min(clearance(state),trailingLength(state));
+        const deltaTravel=pulled-state.tailTravel;
+        if(state.side)state.sideTravel+=deltaTravel;
+        else state.deckTravel+=deltaTravel*(Math.abs(state.node.params.liftMode)===2?-1:1);
+        state.tailTravel=pulled;
+      }
       if (!state.chain && !state.parcels.length && state.liftOffset > 0 && !state.blocked &&
-          clearance(state) + EPSILON >= project.simulation.parcelLength / 2){
+          clearance(state) + EPSILON >= trailingLength(state)){
+        if(state.sidePhase>0){
+          state.sidePhase=Math.max(0,state.sidePhase-4*delta);
+          if(state.sidePhase<EPSILON)state.sidePhase=0;
+          continue;
+        }
         const {speed,liftHeight}=state.node.params;
         state.returnTime+=delta;
         state.liftOffset=state.node.assetId==="studio.lsw"
@@ -375,6 +407,11 @@ export function createSimulation(projectInput, options = {}) {
             else if(parcel.distance<high-EPSILON){
               state.hoistTime+=delta;
               desired=low+shuttlePosition(stroke,speed,state.hoistTime);
+            }else if(state.side&&state.sidePhase<1){
+              // Raise belts to tangent, then lower rollers. No unsupported dwell.
+              state.sidePhase=Math.min(1,state.sidePhase+4*delta);
+              if(state.sidePhase>1-EPSILON)state.sidePhase=1;
+              desired=high;
             }else if(!outletReady(state))limit=Math.min(limit,high);
           }
         }
@@ -402,6 +439,11 @@ export function createSimulation(projectInput, options = {}) {
           const travel=d=>mode===1?horizontal(d):Math.min(d,length/2)-
             (mode===2?Math.max(0,d-length/2-liftHeight):0);
           state.deckTravel+=travel(parcel.nextDistance)-travel(parcel.distance);
+          state.tailTravel=0;
+          if(state.side){
+            const lateral=d=>Math.max(0,d-length/2-liftHeight);
+            state.sideTravel+=lateral(parcel.nextDistance)-lateral(parcel.distance);
+          }
         }
         parcel.travelled += parcel.nextDistance - parcel.distance;
         parcel.distance = parcel.nextDistance;
@@ -537,12 +579,14 @@ export function createSimulation(projectInput, options = {}) {
     if(state.chain)return state.hold?"held":head?"conveying":"circulating";
     if(!head){
       if(state.liftOffset<=EPSILON)return "ready";
-      return clearance(state)+EPSILON<project.simulation.parcelLength/2?"tail":"returning";
+      if(clearance(state)+EPSILON<trailingLength(state))return "tail";
+      return state.sidePhase>0?"retracting":"returning";
     }
     const {length,liftHeight}=state.node.params;
     if(head.distance+EPSILON<length/2)return "loading";
     if(!head.serviceDone)return "positioning";
     if(state.liftOffset+EPSILON<liftHeight)return "lifting";
+    if(state.side&&state.sidePhase<1)return "engaging";
     return outletReady(state)?"unloading":"held";
   }
   function snapshot() {
@@ -597,10 +641,12 @@ export function createSimulation(projectInput, options = {}) {
         ...(state.node.assetId==="studio.rssa"?{steer:state.parcels[0]?.exitPort==="branch"?state.node.params.branchAngle:0}:{}),
         ...(state.chain ? {
           chainTravel:state.chainTravel,
+          trackedCarrier:state.trackedCarrier,
           carrierCount:state.chain.count,
           chainStopped:state.hold||state.blocked,
           backPressure:state.hold&&!state.blocked,
-        } : state.node.type === "lift" ? { liftOffset: round(state.node.params.liftMode<0?state.node.params.liftHeight-state.liftOffset:state.liftOffset), deckTravel: round(state.deckTravel) } : {}),
+        } : state.node.type === "lift" ? { liftOffset: round(state.node.params.liftMode<0?state.node.params.liftHeight-state.liftOffset:state.liftOffset), deckTravel: round(state.deckTravel),
+          ...(state.side?{sidePhase:round(state.sidePhase),sideTravel:round(state.sideTravel)}:{}) } : {}),
         blockedSeconds: round(state.blockedSeconds),
         utilization: time ? round(state.occupiedSeconds / time) : 0,
       })),

@@ -1,5 +1,9 @@
 # 架构与接口
 
+## 2027-01-01 进出料与空返近景
+
+[READ] liftLines 通过原有 placeEquipment 接口装配。仿真时钟决定托板、辊筒与横移带位置。新增脚本分别对实际全精度网格做干涉检查、在 Edge 按固定步长录制生产场景。 详见 [升降方向样线](LIFT_PORTS.md)。
+
 ## 2027-01-01 双层循环与选中删除
 
 [READ] shared/lift.mjs 统一升降口和托板相位，project.mjs 检查单环可达性，layout.mjs 只补唯一精确对口，simulation.mjs 复用 50 毫秒步进和有界缓存。无需引入第二套仿真引擎。 详见 [操作与验证](LOOP_REVIEW.md)。

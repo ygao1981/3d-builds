@@ -22,7 +22,7 @@ import {
 import { Badge, IconButton, NumberField, formatNumber } from "./ui.jsx";
 
 const liftLabels={
-  stopped:"本机停机",limit:"转运次数达上限",held:"等待出料",conveying:"连续输送",
+  engaging:"移载带接货",retracting:"移载带复位",stopped:"本机停机",limit:"转运次数达上限",held:"等待出料",conveying:"连续输送",
   circulating:"空板循环",ready:"低位待料",tail:"等待箱尾离开",returning:"空载回程",
   loading:"低位接货",positioning:"定位中",lifting:"正在提升",unloading:"上层出料",
 };
@@ -440,6 +440,10 @@ export default function SimulationView({
                 min={0} max={200} step={1} suffix="件" testId="sim-loop-size"
                 value={project.simulation.loopSize??0} onChange={loopSize=>onUpdateSettings({loopSize})}
               />
+              {!loop&&project.nodes.some(n=>n.assetId==="studio.lrca")&&<label className="field-help">
+                <input type="checkbox" checked={!!project.simulation.loadOnRollers}
+                  onChange={e=>onUpdateSettings({loadOnRollers:Number(e.target.checked)})}/> 首尾直线辊道整箱装卸
+              </label>}
               {loop&&<p className="field-help" data-testid="loop-trace">
                 回圈不计出库。{tracked?"蓝箱 1 号 · 第 "+(tracked.laps+1)+" 圈 · "+project.nodes.find(n=>n.id===tracked.nodeId)?.label:"等待首箱入线"}
               </p>}

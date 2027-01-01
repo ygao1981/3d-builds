@@ -1,5 +1,9 @@
 # Conveyor Studio Frontend v2 → Codex 集成与资产交接文档
 
+## 2027-01-01 进出料与空返近景
+
+[READ] 集成基线 f88a56f，已核对前端 10d06a0。保留 SeriesPicker 中分组后的 12 条新增样线，以及 SimulationView 的整箱装卸和侧移阶段。仅录制脚本使用跟随机位。未改产品站、主相机和 CSS。 详见 [升降方向样线](LIFT_PORTS.md)。
+
 ## 2027-01-01 双层循环与选中删除
 
 [READ] 基于 f18306b，复核前端 10d06a0。共同文件保留 App 的 delete-selected、SeriesPicker 与 PlannerPanels 的 liftMode、SimulationView 的回圈与等待显示、QuoteView 的方向，以及 engine.mjs 中 1 号箱标记。未改产品站、相机与 CSS。 详见 [操作与验证](LOOP_REVIEW.md)。

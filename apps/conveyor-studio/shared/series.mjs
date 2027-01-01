@@ -45,6 +45,8 @@ export function seriesProblems(node,load){
     warn("SERIES_WEIGHT","单件重量超过该规划系列的 "+item.limit+" kg 限值，请更换设备。");
   if(p.rollerPitch && 3*p.rollerPitch>load.parcelLength+1e-8)
     warn("ROLLER_CONTACT","箱底长度不足三个辊距，请缩小辊距或改用皮带。");
+  if(key==="studio.lsw"&&Math.abs(p.liftMode)===2&&p.liftHeight<Math.min(0.45,Math.max(0.16,load.parcelWidth*0.65))+0.21)
+    warn("LANDING_CLEARANCE","同侧上下辊道间净空不足，请增加升降行程。");
   if(key==="studio.lsw"&&Math.abs(p.liftMode)>2&&(p.length<p.width+0.75||p.width<load.parcelLength+0.06))
     warn("SIDE_PORT","直角出料需预留侧方通道，请将机长加至有效宽度加 0.75 米，且有效宽度至少比箱长多 0.06 米。");
   if(key==="studio.lsl"){

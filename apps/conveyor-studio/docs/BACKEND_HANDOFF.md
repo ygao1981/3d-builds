@@ -1,5 +1,9 @@
 # 输送设计台后端交接 · 2026-12-31
 
+## 2027-01-01 进出料与空返近景
+
+[READ] v1 的 simulation.loadOnRollers 可选，1 在开放 LRCA 首尾按整箱装卸，0 或缺省保持原来计量边界。shared/project.mjs 严格校验。新仿真快照提供 trackedCarrier、sidePhase、sideTravel 和移载交接状态。没有数据库迁移。导入新版项目时同步更新共享校验器。 详见 [升降方向样线](LIFT_PORTS.md)。
+
 ## 2027-01-01 双层循环与选中删除
 
 [READ] 保存、导入、仿真和 CPQ 对账须一起升级共享校验器。项目新增可选 simulation.loopSize 与 params.liftMode，设备配置区分升降方向。未改数据库结构。旧客户端可能拒绝带新字段的文件，回退时保留新版原件。 详见 [操作与验证](LOOP_REVIEW.md)。

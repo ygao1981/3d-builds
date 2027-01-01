@@ -10,7 +10,7 @@ const matrix=new T.Matrix4();
 
 // One transform per articulated bar, shared by its wear strip and axle.
 // The displacement comes from the simulation, never the render clock.
-export function positionTrays(group,travel){
+export function positionTrays(group,travel,tracked=null){
   const cycle=group.userData.cycle;
   const {count,slats,half,height,span,radius,rollerCenters}=cycle;
   if(cycle.same){
@@ -18,6 +18,7 @@ export function positionTrays(group,travel){
       const {x,y,roll}=tablePose(cycle,travel,i);
       const table=group.getObjectByName("table"+i);
       table.position.set(x,height+y,0);
+      table.getObjectByName("traceBand").visible=i===tracked;
       const rollers=table.getObjectByName("tableRollers");
       for(let j=0;j<slats;j++){
         matrix.makeRotationZ(-roll/cycle.drumRadius+j*1.7).setPosition(half*(2*(j+0.5)/slats-1),-cycle.drumRadius,0);
@@ -26,7 +27,19 @@ export function positionTrays(group,travel){
       rollers.instanceMatrix.needsUpdate=true;
     }
   }
-  const bars=cycle.same?[]:["traySlats","pins","wear"].map(key=>group.getObjectByName(key));
+  const bars=cycle.same?[]:["traySlats","pins","wear","traceEnds"].map(key=>group.getObjectByName(key));
+  if(!cycle.same&&group.userData.tracked!==tracked){
+    const slat=bars[0],strip=bars[2];
+    for(let i=0;i<slat.count;i++)slat.setColorAt(i,new T.Color(Math.floor(i/slats)===tracked?"#03c9e9":"#ffffff"));
+    slat.instanceColor.needsUpdate=true;
+    const tags=bars[3];
+    for(let i=0;i<tags.count;i++)tags.setColorAt(i,new T.Color(Math.floor(i/slats)===tracked?"#00ecff":"#687580"));
+    tags.instanceColor.needsUpdate=true;
+    for(let i=0;i<strip.count;i++)
+      strip.setColorAt(i,new T.Color(Math.floor(i/slats)===tracked?"#00ebff":i%slats?"#ffffff":"#ff9921"));
+    strip.instanceColor.needsUpdate=true;
+    group.userData.tracked=tracked;
+  }
   if(!cycle.same)for(let i=0;i<count;i++)for(let j=0;j<slats;j++){
     const dx=2*half*((j+0.5)/slats-0.5);
     const {x,y,angle}=slatPose(cycle,travel-span/2,i,dx);
@@ -43,7 +56,9 @@ export function positionTrays(group,travel){
     mesh.instanceMatrix.needsUpdate=true;
     mesh.frustumCulled=false;
   }
-  group.getObjectByName("headShaft").rotation.z=cycle.same?(cycle.down?1:-1)*travel/radius:-travel/radius;
+  const angle=(cycle.same&&cycle.down?1:-1)*travel/radius;
+  group.getObjectByName("headShaft").rotation.z=angle;
+  if(cycle.same)group.getObjectByName("tailShaft").rotation.z=angle;
 }
 
 export function carriers(params,m,compact,drop){
@@ -120,14 +135,28 @@ export function carriers(params,m,compact,drop){
   wheel.position.set(face*d,head-r,0);
   wheel.name="headShaft";g.add(wheel);
   const slots=Array.from({length:slats*count},()=>[0,0,0]);
-  instances(g,section(chamfer(pitch*0.91,0.024,0.004),w-0.022,"z").translate(0,-0.012,0),m.anodized,"traySlats",slots);
+  // The slat centre follows the transfer wheel. A flat square edge
+  // sweeps above the tangent on the bend. Keep the entire face inside
+  // the wheel radius and taper the underside for neighbouring slats.
+  const crown=(half,depth)=>{
+    const angle=Math.asin(half/r);
+    const points=[];
+    for(let i=0;i<=10;i++){
+      const a=angle*(1-i/5);
+      points.push([r*Math.sin(a),r*(Math.cos(a)-1)]);
+    }
+    const foot=half*(1-depth/r);
+    return [...points,[-foot,-depth],[foot,-depth]];
+  };
+  instances(g,section(crown(pitch*0.45,0.022),w-0.022,"z").translate(0,-0.0004,0),m.anodized,"traySlats",slots);
+  instances(g,axial(0.009,w+0.074,10).translate(0,-0.013,0),m.porcelain,"traceEnds",slots);
   instances(g,axial(0.007,w+0.069,compact?6:12).translate(0,-0.014,0),m.clamp,"pins",slots);
-  const wear=instances(g,new T.BoxGeometry(pitch*0.21,0.002,w-0.05).translate(0,0,0),m.steel,"wear",slots);
+  const wear=instances(g,section(crown(pitch*0.105,0.002),w-0.05,"z"),m.steel,"wear",slots);
   for(let i=0;i<count;i++)wear.setColorAt(i*slats,new T.Color(0xff9921));
   instances(g,compact?axial(0.026,w,10):drumGeometry(w/2-0.008,0.026),m.sleeve,"transferRollers",centers);
   g.userData.cycle={...cycle,height:h,span:l,rollerCenters:centers};
   positionTrays(g,0);
-  for(const name of ["traySlats","pins","wear"]){
+  for(const name of ["traySlats","pins","wear","traceEnds"]){
     const mesh=g.getObjectByName(name);
     mesh.computeBoundingBox();mesh.computeBoundingSphere();
   }
@@ -165,14 +194,13 @@ function parallelCarriers({length,width:w,height:h},cycle,m,compact,drop){
       for(let j=0;j<6;j++){
         const spoke=new T.BoxGeometry(r*0.93,0.022,0.025).translate(r/2,0,0).rotateZ(j*Math.PI/3);
         if(sign>0)wheel.add("steel",spoke,[0,0,s*(edge-0.05)]);
-        else frame.add("steel",spoke,[r,y,s*(edge-0.05)]);
       }
     }
     if(!compact){
       for(let x=front+0.08;x<rear;x+=0.08)frame.box("clamp",x,(bottom+top)/2,z,0.002,top-bottom,0.002);
       for(let y=bottom+0.14;y<top;y+=0.14)frame.box("clamp",r,y,z,rear-front,0.002,0.002);
     }
-    const y=s===1?high:h,span=length/2-d-0.012,n=Math.floor(span/0.064);
+    const y=s===1?high:h,span=length/2-d-0.014,n=Math.floor(span/0.064);
     for(let i=0;i<n;i++)centers.push([-length/2+span*(i+0.5)/n,y-0.026,0]);
     for(const k of sides){
       const rail=k*(w/2+0.02),x=(front-length/2)/2;
@@ -186,6 +214,7 @@ function parallelCarriers({length,width:w,height:h},cycle,m,compact,drop){
   motor(frame,edge-0.19,high,r);
   const g=frame.finish(m),hub=wheel.finish(m);
   hub.name="headShaft";hub.position.set(r,high,0);g.add(hub);
+  const idler=hub.clone();idler.name="tailShaft";idler.position.y=h;g.add(idler);
   instances(g,drumGeometry(w/2-0.008,0.026),m.sleeve,"transferRollers",centers);
   const drumRadius=Math.min(0.028,d/slats-0.003);
   for(let i=0;i<count;i++){
@@ -197,6 +226,9 @@ function parallelCarriers({length,width:w,height:h},cycle,m,compact,drop){
     }
     const table=b.finish(m);
     table.name="table"+i;
+    const band=new GeometryBatch();
+    for(const s of sides)band.box("traceBand",0,-0.055,s*(w/2+0.028),2*d,0.035,0.003);
+    const marker=band.finish(m);marker.name="traceBand";marker.visible=false;table.add(marker);
     instances(table,drumGeometry(w/2-0.01,drumRadius),m.sleeve,"tableRollers",
       Array.from({length:slats},(_,j)=>[d*(2*(j+0.5)/slats-1),-drumRadius,0]));
     g.add(table);

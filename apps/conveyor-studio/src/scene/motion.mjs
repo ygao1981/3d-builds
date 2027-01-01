@@ -56,6 +56,7 @@ export class EquipmentMotion {
         this.decks.set(node.id, {
           stops:[model.getObjectByName("lowStop"),model.getObjectByName("highStop")],
           down:node.params.liftMode<0,stroke:node.params.liftHeight,
+          belts:deck.getObjectByName("sideBelts"),cassette:deck.getObjectByName("cassette"),
           deck, counter:model.getObjectByName("counterweight"),
           hubs:["hoist","idler"].map(name=>model.getObjectByName(name)),
           radius:model.userData.hoistRadius,
@@ -111,7 +112,7 @@ export class EquipmentMotion {
     for(const {node,parts,poses,pop,radius,cycle,group} of this.special){
       const state=states.get(node.id);
       if(cycle){
-        positionTrays(group,state?.chainTravel??0);
+        positionTrays(group,state?.chainTravel??0,state?.trackedCarrier);
         continue;
       }
       if(pop)pop.position.y=state?.crossLift??0;
@@ -124,9 +125,21 @@ export class EquipmentMotion {
       }
       for(const part of parts)part.instanceMatrix.needsUpdate=true;
     }
-    for (const [id,{deck,counter,hubs,radius,stops,stroke,down}] of this.decks) {
+    for (const [id,{deck,counter,hubs,radius,stops,stroke,down,belts,cassette}] of this.decks) {
       const travel = states.get(id)?.liftOffset ?? (down?stroke:0);
       deck.position.y = travel;
+      if(belts){
+        const {sidePhase=0,sideTravel=0}=states.get(id)??{};
+        const {marks,run,side}=belts.userData;
+        belts.position.y=-0.008*Math.max(0,1-2*sidePhase);
+        cassette.position.y=-0.008*Math.max(0,2*sidePhase-1);
+        const mesh=belts.getObjectByName("beltMarks");
+        marks.forEach(([x,y,z],i)=>{
+          const a=z+run/2+side*sideTravel;
+          mesh.setMatrixAt(i,rotation.makeTranslation(x,y,((a%run)+run)%run-run/2));
+        });
+        mesh.instanceMatrix.needsUpdate=true;
+      }
       if(stops[0]){
         stops[0].visible=travel<1e-7;
         stops[1].visible=stroke-travel<1e-7;

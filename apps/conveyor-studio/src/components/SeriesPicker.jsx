@@ -5,7 +5,7 @@ import {getProduct,parameterLimits} from "../../shared/catalog.mjs";
 import {portsFor} from "../../shared/project.mjs";
 import {chainLayout,liftOptions} from "../../shared/lift.mjs";
 import {PARAM_LABELS} from "./CatalogView.jsx";
-import {openPorts, placeEquipment, placementDefaults, recipes} from "../../shared/layout.mjs";
+import {openPorts, placeEquipment, placementDefaults, recipes, liftLines} from "../../shared/layout.mjs";
 import {Modal} from "./ui.jsx";
 import ProductSketch from "./ProductSketch.jsx";
 
@@ -137,11 +137,16 @@ export default function SeriesPicker({project,catalog,selectedId,initial,onClose
       <label htmlFor="recipe">布置方式</label>
       <select id="recipe" data-testid="recipe-select" value={recipe} onChange={e=>setRecipe(e.target.value)}>
         <option value="">在当前方案添加单台设备</option>
-        {Object.entries(recipes).map(([key,r])=><option value={key} key={key}>{r.name} · {r.steps.length} 台</option>)}
+        {["整线方案","连续式提升机接驳","往复式提升机接驳"].map((group,index)=>
+          <optgroup label={group} key={group}>
+            {Object.entries(recipes).filter(([key])=>index===0?!liftLines[key]:key.startsWith(index===1?"lsl":"lsw"))
+              .map(([key,r])=><option value={key} key={key}>{r.name} · {r.steps.length} 台</option>)}
+          </optgroup>)}
       </select>
     </div>
     {steps?<section className="inspector-section">
       <h3>布置顺序</h3>
+      {liftLines[recipe]&&<p>入口高 {metres(0.8+liftLines[recipe].feedLevel)} · 出口高 {metres(0.8+(liftLines[recipe].feedLevel?0:steps[1][3].liftHeight))} · 有效宽度 0.8 米</p>}
       {recipe.startsWith("duplex")&&<p>下层正送，远端上升，上层回送，近端下降接回第 1 台。默认循环 8 箱。</p>}
       {steps.map(([code,anchor,port],i)=>{
         const s=choices["studio."+code];

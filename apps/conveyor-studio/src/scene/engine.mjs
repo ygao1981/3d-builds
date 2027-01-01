@@ -305,6 +305,7 @@ export class ParcelLayer {
     const length = project?.simulation?.parcelLength || 0.45;
     const width = project?.simulation?.parcelWidth || 0.35;
     const height = Math.max(0.16, Math.min(0.45, width * 0.65));
+    const traceLift=project?.nodes?.some(n=>n.type==="lift");
     for (let i = 0; i < parcels.length; i += 1) {
       const parcel = parcels[i];
       matrixObject.rotation.set(0, -parcel.yaw, parcel.pitch ?? 0);
@@ -313,7 +314,7 @@ export class ParcelLayer {
       matrixObject.scale.set(length, height, width);
       matrixObject.updateMatrix();
       this.body.setMatrixAt(i, matrixObject.matrix);
-      color.set(parcel.laps!=null&&parcel.id==="parcel_1"?"#10c7dc":["#c29b6d", "#d2ae7e", "#bb9567", "#d0a674"][i % 4]);
+      color.set((parcel.laps!=null||traceLift)&&parcel.id==="parcel_1"?"#10c7dc":["#c29b6d", "#d2ae7e", "#bb9567", "#d0a674"][(Number(parcel.id.split("_").at(-1))||i) % 4]);
       this.body.setColorAt(i, color);
       matrixObject.translateY(height / 2 + 0.002);
       matrixObject.scale.set(

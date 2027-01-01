@@ -1,5 +1,9 @@
 # 三维资产交接 · 2026-12-31
 
+## 2027-01-01 进出料与空返近景
+
+[READ] studio.lsl 与 studio.lsw 版本 2.5.0，通用 studio.lift 版本 2.1.1。沿用 loadAsset 接口，C 型增加尾轮与托板标记，Z 型收窄折返板条背面，LS-W 侧向移载增加 cassette、sideBelts 和 beltMarks。目录图从模型重绘。示例 createLine("lswDown4")。未导入外部模型或图纸。 详见 [升降方向样线](LIFT_PORTS.md)。
+
 ## 2027-01-01 双层循环与选中删除
 
 [READ] studio.lsl 与 studio.lsw 升至 2.4.0，沿用 loadAsset。新参数 liftMode 参与缓存键。C 型连续式按 tableN 与 tableRollers 绑定，Z 型沿用 traySlats。下降轿厢从上层起步。原目录默认视角不变。 详见 [操作与验证](LOOP_REVIEW.md)。
@@ -15,11 +19,11 @@
 | 资产编号（均以 studio. 开头） | 模型版本 | 来源与参数 |
 | --- | --- | --- |
 | lrca | 2.2.1 | roller.mjs 的定距辊道与高架斜撑。rollerPitch、rollerDiameter |
-| lsl | 2.4.0 | carriers.mjs 的随链托板、折返导向、交接辊与防护网。length、width、liftHeight 控制几何，speed 驱动共链 |
+| lsl | 2.5.0 | carriers.mjs 的随链托板、折返导向、交接辊与防护网。length、width、liftHeight 控制几何，speed 驱动共链 |
 | trcb、mrca、srca | 2.2.0 | line-parts.mjs 的锥套、分列斜辊。turnAngle 或辊距与辊径 |
 | brca、rssa、dsyz | 2.2.0 | junction.mjs 的合流裁切辊、转向轮与顶升带组。前两种可调 branchAngle，直角移载保持箱向 |
 | belt、sbcb、telescopic、singulator | 2.2.0 | line-parts.mjs 的水平、坡段、伸缩与分离机。坡段用 rise 和 landing，伸缩按展开 length |
-| lsw | 2.4.0 | lift.mjs 随行辊、配重与平层机构。liftHeight、speed 与 serviceSeconds |
+| lsw | 2.5.0 | lift.mjs 随行辊、配重与平层机构。liftHeight、speed 与 serviceSeconds |
 
 [RUN] 锁定设计台工程生成 public/studio-assets/index.json 和图像，执行 node scripts/assets.mjs 再执行 node scripts/catalog-thumbnails.mjs。分别追加 --check 可核验。原创程序化规划模型，不包含公司 CAD、非公开模型或第三方文件。新增 [两种提升机运行说明](LIFT_CHAIN_REVIEW.md)。选型基线见 [前版实测](evidence-v2/selection.json)。
 

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "baseRevision": "118e522b2cc930ecd770c21837442af782d9e232",
-  "generatedAt": "2027-01-01T06:40:10.870Z",
+  "generatedAt": "2027-01-01T07:02:11.249Z",
   "digestAlgorithm": "SHA-256",
-  "sourceDigest": "33b37ac14221310f12999fbd3e328104ae550b2559d9dd9074addb91f4d6cedd",
+  "sourceDigest": "ddb14e686f4e38cd5199feacad3f00a73c0870b59b4079eec12bac4e17cc2b7f",
   "files": [
     {
       "path": "../../.github/workflows/conveyor-studio.yml",
@@ -53,7 +53,7 @@
     {
       "path": "public/studio-assets/index.json",
       "bytes": 5817,
-      "sha256": "3e6759f2441efb260277350dfc53815b416bb5fd9b0d4329eb7f1f5345009f03"
+      "sha256": "f5152d0b043663018709997e83064d82a1daf9268719cab12934123aac7dbe1c"
     },
     {
       "path": "public/studio-assets/studio.belt.webp",
@@ -92,8 +92,8 @@
     },
     {
       "path": "public/studio-assets/studio.lift.webp",
-      "bytes": 15856,
-      "sha256": "2d81dc82b9c940e614ebfbeab89aa381bb3956ef906b00947a72fffd95970050"
+      "bytes": 16490,
+      "sha256": "0cb76f98a45a08a2046d91f2cff57ced19226afee4389485a45201e621e781ab"
     },
     {
       "path": "public/studio-assets/studio.lrca.webp",
@@ -102,13 +102,13 @@
     },
     {
       "path": "public/studio-assets/studio.lsl.webp",
-      "bytes": 31188,
-      "sha256": "b13637a966c856ff3f75d6091f6ee752c75a4380ddaf66668d39a97a132609f6"
+      "bytes": 33134,
+      "sha256": "5524b341280ee71396420b9fae0b374d590596996448b1a93ddaafb3d2e734dc"
     },
     {
       "path": "public/studio-assets/studio.lsw.webp",
-      "bytes": 16438,
-      "sha256": "e3cdf5b6e7be3029a79d28995d2f5d94dfc6fd9e7c41505129a5e3654052e9b5"
+      "bytes": 17536,
+      "sha256": "c3c87c1c1e4de9652685ea1a2a28e46ba81edbfe180815cc1f7484587d193a21"
     },
     {
       "path": "public/studio-assets/studio.merge.webp",
@@ -181,9 +181,19 @@
       "sha256": "53ffe67820305236d8d6e502a5dfa833750b38cf5b2247f3c8df52dd1218f0a0"
     },
     {
+      "path": "scripts/check-lift-contact.mjs",
+      "bytes": 4271,
+      "sha256": "9a9bfff031d1b48afe5d557dd136953aa3eaff60adad451b33eb34a3a11ee6c1"
+    },
+    {
       "path": "scripts/prepare-assets.mjs",
       "bytes": 3148,
       "sha256": "3ea87329954c6f191d470d2b15d1afa18914f90777b7a29407d2e8d06baf3a70"
+    },
+    {
+      "path": "scripts/record-lift-ports.mjs",
+      "bytes": 8660,
+      "sha256": "4833b9b7277af28ee9fa22feec4e44efdd310439bc8d820245f0f5e142d1e4a6"
     },
     {
       "path": "scripts/review-lift-lines.mjs",
@@ -242,8 +252,8 @@
     },
     {
       "path": "shared/layout.mjs",
-      "bytes": 10452,
-      "sha256": "c23f5ff97ee049e08a562b3bba54840d2adcd0f4fe7fc56accf85bae3f6a5d2d"
+      "bytes": 11448,
+      "sha256": "4575b7b960e70af1f470cf13c553a31fbbe51bad441a4511c4d2247f3e984f6a"
     },
     {
       "path": "shared/lift.mjs",
@@ -252,8 +262,8 @@
     },
     {
       "path": "shared/project.mjs",
-      "bytes": 40718,
-      "sha256": "4dd27e746c26c13224fca39c1571c54a4287be1cde730dab823f656a513bcef4"
+      "bytes": 41230,
+      "sha256": "d2c95154fc25848a1c14253861309cbc81dc30df3fa94bc774a5470f8b279cd8"
     },
     {
       "path": "shared/quote.mjs",
@@ -262,13 +272,13 @@
     },
     {
       "path": "shared/series.mjs",
-      "bytes": 5895,
-      "sha256": "aa4c19016008eee466a7360944a2703b5b256d3315eee344f3bc1c9a5da49a21"
+      "bytes": 6111,
+      "sha256": "3857fd825eb393516f327ae443be397fe9f93d21dd18ecf4bbfd3c14cbd80a27"
     },
     {
       "path": "shared/simulation.mjs",
-      "bytes": 25937,
-      "sha256": "75d7d661c817e64cc17d74f533629e81dbbd9f91941bd0cd3933f1c279478cf5"
+      "bytes": 28392,
+      "sha256": "9700243b8d2d1b4903e677169bff41ed9788a03bb42270688e5f417add183327"
     },
     {
       "path": "src/api.mjs",
@@ -307,13 +317,13 @@
     },
     {
       "path": "src/components/SeriesPicker.jsx",
-      "bytes": 11470,
-      "sha256": "de1864ec58f97c3b8d5014457175c864d706f49a6c3cb48e72caf3e937ff4574"
+      "bytes": 11944,
+      "sha256": "bdef1753cfb6acbdb7fa3e0a0de1d992efa23c15299fe779ba8200ddac0297e3"
     },
     {
       "path": "src/components/SimulationView.jsx",
-      "bytes": 20902,
-      "sha256": "bd356b3eabdb0807261c6ab6455527b9d9a777e23de4e7c08c3d703c03a69bfa"
+      "bytes": 21293,
+      "sha256": "e7f125a10df26a40956da814dcdccc240ce21e0409c5c5efc8eef598bef5c0fc"
     },
     {
       "path": "src/components/ui.jsx",
@@ -332,13 +342,13 @@
     },
     {
       "path": "src/scene/assets.mjs",
-      "bytes": 1971,
-      "sha256": "0e145556bd8ccd833ca7823a014543d05271bef4ea6623e8bbbae9b4b0c3bfdc"
+      "bytes": 1981,
+      "sha256": "d67fe171e2e25063c0f8a2632ca0bffbff3e9f63ef2c1d8c1c67708cdd37deb2"
     },
     {
       "path": "src/scene/carriers.mjs",
-      "bytes": 10014,
-      "sha256": "9877bb3f24db13690f6a41ba120bd3ebe75dd9c6f1b22e18bd6c1a169630acc9"
+      "bytes": 11658,
+      "sha256": "7c045253a0faf872f48139b749ec13a8c185bb4328db4019c26cbcd8c10353fb"
     },
     {
       "path": "src/scene/display-glb.mjs",
@@ -347,8 +357,8 @@
     },
     {
       "path": "src/scene/engine.mjs",
-      "bytes": 39771,
-      "sha256": "125583ee557075d0c643d4177653960dac71174ae9d1ae79b107a5d2ba9b40de"
+      "bytes": 39885,
+      "sha256": "c9ff837f4600678d80f0b18a83da48441e215347310e4e6ccdaaa0bb7f656243"
     },
     {
       "path": "src/scene/floor-reflection.mjs",
@@ -367,8 +377,8 @@
     },
     {
       "path": "src/scene/lift.mjs",
-      "bytes": 10220,
-      "sha256": "307e1a8d8904f2ed4c7d3501d36e6f788cb00e8d93eeb9a6defeab2f77ec7f2f"
+      "bytes": 11528,
+      "sha256": "f30c1d54b71c2094164e790d2a2ae91c9fa8e51ae656d3100af68a0fd88c2c10"
     },
     {
       "path": "src/scene/line-parts.mjs",
@@ -377,13 +387,13 @@
     },
     {
       "path": "src/scene/models.mjs",
-      "bytes": 18921,
-      "sha256": "3c146f6d814067d5464cc39aabfb4eea1c0565bd636a7c4809bb0c64fb241256"
+      "bytes": 19097,
+      "sha256": "1a87f6a81ddca601b725f6db4bbb0d140cd33ec5a9ae094dc7fe125646779418"
     },
     {
       "path": "src/scene/motion.mjs",
-      "bytes": 7459,
-      "sha256": "7ee98e50e94b3f32723a872d34199d8f13da4f040442cdc27850ac7ea61488fd"
+      "bytes": 8121,
+      "sha256": "2b694247dee326c59550aaf45fe5462f9f52d0c0cee96a0ccc83e73a5d39d48a"
     },
     {
       "path": "src/scene/render-mode.mjs",
@@ -444,6 +454,11 @@
       "path": "tests/lift-chain.test.mjs",
       "bytes": 7316,
       "sha256": "c4729a241543d42369dcd366b047f7dc512e767f9196d2f2cabd09329253ebad"
+    },
+    {
+      "path": "tests/lift-ports.test.mjs",
+      "bytes": 5332,
+      "sha256": "9d726a7dcc3865f350a6f071702b5d0f3f70f2f4da742c86f1e79f3dfa34d62a"
     },
     {
       "path": "tests/lift.test.mjs",

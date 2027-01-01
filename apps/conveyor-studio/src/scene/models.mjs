@@ -47,6 +47,7 @@ export function createMaterials() {
     rail: standard("#cedce3", 0.7, 0.32),
     steel: standard("#b2c4ce", 0.76, 0.26),
     belt: standard("#24333f", 0.04, 0.86, { map: surface }),
+    traceBand:new THREE.MeshStandardMaterial({color:"#00d5e6",emissive:"#006878"}),
     rubber: standard("#26333b", 0.02, 0.84),
     blue: standard("#205673", 0.4, 0.4),
     safety: standard("#e9a431", 0.18, 0.45),
@@ -563,7 +564,8 @@ export function createModel(node, materials, quality = "full", drop = 0) {
     ? [{ part: "carriage", axis: "+Y", stroke: node.params.liftHeight },
        { part: "counterweight", axis: "-Y", stroke: node.params.liftHeight },
        { part: "hoist", axis: "+Z", radius: group.userData.hoistRadius },
-       { part: "deckRollers", axis: "Z", ...group.userData.deck }]
+       { part: "deckRollers", axis: "Z", ...group.userData.deck },
+       ...(Math.abs(node.params.liftMode)>2?[{part:"sideBelts",axis:"Z",stroke:0.008}]:[])]
     : ["roller", "buffer"].includes(node.type)
     ? [{ part: "rollers", axis: "Z", ...rollerLayout(node.params) }]
     : [{ part: family === "chain" ? "chains" : "belt", axis: "path" }];

@@ -1,6 +1,6 @@
 import { getProduct, DEFAULT_CATALOG } from "./catalog.mjs";
 import { createNode, createProject, validateProject, connectNodes, compatiblePorts, inspectProject, portsFor } from "./project.mjs";
-import {liftPorts} from "./lift.mjs";
+import {liftPorts,liftOptions} from "./lift.mjs";
 import { seriesFor } from "./series.mjs";
 
 export function openPorts(project,node) {
@@ -162,12 +162,32 @@ export const recipes={
     ["lrca",1,"out",{length:3.6}],["lrca",null,null,{length:3.6}],
     ["lsl",3,"out",{liftHeight:3.6,speed:0.5}],["lrca"]]},
 };
+// Keep the existing sample keys stable. Direction examples use normal
+// equipment placement and can be edited, exported or quoted like any line.
+export const liftLines={};
+for(const code of ["lsl","lsw"]){
+  const continuous=code==="lsl",liftHeight=continuous?2.4:1.8;
+  const roller={width:0.8,length:1.62,height:0.8,rollerPitch:0.09,speed:0.6};
+  for(const {value:liftMode,label} of liftOptions("studio."+code)){
+    const key=code+(liftMode>0?"Up":"Down")+Math.abs(liftMode);
+    liftLines[key]={
+      name:(continuous?"连续式":"往复式")+label,
+      arrival:continuous?1800:360,feedLevel:liftMode<0?liftHeight:0,
+      steps:[["lrca",null,null,roller],
+        [code,0,"out",{liftMode,liftHeight,speed:0.6,serviceSeconds:continuous?0:0.45}],
+        ["lrca",1,"out",roller]]
+    };
+  }
+}
+Object.assign(recipes,liftLines);
+
 export function createLine(key,options={}){
   if(!Object.hasOwn(recipes,key))throw new Error("未知工艺方案。");
   if(key==="duplex"&&options.reverseLifts)key="duplexReverse";
   const recipe=recipes[key];
   let p=createProject("empty");
   p.name=recipe.name;
+  if(Object.hasOwn(liftLines,key))p.simulation.loadOnRollers=1;
   if(recipe.arrival)p.simulation.arrivalPerHour=recipe.arrival;
   p.floor={width:36,depth:20};
   for(const [code,index,portId,params] of recipe.steps){
@@ -176,6 +196,7 @@ export function createLine(key,options={}){
     const anchor=index===null?undefined:p.nodes[index??p.nodes.length-1];
     p=placeEquipment(p,{id:key+"_"+String(p.nodes.length+1).padStart(2,"0"),type:choice?.type??code,...(choice?{assetId}:{}),anchorId:anchor?.id,portId,
       params}).project;
+    if(p.nodes.length===1&&recipe.feedLevel)p.nodes[0].position.y=recipe.feedLevel;
     if(key==="parallel" && index===null){
       // Independent lower feed starts inside the upper outfeed portals.
       const upper=p.nodes[2],lower=p.nodes[3];

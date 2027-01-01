@@ -328,6 +328,7 @@ export function validateProject(input) {
   record(
     input.simulation,
     [
+      "loadOnRollers",
       "loopSize",
       "arrivalPerHour",
       "duration",
@@ -340,6 +341,7 @@ export function validateProject(input) {
     "仿真参数",
   );
   const simulation = {
+    ...(input.simulation.loadOnRollers!==undefined?{loadOnRollers:number(input.simulation.loadOnRollers,"整箱装卸",0,1,true)}:{}),
     ...(input.simulation.loopSize!==undefined?{loopSize:number(input.simulation.loopSize,"循环箱数",0,200,true)}:{}),
     arrivalPerHour: number(input.simulation.arrivalPerHour, "到货量", 0, 50000),
     duration: number(input.simulation.duration, "仿真时长", 1, 3600),
@@ -934,6 +936,10 @@ export function inspectProject(projectInput, catalog = DEFAULT_CATALOG) {
   const spans = new Map();
   for (const node of project.nodes) {
     const product = getProduct(node.type, catalog);
+    if(project.simulation.loadOnRollers&&node.assetId==="studio.lrca"&&
+       (!incoming.get(node.id).length||!outgoing.get(node.id).length)&&
+       node.params.length<=Math.max(project.simulation.parcelLength,project.simulation.parcelWidth))
+      add("END_CLEARANCE","error","装卸辊道必须长于箱体长边。请加长首尾段。",[node.id]);
     for(const issue of seriesProblems(node,project.simulation))
       add(issue.code,"error","“"+node.label+"”"+issue.message,[node.id]);
     const envelope = footprint(node);
