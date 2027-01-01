@@ -427,7 +427,7 @@ export default function App() {
     () => calculateQuote(project, catalog),
     [project, catalog],
   );
-  const dirty = projectFingerprint(project) !== serverFingerprint;
+  const dirty = useMemo(() => projectFingerprint(project), [project]) !== serverFingerprint;
   const nav = NAVIGATION.find((item) => item.id === view);
 
   const notify = useCallback((message, tone = "info") => {
@@ -527,6 +527,10 @@ export default function App() {
     let frame;
     let last = null;
     let lastPaint = -1;
+    let lastDashboard = -Infinity;
+    // The 3D canvas reads every frame. On large lines coalesce only the
+    // dashboard DOM updates, keeping the one-second throughput samples.
+    const dashboardInterval = projectRef.current.nodes.length > 80 ? 200 : 0;
     let previous=null,latest=null;
     const tick = (time) => {
       const dt =
@@ -545,7 +549,10 @@ export default function App() {
         latest=current;
         motionFrame.current=displayFrame(previous,current,engine.elapsed);
         if (current.time !== lastPaint) {
-          setSnapshot(current);
+          if (current.finished || time - lastDashboard >= dashboardInterval) {
+            setSnapshot(current);
+            lastDashboard = time;
+          }
           lastPaint = current.time;
           setSamples((items) =>
             items.length === 0 || current.time - items.at(-1).time >= 1
@@ -607,12 +614,16 @@ export default function App() {
       setShowLibrary(false);
     }
   }, []);
+  const pauseSimulation = useCallback(() => {
+    if (simulation.current && motionFrame.current) setSnapshot(simulation.current.snapshot());
+    setRunning(false);
+  }, []);
   const navigate = useCallback((next) => {
     setView(next);
     setMobileNav(false);
     setMoreMenu(false);
-    if (next !== "simulation") setRunning(false);
-  }, []);
+    if (next !== "simulation") pauseSimulation();
+  }, [pauseSimulation]);
   const updateNode = useCallback(
     (id, patch) => {
       const previous = projectRef.current.nodes.find((node) => node.id === id);
@@ -1875,7 +1886,7 @@ export default function App() {
             speed={speed}
             setSpeed={setSpeed}
             onPlay={playSimulation}
-            onPause={() => setRunning(false)}
+            onPause={pauseSimulation}
             onReset={resetSimulation}
             onFinish={finishSimulation}
             computing={computing}

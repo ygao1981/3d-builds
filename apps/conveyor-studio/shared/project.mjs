@@ -488,7 +488,26 @@ export function pathLength(points) {
 }
 
 export function samplePath(points, requestedDistance) {
-  const total = pathLength(points);
+  return sampleSegments(points, requestedDistance, pathLength(points));
+}
+
+// A simulation route stays fixed after its entry/exit offsets are applied.
+// Cache segment data, not cumulative distances: at joints the original
+// subtraction order determines which tangent the parcel follows.
+export function pathSampler(points) {
+  const path = points.map(point => ({ ...point }));
+  const total = pathLength(path);
+  let yaw = 0;
+  const segments = path.slice(1).map((b, i) => {
+    const a = path[i];
+    if (Math.hypot(b.x - a.x, b.z - a.z) > 1e-12)
+      yaw = Math.atan2(b.z - a.z, b.x - a.x);
+    return { length: distance(a,b), yaw };
+  });
+  return requested => sampleSegments(path, requested, total, segments);
+}
+
+function sampleSegments(points, requestedDistance, total, segments) {
   if (
     typeof requestedDistance !== "number" ||
     !Number.isFinite(requestedDistance)
@@ -500,8 +519,10 @@ export function samplePath(points, requestedDistance) {
   for (let i = 1; i < points.length; i += 1) {
     const a = points[i - 1];
     const b = points[i];
-    const length = distance(a, b);
-    if (Math.hypot(b.x - a.x, b.z - a.z) > 1e-12)
+    const segment = segments?.[i - 1];
+    const length = segment ? segment.length : distance(a, b);
+    if (segment) lastYaw = segment.yaw;
+    else if (Math.hypot(b.x - a.x, b.z - a.z) > 1e-12)
       lastYaw = Math.atan2(b.z - a.z, b.x - a.x);
     if (length > 1e-12 && (remaining <= length || i === points.length - 1)) {
       const ratio = remaining / length;

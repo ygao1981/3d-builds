@@ -98,13 +98,8 @@ export class GeometryBatch {
         new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rotation)),
       );
     if (position) geometry.translate(...position);
-    let plain = geometry;
-    if (geometry.index) {
-      plain = geometry.toNonIndexed();
-      geometry.dispose();
-    }
     if (!this.parts.has(materialKey)) this.parts.set(materialKey, []);
-    this.parts.get(materialKey).push(plain);
+    this.parts.get(materialKey).push(geometry);
   }
 
   box(material, x, y, z, length, height, width, yaw = 0) {
@@ -139,6 +134,12 @@ export class GeometryBatch {
   finish(materials) {
     const group = new THREE.Group();
     for (const [key, parts] of this.parts) {
+      // Keep authored indices. For mixed batches only, give triangle soup
+      // a sequential index so mergeGeometries can retain exact seams/UVs.
+      if (parts.some(part => part.index)) {
+        for (const part of parts) if (!part.index)
+          part.setIndex(Array.from({ length: part.attributes.position.count }, (_, i) => i));
+      }
       const geometry = mergeGeometries(parts, false);
       for (const part of parts) part.dispose();
       if (!geometry)

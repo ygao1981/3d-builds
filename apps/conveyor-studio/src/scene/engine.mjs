@@ -5,6 +5,7 @@ import { hasSectionSpace } from "../../shared/lift.mjs";
 import { portsFor } from "../../shared/project.mjs";
 import { applyRenderMode } from "./render-mode.mjs";
 import { floorReflection } from "./floor-reflection.mjs";
+import { batchEquipment } from "./equipment-batches.mjs";
 import { EquipmentMotion } from "./motion.mjs";
 import {
   ModelCache,
@@ -14,7 +15,8 @@ import {
 } from "./models.mjs";
 
 const up = new THREE.Vector3(0, 1, 0);
-const color = new THREE.Color();
+const parcelColors = [0xc29b6d, 0xd2ae7e, 0xbb9567, 0xd0a674].map(value => new THREE.Color(value));
+const trackingColor = new THREE.Color(0x10c7dc);
 const matrixObject = new THREE.Object3D();
 const distance3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const finitePoint = (p) => p && [p.x, p.y, p.z].every(Number.isFinite);
@@ -317,8 +319,9 @@ export class ParcelLayer {
       matrixObject.scale.set(length, height, width);
       matrixObject.updateMatrix();
       this.body.setMatrixAt(i, matrixObject.matrix);
-      color.set((parcel.laps!=null||traceLift)&&parcel.id==="parcel_1"?"#10c7dc":["#c29b6d", "#d2ae7e", "#bb9567", "#d0a674"][(Number(parcel.id.split("_").at(-1))||i) % 4]);
-      this.body.setColorAt(i, color);
+      const serial = Number(parcel.id.slice(parcel.id.lastIndexOf("_") + 1)) || i;
+      this.body.setColorAt(i, (parcel.laps != null || traceLift) && parcel.id === "parcel_1"
+        ? trackingColor : parcelColors[serial % 4]);
       matrixObject.translateY(height / 2 + 0.002);
       matrixObject.scale.set(
         length + 0.002,
@@ -372,6 +375,9 @@ export class ConveyorScene {
     this.dirty = true;
     this.lastHover = 0;
     this.scene = new THREE.Scene();
+    // Both roots stay at identity. Do not force a world-matrix update of
+    // every fixed child when only the cargo and drives changed.
+    this.scene.matrixAutoUpdate = false;
     this.scene.background = new THREE.Color("#edf2f7");
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -407,6 +413,7 @@ export class ConveyorScene {
     this.cache = new ModelCache(this.materials);
     this.equipment = new THREE.Group();
     this.equipment.name = "equipment";
+    this.equipment.matrixAutoUpdate = false;
     this.scene.add(this.equipment);
     this.connections = new THREE.Group();
     this.scene.add(this.connections);
@@ -535,10 +542,26 @@ export class ConveyorScene {
           this.camera.updateMatrixWorld();
           for(const model of this.models.values())if(model.driveUnit)
             model.driveUnit.unit.detail(this.viewMode==="3d"&&this.camera.position.distanceTo(model.position)<5,this.camera);
-          this.updateLabels();
+          if (this.dirty) this.updateLabels();
           // Count shadow, mirror and main passes together.
           this.renderer.info.reset();
-          this.renderer.render(this.scene, this.camera);
+          try {
+            if (this.batches) {
+              // On a fixed view only lifts, pop-up belts and newly allocated
+              // cargo change scene transforms. Other motion uses GPU instances.
+              if (this.dirty) this.scene.updateMatrixWorld();
+              else {
+                this.parcels.group.updateMatrixWorld();
+                for (const model of this.movingGroups) model.updateMatrixWorld();
+              }
+              this.scene.matrixWorldAutoUpdate = false;
+              this.batches.prepare(this.camera, this.renderer.shadowMap.enabled, this.dirty);
+            }
+            this.renderer.render(this.scene, this.camera);
+          } finally {
+            this.scene.matrixWorldAutoUpdate = true;
+            this.batches?.restore();
+          }
           this.dirty = false;
           this.canvas.dataset.simTime = String(this.snapshot?.time??0);
           this.canvas.dataset.drawCalls = String(
@@ -711,6 +734,7 @@ export class ConveyorScene {
 
   setProject(project) {
     if (!project) return;
+    this.batches?.dispose();
     this.project = project;
     const compact = project.nodes.length > 80;
     const live = new Set(project.nodes.map((node) => node.id));
@@ -738,6 +762,7 @@ export class ConveyorScene {
       if (this.drag?.id !== node.id) {
         group.position.set(node.position.x, node.position.y, node.position.z);
         group.rotation.y = -node.rotation;
+        group.updateMatrix();
       }
       let label = this.labels.get(node.id);
       if (!label) {
@@ -758,6 +783,9 @@ export class ConveyorScene {
       this.scene.add(this.ground);
     }
     this.motion.setProject(project, this.models);
+    this.batches = project.nodes.length > 12 ? batchEquipment(project, this.models, this.scene) : null;
+    this.movingGroups = project.nodes.filter(node => node.type === "lift" ||
+      this.models.get(node.id).getObjectByName("crossBelts")).map(node => this.models.get(node.id));
     this.equipment.updateMatrixWorld(true);
     this.configurePower();
     this.updateShadow();
@@ -934,7 +962,11 @@ export class ConveyorScene {
     const showAll = this.showLabels && this.models.size <= 24;
     const placed = [];
     // Prioritize selected & hovered nodes first so collision declutter never hides active equipment.
-    const entries = [...this.labels.entries()].sort(([a], [b]) => {
+    const entries = [...this.labels.entries()].filter(([id, label]) => {
+      if (showAll || id === this.selectedId || id === this.hoverId) return true;
+      if (label.style.display !== "none") label.style.display = "none";
+      return false;
+    }).sort(([a], [b]) => {
       const score = (id) => (id === this.selectedId ? 2 : id === this.hoverId ? 1 : 0);
       return score(b) - score(a);
     });
@@ -1129,7 +1161,8 @@ export class ConveyorScene {
         drag.position.y,
         snap(point.z - drag.offset.z),
       );
-      this.equipment.updateMatrixWorld(true);
+      group.updateMatrix();
+      this.motion.previewDrag(drag, group.position);
       this.updateConnections();
       this.renderer.shadowMap.needsUpdate = true;
       this.invalidate();
@@ -1186,7 +1219,9 @@ export class ConveyorScene {
       group = this.models.get(drag.id);
     if (group) {
       group.position.copy(drag.position);
+      this.motion.previewDrag(drag, group.position);
       group.rotation.y = drag.rotation;
+      group.updateMatrix();
     }
     if (this.canvas.hasPointerCapture(drag.pointerId))
       this.canvas.releasePointerCapture(drag.pointerId);
@@ -1207,6 +1242,7 @@ export class ConveyorScene {
     for (const [target, type, handler, capture] of this.listeners)
       target.removeEventListener(type, handler, capture);
     this.controls.dispose();
+    this.batches?.dispose();
     for (const model of this.models.values()) this.cache.release(model);
     this.cache.dispose();
     this.models.clear();

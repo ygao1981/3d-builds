@@ -30,6 +30,33 @@ const liftLabels={
   loading:"低位接货",positioning:"定位中",lifting:"正在提升",unloading:"上层出料",
 };
 
+const LoadRow = React.memo(function LoadRow({ node, active, blocked, held, occupancy, capacity, onSelect }) {
+  return (
+    <button
+      className={`utilization-row ${active ? "active" : ""}`}
+      onClick={() => onSelect(node.id)}
+    >
+      <span className="utilization-name">
+        {node.label}
+        {blocked ? <Badge tone="red">停机</Badge> :
+          held&&<Badge tone="amber">等出料</Badge>}
+      </span>
+      <span className="load-track">
+        <i
+          style={{
+            width: `${Math.min(100, (occupancy / (capacity || 1)) * 100)}%`,
+          }}
+          className={blocked ? "blocked" : ""}
+        />
+      </span>
+      <span className="load-value">
+        {occupancy}
+        <small> / {capacity ?? "—"}</small>
+      </span>
+    </button>
+  );
+});
+
 function LiftStatus({project,snapshot,id}){
   const stats=snapshot?.nodes.find(s=>s.id===id);
   if(!stats?.liftPhase)return null;
@@ -144,6 +171,9 @@ export default function SimulationView({
   onPlan,
   samples,
 }) {
+  const load = new Map(snapshot?.nodes.map(state => [state.id, state]));
+  const equipmentOptions = React.useMemo(() => project.nodes.map(node =>
+    <option key={node.id} value={node.id}>{node.label}</option>), [project.nodes]);
   const metrics = snapshot?.metrics;
   const errors = issues.filter((item) => item.severity === "error");
   const progress = snapshot
@@ -390,36 +420,11 @@ export default function SimulationView({
                 <span>有限容量 · 实时占用</span>
               </div>
               <div className="utilization-list">
-                {project.nodes.map((node) => {
-                  const stats = snapshot?.nodes.find((s) => s.id === node.id);
-                  const blocked = blockedIds.includes(node.id);
-                  const occupancy = stats?.occupancy || 0;
-                  const capacity = stats?.capacity || 1;
-                  return (
-                    <button
-                      key={node.id}
-                      className={`utilization-row ${selectedId === node.id ? "active" : ""}`}
-                      onClick={() => onSelect(node.id)}
-                    >
-                      <span className="utilization-name">
-                        {node.label}
-                        {blocked ? <Badge tone="red">停机</Badge> :
-                          stats?.liftPhase==="held"&&<Badge tone="amber">等出料</Badge>}
-                      </span>
-                      <span className="load-track">
-                        <i
-                          style={{
-                            width: `${Math.min(100, (occupancy / capacity) * 100)}%`,
-                          }}
-                          className={blocked ? "blocked" : ""}
-                        />
-                      </span>
-                      <span className="load-value">
-                        {occupancy}
-                        <small> / {stats?.capacity ?? "—"}</small>
-                      </span>
-                    </button>
-                  );
+                {project.nodes.map(node => {
+                  const stats = load.get(node.id);
+                  return <LoadRow key={node.id} node={node} active={selectedId === node.id}
+                    blocked={blockedIds.includes(node.id)} held={stats?.liftPhase === "held"}
+                    occupancy={stats?.occupancy ?? 0} capacity={stats?.capacity} onSelect={onSelect}/>;
                 })}
               </div>
               {project.nodes.length === 0 && (
@@ -559,11 +564,7 @@ export default function SimulationView({
                   onChange={(e) => onSelect(e.target.value || null)}
                 >
                   <option value="">选择设备</option>
-                  {project.nodes.map((node) => (
-                    <option key={node.id} value={node.id}>
-                      {node.label}
-                    </option>
-                  ))}
+                  {equipmentOptions}
                 </select>
               </div>
               <button

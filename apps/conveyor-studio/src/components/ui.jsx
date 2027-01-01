@@ -257,26 +257,21 @@ export function Busy({ children = "处理中" }) {
     </span>
   );
 }
+const localDate = new Intl.DateTimeFormat("zh-CN", {
+  month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+  hour12: false, timeZone: "Asia/Shanghai",
+});
 export function formatDate(value) {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : new Intl.DateTimeFormat("zh-CN", {
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-        timeZone: "Asia/Shanghai",
-      }).format(date);
+  return Number.isNaN(date.getTime()) ? "—" : localDate.format(date);
 }
+const numberFormats = new Map();
 export function formatNumber(value, digits = 0) {
-  return Number.isFinite(value)
-    ? new Intl.NumberFormat("zh-CN", { maximumFractionDigits: digits }).format(
-        value,
-      )
-    : "—";
+  if (!Number.isFinite(value)) return "—";
+  if (!numberFormats.has(digits))
+    numberFormats.set(digits, new Intl.NumberFormat("zh-CN", { maximumFractionDigits: digits }));
+  return numberFormats.get(digits).format(value);
 }
 
 export function TextField({

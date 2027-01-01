@@ -26,8 +26,9 @@ test("双层线四处接驳、净空、落地和高差缓存隔离",()=>{
     a.traverse(mesh=>{
       if(!mesh.geometry || mesh.isInstancedMesh) return;
       const v=mesh.geometry.attributes.position;
-      for(let i=0;i<v.count;i+=3){
-        const idx=[i,i+1,i+2];
+      const {index}=mesh.geometry;
+      for(let i=0;i<(index??v).count;i+=3){
+        const idx=[i,i+1,i+2].map(j=>index?index.getX(j):j);
         if(idx.some(j=>v.getY(j)+upper.position.y<1.15)){
           const z=idx.map(j=>v.getZ(j));
           assert.ok(Math.min(...z)>0.44||Math.max(...z)<-0.44);

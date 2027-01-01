@@ -10,7 +10,7 @@ import {
   pathFor,
   pathLength,
   portsFor,
-  samplePath,
+  pathSampler,
   validateProject,
 } from "./project.mjs";
 
@@ -135,6 +135,7 @@ export function createSimulation(projectInput, options = {}) {
   const loopSize=project.simulation.loopSize??0;
   const station=loopSize?topology.get(nodes.find(n=>n.params.liftMode<0).id).outgoing.get("out").to.nodeId:null;
   if(station)sourceIds.push(station);
+  const routeFor = points => ({points, length: pathLength(points), sample: pathSampler(points)});
   const states = new Map(
     nodes.map((node) => {
       const chain=node.assetId==="studio.lsl"?chainLayout(node.params):null;
@@ -156,10 +157,7 @@ export function createSimulation(projectInput, options = {}) {
             if(!links.incoming.length)shift(points[0],inset);
             if(!links.outgoing.size)shift(points.at(-1),-inset);
           }
-          routes.set(`${entry.id}:${exit.id}`, {
-            points,
-            length: pathLength(points),
-          });
+          routes.set(`${entry.id}:${exit.id}`, routeFor(points));
         }
       const minLength = Math.min(
         ...[...routes.values()].map((route) => route.length),
@@ -264,7 +262,7 @@ export function createSimulation(projectInput, options = {}) {
       const points=parcel.route.points.map((p,i)=>i===2?p:{
         ...p,x:p.x-Math.sin(n.rotation)*parcel.fromOffset,z:p.z+Math.cos(n.rotation)*parcel.fromOffset
       });
-      parcel.route={points,length:pathLength(points)};
+      parcel.route=routeFor(points);
       parcel.crossStart=parcel.fromOffset;
       parcel.fromOffset=parcel.toOffset=0;
     }else parcel.crossStart=0;
@@ -649,7 +647,7 @@ export function createSimulation(projectInput, options = {}) {
     for (const state of states.values())
       for (const parcel of state.parcels) {
         const pose = supportPose(state.node, parcel.route.points,
-          samplePath(parcel.route.points, parcel.distance), project.simulation.parcelLength);
+          parcel.route.sample(parcel.distance), project.simulation.parcelLength);
         const offset=lateral(parcel,parcel.distance);
         pose.x-=Math.sin(state.node.rotation)*offset;
         pose.z+=Math.cos(state.node.rotation)*offset;

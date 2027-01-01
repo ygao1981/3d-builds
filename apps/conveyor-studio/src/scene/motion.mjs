@@ -167,6 +167,8 @@ export class EquipmentMotion {
       for (const part of parts) part.instanceMatrix.needsUpdate=true;
     }
     if (!this.mesh) return;
+    this.mesh.instanceMatrix.clearUpdateRanges();
+    let lastId, lastYaw, dx, dy, dz;
     for (let i = 0; i < this.entries.length; i += 1) {
       const entry = this.entries[i];
       const time = states.get(entry.id)?.driveSeconds ?? snapshot?.time ?? 0;
@@ -179,19 +181,44 @@ export class EquipmentMotion {
         this.mesh.setMatrixAt(i, matrixObject.matrix);
         continue;
       }
-      const angle = (time * entry.speed) / entry.radius;
-      const forward = Math.sin(angle) * (entry.radius + 0.0005);
-      matrixObject.position.set(
-        entry.x + Math.cos(entry.yaw) * forward,
-        entry.y - entry.radius + Math.cos(angle) * (entry.radius + 0.0005),
-        entry.z + Math.sin(entry.yaw) * forward,
-      );
-      matrixObject.rotation.set(0, -entry.yaw, -angle);
-      matrixObject.scale.set(0.006, 0.0012, Math.max(0.08, entry.width - 0.07));
-      matrixObject.updateMatrix();
+      // All marks along the same straight run share angular phase,
+      // cross-section and heading. Only their axle centers differ.
+      if (entry.id !== lastId || entry.yaw !== lastYaw) {
+        const angle = (time * entry.speed) / entry.radius;
+        const forward = Math.sin(angle) * (entry.radius + 0.0005);
+        dx = Math.cos(entry.yaw) * forward;
+        dy = -entry.radius + Math.cos(angle) * (entry.radius + 0.0005);
+        dz = Math.sin(entry.yaw) * forward;
+        matrixObject.rotation.set(0, -entry.yaw, -angle);
+        matrixObject.scale.set(0.006, 0.0012, Math.max(0.08, entry.width - 0.07));
+        matrixObject.updateMatrix();
+        lastId = entry.id;
+        lastYaw = entry.yaw;
+      }
+      matrixObject.matrix.setPosition(entry.x + dx, entry.y + dy, entry.z + dz);
       this.mesh.setMatrixAt(i, matrixObject.matrix);
     }
     this.mesh.instanceMatrix.needsUpdate = true;
+  }
+  // Marks live in world space. Preview the same translation as the
+  // dragged equipment without accumulating rounding error over pointer moves.
+  previewDrag(drag, position) {
+    if (!this.mesh) return;
+    const buffer = this.mesh.instanceMatrix;
+    if (!drag.marks) {
+      drag.marks = [];
+      this.entries.forEach(({ id }, index) => {
+        if (id !== drag.id) return;
+        const offset = index * 16 + 12;
+        drag.marks.push({ offset, x: buffer.array[offset], z: buffer.array[offset+2] });
+      });
+    }
+    for (const { offset, x, z } of drag.marks) {
+      buffer.array[offset] = x + (position.x - drag.position.x);
+      buffer.array[offset+2] = z + (position.z - drag.position.z);
+      buffer.addUpdateRange(offset, 3);
+    }
+    if (drag.marks.length) buffer.needsUpdate = true;
   }
   dispose() {
     if (this.mesh) {

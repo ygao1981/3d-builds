@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "baseRevision": "118e522b2cc930ecd770c21837442af782d9e232",
-  "generatedAt": "2027-01-01T14:31:10.432Z",
+  "generatedAt": "2027-01-01T14:55:55.221Z",
   "digestAlgorithm": "SHA-256",
-  "sourceDigest": "e5b235e3fa26a3454f588a3f4c2bae800bc79a5695e2f35d980291c0494fb079",
+  "sourceDigest": "2719ba5d770864a98bb3068ab4ffce7fc5ca04763d290a1c91882424f6618563",
   "files": [
     {
       "path": "../../.github/workflows/conveyor-studio.yml",
@@ -196,6 +196,11 @@
       "sha256": "99741491a2a35d19c5278f5305c42c0a50a67945aa6a1f0125acca5beb53cc60"
     },
     {
+      "path": "scripts/large-line.mjs",
+      "bytes": 1600,
+      "sha256": "a6e2c6ee66f8c00bfb598b7a882b78747d8c66637dbbe78c5e3f7da44126831d"
+    },
+    {
       "path": "scripts/lift-section.mjs",
       "bytes": 12178,
       "sha256": "34ebb4687fd131ea29170ef779ae8eaeacfe6d701cd260c615b621ca06660de1"
@@ -292,8 +297,8 @@
     },
     {
       "path": "shared/project.mjs",
-      "bytes": 41230,
-      "sha256": "d2c95154fc25848a1c14253861309cbc81dc30df3fa94bc774a5470f8b279cd8"
+      "bytes": 42095,
+      "sha256": "350c73d054fadd119ae01b24582824c09f1e7da532fad896ac778b262378a83c"
     },
     {
       "path": "shared/quote.mjs",
@@ -312,8 +317,8 @@
     },
     {
       "path": "shared/simulation.mjs",
-      "bytes": 31495,
-      "sha256": "c03486f18b6c57806b143bb65d1a0013efa469fe16fe0c987d4397e6d4a2885b"
+      "bytes": 31507,
+      "sha256": "6d45a64b338cf7365720c2fb39729ff3ba0858dd8012271e5073aeffbfb9f1dd"
     },
     {
       "path": "src/api.mjs",
@@ -322,8 +327,8 @@
     },
     {
       "path": "src/App.jsx",
-      "bytes": 82302,
-      "sha256": "2c1b689020cac9f712122e00b0f24dbf635b97fda6f085d774469bd12165e523"
+      "bytes": 82895,
+      "sha256": "d832fbd83c4c243779e03b7639c2eae9673b74f07ddfb9318d3060f83b3e1c14"
     },
     {
       "path": "src/components/CatalogView.jsx",
@@ -362,13 +367,13 @@
     },
     {
       "path": "src/components/SimulationView.jsx",
-      "bytes": 22680,
-      "sha256": "64af991542a71068cdb1e599062b5b0fb6db84b8a499a5b838a48658b6bbbf2d"
+      "bytes": 22490,
+      "sha256": "156de902a108dda4502ea86bbbe49f5751b0d49ed3485f89507e787bdca4d3ee"
     },
     {
       "path": "src/components/ui.jsx",
-      "bytes": 8434,
-      "sha256": "31bb17e7fcabb0a158442edab3e8210c4eaf427d6930f190acabba18df9615bc"
+      "bytes": 8517,
+      "sha256": "d5ef7310fc385979a5b1a5a93717c66a26d21243d6e2b8979074ab88d85d626d"
     },
     {
       "path": "src/main.jsx",
@@ -402,8 +407,13 @@
     },
     {
       "path": "src/scene/engine.mjs",
-      "bytes": 42921,
-      "sha256": "2b6acbc1722c6cebbe67ab51fb58e957a2c14d9ccc078ee2f45d074a6485b9bf"
+      "bytes": 44779,
+      "sha256": "7f2f09486a547f5a73209add30ad4cfbf33f3691117269ae05472c42caaed3e7"
+    },
+    {
+      "path": "src/scene/equipment-batches.mjs",
+      "bytes": 2918,
+      "sha256": "5815061d47826a87b04050712954010b03d4a0b8736e774967b040011bb5724b"
     },
     {
       "path": "src/scene/floor-reflection.mjs",
@@ -412,8 +422,8 @@
     },
     {
       "path": "src/scene/geometry.mjs",
-      "bytes": 7380,
-      "sha256": "8266e36ab31ffcdc0be44e2887b276b1c4d90dacc95a0368b568523258910d53"
+      "bytes": 7607,
+      "sha256": "d14f0c57ede516b63d830ee7146cff950cbe4023635fe9ed19b6503b0e8ca3f3"
     },
     {
       "path": "src/scene/installed-lift.mjs",
@@ -442,8 +452,8 @@
     },
     {
       "path": "src/scene/motion.mjs",
-      "bytes": 8345,
-      "sha256": "a48e04aad3a2fa079a6ebd1e00e4aa3485a533598ff4182c2010fc54a4699f5a"
+      "bytes": 9537,
+      "sha256": "0cb00312ff592d0d038f9a65e75badec6a1d980ac72bd0f90c034069e0f2135d"
     },
     {
       "path": "src/scene/playback.mjs",
@@ -506,6 +516,11 @@
       "sha256": "2088ef65946965886965fdbc912371a54c13bd1935c2040fe919e81ef1172aee"
     },
     {
+      "path": "tests/equipment-batches.test.mjs",
+      "bytes": 4976,
+      "sha256": "96a2b03ac2a4a9567dce3d198b696606aff84de314e7c748da78bdad72396e13"
+    },
+    {
       "path": "tests/flow-v2.test.mjs",
       "bytes": 4709,
       "sha256": "55a57a0914ccd563a666d007db7cc752e7773d46ea64ed9c7892de9517a8ec97"
@@ -527,8 +542,8 @@
     },
     {
       "path": "tests/lift.test.mjs",
-      "bytes": 4417,
-      "sha256": "8a0614422413f6da4bb4d3f752e9cd8bec91d521763db30f1a0b59df700c3cdd"
+      "bytes": 4491,
+      "sha256": "e7d8eb7e0ebdacb471abef514bd574e6fee8c2f222ff1d48bf346ef577184c0f"
     },
     {
       "path": "tests/loop.test.mjs",
